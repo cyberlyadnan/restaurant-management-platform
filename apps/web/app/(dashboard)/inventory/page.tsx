@@ -4,7 +4,6 @@ import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { AddIngredientDialog } from "@/components/inventory/add-ingredient-dialog";
 import { AdjustStockDialog } from "@/components/inventory/adjust-stock-dialog";
-import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,24 +31,15 @@ export default function InventoryPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">
-            Ingredients, recipe costing, purchase orders, and waste
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Input
+          placeholder="Search ingredients…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="max-w-sm"
+        />
         <AddIngredientDialog branchId={branchId} />
       </div>
-
-      <InventoryTabs />
-
-      <Input
-        placeholder="Search ingredients…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="max-w-sm"
-      />
 
       <Card className="overflow-hidden p-0">
         {isLoading ? (

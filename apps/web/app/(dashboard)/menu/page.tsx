@@ -1,206 +1,117 @@
 "use client";
 
-import { Layers, Leaf, Trash2 } from "lucide-react";
+import { BookOpen, Layers, MoreHorizontal, Pencil, Plus, Search, SlidersHorizontal, Trash2, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Segmented } from "@/components/kit/form";
+import { EmptyState, PageHeader, Panel, Pill } from "@/components/kit/page";
 import { AddCategoryDialog } from "@/components/menu/add-category-dialog";
-import { AddItemDialog } from "@/components/menu/add-item-dialog";
+import { AddonsDialog } from "@/components/menu/addons-dialog";
 import { ComboComponentsDialog } from "@/components/menu/combo-components-dialog";
-import { Badge } from "@/components/ui/badge";
+import { ItemDialog } from "@/components/menu/item-dialog";
+import { DietaryBadge } from "@/components/pos/dietary-badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Switch } from "@/components/ui/switch";
+import { RecipeDialog } from "@/editions/slots/professional";
 import { useBranch } from "@/hooks/use-branch";
-import { useCategories, useDeleteMenuItem, useMenuItems, type MenuItem } from "@/hooks/use-menu";
-import { ApiError } from "@/lib/api";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useCategories, useDeleteMenuItem, useMenuItems, useUpdateMenuItem, type MenuItem } from "@/hooks/use-menu";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function MenuPage() {
   const { branchId } = useBranch();
-  const { data: categories, isLoading: categoriesLoading } = useCategories(branchId);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(undefined);
-  const { data: items, isLoading: itemsLoading } = useMenuItems(branchId, selectedCategoryId);
-  const { data: allItems } = useMenuItems(branchId);
-  const deleteItem = useDeleteMenuItem(branchId);
-  const [comboItem, setComboItem] = useState<MenuItem | null>(null);
+  const { has } = useEntitlements();
+  const { data: categories = [] } = useCategories(branchId);
+  const { data: items } = useMenuItems(branchId);
+  const update = useUpdateMenuItem(branchId);
+  const remove = useDeleteMenuItem(branchId);
+  const [categoryId, setCategoryId] = useState("");
+  const [search, setSearch] = useState("");
+  const [show, setShow] = useState<"ALL" | "OFF">("ALL");
+  const [editing, setEditing] = useState<MenuItem | "new" | null>(null);
+  const [combo, setCombo] = useState<MenuItem | null>(null);
+  const [recipe, setRecipe] = useState<MenuItem | null>(null);
+  const [addons, setAddons] = useState(false);
+
+  const word = search.trim().toLowerCase();
+  const off = items?.filter((i) => !i.isActive).length ?? 0;
+  const visible = items?.filter((i) => (!categoryId || i.categoryId === categoryId) && (show === "ALL" || !i.isActive) && (!word || i.name.toLowerCase().includes(word)));
+  const tab = (active: boolean) => cn("flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium", active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Menu</h1>
-          <p className="text-sm text-muted-foreground">Categories, items, and pricing</p>
+    <>
+      <PageHeader title="Menu" description="Switch a dish off the moment it runs out. Billing and the QR menu follow at once.">
+        <Button variant="outline" onClick={() => setAddons(true)}><SlidersHorizontal /> Add-ons</Button>
+        <Button disabled={categories.length === 0} onClick={() => setEditing("new")}><Plus /> New dish</Button>
+      </PageHeader>
+
+      <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <nav aria-label="Categories" className="scroll-slim flex gap-1 overflow-x-auto lg:flex-col">
+            <button type="button" onClick={() => setCategoryId("")} className={tab(!categoryId)}>Everything <span className="text-xs font-normal tabular-nums">{items?.length}</span></button>
+            {categories.map((c) => (
+              <button key={c.id} type="button" onClick={() => setCategoryId(c.id)} className={tab(categoryId === c.id)}>{c.name} <span className="text-xs font-normal tabular-nums">{c._count.items}</span></button>
+            ))}
+          </nav>
+          <div className="mt-3"><AddCategoryDialog branchId={branchId} /></div>
         </div>
+
+        <Panel flush bodyClassName="pt-0">
+          <div className="flex flex-wrap items-center gap-3 border-b p-4">
+            <div className="relative min-w-48 flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input type="search" aria-label="Find a dish" placeholder="Find a dish" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <Segmented label="Show" value={show} onChange={setShow} options={[{ value: "ALL", label: "All" }, { value: "OFF", label: `Switched off (${off})` }]} />
+          </div>
+          {!visible ? (
+            <div className="space-y-3 p-5">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+          ) : visible.length === 0 ? (
+            <EmptyState icon={UtensilsCrossed} title={items?.length ? "Nothing matches" : "Your menu is empty"}>{items?.length ? "Try another word or category." : "Add a category, then your first dish."}</EmptyState>
+          ) : (
+            <ul className="divide-y">
+              {visible.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <button type="button" onClick={() => setEditing(item)} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {item.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- served by the backend
+                      <img src={item.imageUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
+                    ) : (
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted"><DietaryBadge isVeg={item.isVeg} size="sm" /></span>
+                    )}
+                    <span className={cn("min-w-0", !item.isActive && "text-muted-foreground")}>
+                      <span className="flex items-center gap-2"><span className="truncate font-medium">{item.name}</span>{item.isCombo && <Pill>Combo</Pill>}</span>
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {[item.category.name, item.station?.name, item.availableFrom && item.availableTo && `${item.availableFrom} to ${item.availableTo}`, item.modifierGroups.length > 0 && item.modifierGroups.map((g) => g.modifierGroup.name).join(", ")].filter(Boolean).join(", ")}
+                      </span>
+                    </span>
+                  </button>
+                  <span className="text-right text-sm tabular-nums"><span className="font-medium">{formatCurrency(item.price)}</span><span className="hidden text-xs text-muted-foreground sm:block">GST {Number(item.taxRatePercent)}%</span></span>
+                  <Switch aria-label={`${item.name} available`} checked={item.isActive} onCheckedChange={(isActive) => update.mutate({ id: item.id, dto: { isActive } }, { onSuccess: () => toast.success(isActive ? `${item.name} is back on` : `${item.name} is off the menu`), onError: (error) => toast.error(error.message) })} />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={`More for ${item.name}`} />}><MoreHorizontal /></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44">
+                      <DropdownMenuItem onClick={() => setEditing(item)}><Pencil /> Edit</DropdownMenuItem>
+                      {has("recipes") && <DropdownMenuItem onClick={() => setRecipe(item)}><BookOpen /> Recipe and cost</DropdownMenuItem>}
+                      <DropdownMenuItem onClick={() => setCombo(item)}><Layers /> Make it a combo</DropdownMenuItem>
+                      <DropdownMenuItem variant="destructive" onClick={() => confirm(`Delete ${item.name}?`) && remove.mutate(item.id, { onSuccess: () => toast.success(`${item.name} deleted`), onError: (error) => toast.error(error.message) })}><Trash2 /> Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        <Card className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
-              Categories
-            </h2>
-          </div>
-
-          {categoriesLoading ? (
-            <div className="flex flex-col gap-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-9 rounded-lg" />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1">
-              <button
-                onClick={() => setSelectedCategoryId(undefined)}
-                className={cn(
-                  "flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors",
-                  !selectedCategoryId
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                )}
-              >
-                All items
-              </button>
-              {categories?.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors",
-                    selectedCategoryId === cat.id
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                  )}
-                >
-                  <span>{cat.name}</span>
-                  <span className="text-xs text-muted-foreground">{cat._count.items}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          <AddCategoryDialog branchId={branchId} />
-        </Card>
-
-        <Card className="flex flex-col gap-4 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[18px] font-medium text-foreground">Items</h2>
-            <AddItemDialog branchId={branchId} categories={categories ?? []} />
-          </div>
-
-          {itemsLoading ? (
-            <div className="flex flex-col gap-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 rounded-lg" />
-              ))}
-            </div>
-          ) : items && items.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Station</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-right">Tax</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium text-foreground">
-                      <div className="flex items-center gap-3">
-                        {item.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- uploaded asset served from the backend, not a Next-optimizable remote source
-                          <img
-                            src={item.imageUrl}
-                            alt=""
-                            className="h-9 w-9 shrink-0 rounded-md object-cover"
-                          />
-                        ) : (
-                          <div className="h-9 w-9 shrink-0 rounded-md bg-secondary" />
-                        )}
-                        {item.isVeg && <Leaf className="h-3.5 w-3.5 shrink-0 text-success" />}
-                        {item.name}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{item.category.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {item.station ? (
-                        <Badge variant="secondary" className="font-normal">
-                          {item.station.name}
-                        </Badge>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCurrency(item.price)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {Number(item.taxRatePercent)}%
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className={cn(
-                            "h-8 w-8 text-muted-foreground hover:text-primary",
-                            item.isCombo && "text-primary",
-                          )}
-                          title="Combo components"
-                          onClick={() => setComboItem(item)}
-                        >
-                          <Layers className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          onClick={() =>
-                            deleteItem.mutate(item.id, {
-                              onSuccess: () => toast.success(`${item.name} removed`),
-                              onError: (err) =>
-                                toast.error(err instanceof ApiError ? err.message : "Could not remove item"),
-                            })
-                          }
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="flex flex-col items-center gap-2 py-16 text-center">
-              <p className="text-sm font-medium text-foreground">No items yet</p>
-              <p className="text-sm text-muted-foreground">
-                Add a category, then add your first menu item.
-              </p>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <ComboComponentsDialog
-        branchId={branchId}
-        item={comboItem}
-        allItems={allItems ?? []}
-        open={!!comboItem}
-        onOpenChange={(open) => !open && setComboItem(null)}
-      />
-    </div>
+      {editing && <ItemDialog key={editing === "new" ? "new" : editing.id} branchId={branchId} categories={categories} categoryId={categoryId} item={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {recipe && <RecipeDialog key={recipe.id} branchId={branchId} item={recipe} onClose={() => setRecipe(null)} />}
+      <AddonsDialog branchId={branchId} open={addons} onOpenChange={setAddons} />
+      <ComboComponentsDialog branchId={branchId} item={combo} allItems={items ?? []} open={!!combo} onOpenChange={(open) => !open && setCombo(null)} />
+    </>
   );
 }

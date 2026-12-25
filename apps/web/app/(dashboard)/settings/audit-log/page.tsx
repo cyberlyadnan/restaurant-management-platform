@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
+import { FeatureGate } from "@/components/kit/feature-gate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,14 @@ interface Filters {
 }
 
 export default function AuditLogPage() {
+  return (
+    <FeatureGate feature="audit_log">
+      <AuditLogPageContent />
+    </FeatureGate>
+  );
+}
+
+function AuditLogPageContent() {
   const [filters, setFilters] = useState<Filters>({ page: 1 });
   const { data, isLoading, isFetching } = useAuditLog({
     ...filters,
@@ -53,17 +61,10 @@ export default function AuditLogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground">Restaurant, branch, and staff configuration</p>
-      </div>
-
-      <SettingsTabs />
-
       <Card className="flex flex-col gap-5 p-6">
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[18px] font-medium text-foreground">Audit log</h2>
+            <h2 className="font-heading text-base font-semibold">Audit log</h2>
             {data ? (
               <p className="text-sm text-muted-foreground">{data.total} entries</p>
             ) : null}

@@ -30,11 +30,12 @@ export type ModifierGroupDto = z.infer<typeof modifierGroupSchema>;
 
 export const menuItemSchema = z.object({
   categoryId: z.string(),
-  stationId: z.string().optional(),
+  // null clears the field on an update
+  stationId: z.string().nullish(),
   name: z.string().min(1),
   sku: z.string().optional(),
-  description: z.string().optional(),
-  imageUrl: z.string().optional(),
+  description: z.string().nullish(),
+  imageUrl: z.string().nullish(),
   price: z.coerce.number().nonnegative(),
   taxRatePercent: z.coerce.number().min(0).max(100).default(0),
   costPrice: z.coerce.number().nonnegative().optional(),
@@ -47,8 +48,8 @@ export const menuItemSchema = z.object({
   isGlutenFree: z.boolean().default(false),
   spiceLevel: spiceLevelSchema.default("NONE"),
   allergens: z.array(z.string()).default([]),
-  availableFrom: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-  availableTo: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  availableFrom: z.string().regex(/^\d{2}:\d{2}$/).nullish(),
+  availableTo: z.string().regex(/^\d{2}:\d{2}$/).nullish(),
   barcode: z.string().optional(),
   isActive: z.boolean().default(true),
   modifierGroupIds: z.array(z.string()).default([]),

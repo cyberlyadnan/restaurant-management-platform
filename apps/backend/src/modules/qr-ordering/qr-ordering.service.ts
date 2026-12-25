@@ -6,6 +6,7 @@ import {
 import type { ServiceRequestType } from '@prisma/client';
 import type { CartItemDto, PublicOrderDto } from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
+import { minutesOfDay, withinHours } from '../../common/time';
 import { EntitlementService } from '../../common/services/entitlement.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -38,7 +39,7 @@ export class QrOrderingService {
   }
 
   // Staff may bend the menu's rules at the till; a guest's phone may not.
-  private async assertOrderable(branchId: string, items: CartItemDto[]) {
+  private async assertOrderable(branchId: string, timeZone: string, items: CartItemDto[]) {
     const menu = await this.prisma.menuItem.findMany({
       where: {
         id: { in: items.map((i) => i.menuItemId) },
@@ -51,10 +52,11 @@ export class QrOrderingService {
         },
       },
     });
+    const now = minutesOfDay(new Date(), timeZone);
     const byId = new Map(menu.map((m) => [m.id, m]));
     for (const item of items) {
       const dish = byId.get(item.menuItemId);
-      if (!dish) {
+      if (!dish || !withinHours(now, dish.availableFrom, dish.availableTo)) {
         throw new BadRequestException('A dish in your cart is no longer available');
       }
       let matched = 0;
@@ -88,7 +90,7 @@ export class QrOrderingService {
     }
     await this.entitlement.assertActiveSubscription(table.floor.branch.restaurantId);
     const branchId = table.floor.branchId;
-    await this.assertOrderable(branchId, items);
+    await this.assertOrderable(branchId, table.floor.branch.restaurant.timezone || 'Asia/Kolkata', items);
 
     const open = await this.prisma.order.findFirst({
       where: { branchId, tableId: table.id, status: 'OPEN' },

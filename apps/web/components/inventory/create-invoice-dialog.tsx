@@ -14,7 +14,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCreateSupplierInvoice, useSuppliers } from "@/hooks/use-inventory";
+import { useSuppliers } from "@/hooks/use-inventory";
+import { useCreateSupplierInvoice } from "@/hooks/use-procurement";
 import { ApiError } from "@/lib/api";
 
 export function CreateInvoiceDialog({ branchId }: { branchId: string | null }) {

@@ -9,3 +9,4 @@ export const HeaderCalls = (_props: { user?: SessionUser }) => null;
 export const CheckoutExtrasFields = (_props: CheckoutExtrasProps) => null;
 export const BillActions = (_props: BillActionsProps) => null;
 export const GuestOrdering = (_props: GuestOrderingProps) => null;
+export const RecipeDialog = (_props: { branchId: string | null; item: { id: string; name: string; price: string }; onClose: () => void }) => null;

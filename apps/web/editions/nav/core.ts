@@ -1,5 +1,5 @@
 import { BarChart3, ChefHat, LayoutDashboard, LayoutGrid, ReceiptText, Settings, ShoppingBag, UsersRound, UtensilsCrossed } from "lucide-react";
-import type { NavItem } from "./types";
+import type { NavItem, SectionTab } from "./types";
 
 export const CORE_NAV: NavItem[] = [
   { label: "Today", href: "/dashboard", icon: LayoutDashboard, group: "Service", order: 0, hint: "Live sales, tables and kitchen", keywords: "dashboard home overview" },
@@ -11,4 +11,9 @@ export const CORE_NAV: NavItem[] = [
   { label: "Reports", href: "/reports", icon: BarChart3, group: "Numbers", order: 0, permission: "reports.access", feature: "reports", hint: "Sales, GST, dishes and staff", keywords: "gst tax export csv sales" },
   { label: "Staff", href: "/settings/staff", icon: UsersRound, group: "Back office", order: 3, permission: "users.manage", hint: "Accounts and PINs", keywords: "users roles waiter" },
   { label: "Settings", href: "/settings", icon: Settings, group: "Back office", order: 9, permission: "settings.manage", hint: "Outlet details and preferences", keywords: "gst number upi branch" },
+];
+
+export const CORE_SETTINGS: SectionTab[] = [
+  { label: "Outlet", href: "/settings" },
+  { label: "Staff", href: "/settings/staff", permission: "users.manage" },
 ];

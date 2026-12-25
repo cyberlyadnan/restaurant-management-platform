@@ -15,7 +15,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCreatePurchaseRequest, useIngredients } from "@/hooks/use-inventory";
+import { useIngredients } from "@/hooks/use-inventory";
+import { useCreatePurchaseRequest } from "@/hooks/use-procurement";
 import { ApiError } from "@/lib/api";
 
 interface Row {

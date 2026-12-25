@@ -16,3 +16,11 @@ export interface NavItem {
   keywords?: string;
   hint: string;
 }
+
+/** A tab inside Settings or Stock. */
+export interface SectionTab {
+  label: string;
+  href: string;
+  permission?: PermissionKey;
+  feature?: FeatureKey;
+}

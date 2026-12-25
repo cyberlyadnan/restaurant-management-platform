@@ -3,7 +3,6 @@
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { AddSupplierDialog } from "@/components/inventory/add-supplier-dialog";
-import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,24 +18,15 @@ export default function SuppliersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">
-            Ingredients, recipe costing, purchase orders, and waste
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Input
+          placeholder="Search suppliers…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="max-w-sm"
+        />
         <AddSupplierDialog branchId={branchId} />
       </div>
-
-      <InventoryTabs />
-
-      <Input
-        placeholder="Search suppliers…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="max-w-sm"
-      />
 
       <Card className="flex flex-col divide-y divide-border p-2">
         {isLoading ? (

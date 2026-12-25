@@ -1,119 +1,106 @@
 "use client";
 
 import type { ReservationStatusDto } from "@nodedr-restaurant/types";
-import { Users } from "lucide-react";
+import { CalendarClock, MessageCircle } from "lucide-react";
+import { toast } from "sonner";
+import { FeatureGate } from "@/components/kit/feature-gate";
+import { NativeSelect } from "@/components/kit/form";
+import { Async, EmptyState, PageHeader, Panel } from "@/components/kit/page";
 import { AddReservationDialog } from "@/components/reservations/add-reservation-dialog";
-import { Card } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
+import { tableName } from "@/components/tables/table-status";
 import { useBranch } from "@/hooks/use-branch";
-import { useReservations, useUpdateReservationStatus } from "@/hooks/use-reservations";
+import { useReservations, useUpdateReservationStatus, type Reservation } from "@/hooks/use-reservations";
 import { useFloors } from "@/hooks/use-tables";
+import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { whatsappLink } from "@/lib/whatsapp";
 
-const STATUS_STYLES: Record<ReservationStatusDto, string> = {
-  RESERVED: "bg-secondary text-muted-foreground",
-  CONFIRMED: "bg-primary/10 text-primary",
-  ARRIVED: "bg-success/10 text-success",
-  COMPLETED: "bg-muted text-muted-foreground",
-  CANCELLED: "bg-destructive/10 text-destructive",
-  NO_SHOW: "bg-destructive/10 text-destructive",
-};
-
-const STATUS_FLOW: ReservationStatusDto[] = [
-  "RESERVED",
-  "CONFIRMED",
-  "ARRIVED",
-  "COMPLETED",
-  "CANCELLED",
-  "NO_SHOW",
+const STATUS: { value: ReservationStatusDto; label: string; className?: string }[] = [
+  { value: "RESERVED", label: "To confirm", className: "text-warning" },
+  { value: "CONFIRMED", label: "Confirmed", className: "text-success" },
+  { value: "ARRIVED", label: "Arrived", className: "text-success" },
+  { value: "COMPLETED", label: "Done" },
+  { value: "CANCELLED", label: "Cancelled", className: "text-destructive" },
+  { value: "NO_SHOW", label: "Did not come", className: "text-destructive" },
 ];
+const EXPECTED: ReservationStatusDto[] = ["RESERVED", "CONFIRMED", "ARRIVED"];
+
+function dayTitle(date: Date): string {
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const away = Math.round((start(date) - start(new Date())) / 86_400_000);
+  const text = date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  return away === 0 ? `Today, ${text}` : away === 1 ? `Tomorrow, ${text}` : text;
+}
 
 export default function ReservationsPage() {
+  return <FeatureGate feature="reservations"><Reservations /></FeatureGate>;
+}
+
+function Reservations() {
   const { branchId } = useBranch();
-  const { data: reservations, isLoading } = useReservations(branchId);
+  const query = useReservations(branchId);
   const { data: floors } = useFloors(branchId);
-  const tables = floors?.flatMap((f) => f.tables) ?? [];
-  const updateStatus = useUpdateReservationStatus(branchId);
-
+  const update = useUpdateReservationStatus(branchId);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">
-            Reservations
-          </h1>
-          <p className="text-sm text-muted-foreground">Upcoming bookings across all floors</p>
-        </div>
-        <AddReservationDialog branchId={branchId} tables={tables} />
-      </div>
-
-      <Card className="flex flex-col divide-y divide-border p-2">
-        {isLoading ? (
-          <div className="flex flex-col gap-2 p-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 rounded-lg" />
-            ))}
-          </div>
-        ) : reservations && reservations.length > 0 ? (
-          reservations.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-4 px-4 py-3">
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-foreground">{r.customerName}</span>
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Users className="h-3 w-3" />
-                  {r.guestCount} guests
-                  {r.table && <> · {r.table.name ?? `Table ${r.table.number}`}</>}
-                  {r.phone && <> · {r.phone}</>}
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-sm tabular-nums text-muted-foreground">
-                  {new Date(r.reservedAt).toLocaleString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                </span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    className={cn(
-                      "rounded-full px-2.5 py-1 text-xs font-medium",
-                      STATUS_STYLES[r.status],
-                    )}
-                  >
-                    {r.status.replace("_", " ")}
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {STATUS_FLOW.map((status) => (
-                      <DropdownMenuItem
-                        key={status}
-                        disabled={status === r.status}
-                        onClick={() => updateStatus.mutate({ id: r.id, status })}
-                      >
-                        {status.replace("_", " ")}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+    <>
+      <PageHeader title="Reservations" description="Who is coming, when, and where they will sit.">
+        <AddReservationDialog branchId={branchId} tables={floors?.flatMap((f) => f.tables) ?? []} />
+      </PageHeader>
+      <Async query={query}>
+        {(reservations) => {
+          const days = new Map<string, Reservation[]>();
+          for (const r of [...reservations].sort((a, b) => a.reservedAt.localeCompare(b.reservedAt))) {
+            const key = new Date(r.reservedAt).toDateString();
+            days.set(key, [...(days.get(key) ?? []), r]);
+          }
+          if (days.size === 0) return <Panel><EmptyState icon={CalendarClock} title="No bookings ahead">Take a booking and the table is held on the floor plan.</EmptyState></Panel>;
+          return (
+            <div className="space-y-5">
+              {[...days].map(([key, list]) => {
+                const covers = list.filter((r) => EXPECTED.includes(r.status)).reduce((sum, r) => sum + r.guestCount, 0);
+                return (
+                  <Panel key={key} flush title={dayTitle(new Date(key))} description={`${covers} guests expected`}>
+                    <ul className="divide-y">
+                      {list.map((r) => {
+                        const status = STATUS.find((s) => s.value === r.status)!;
+                        const when = new Date(r.reservedAt);
+                        return (
+                          <li key={r.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3.5">
+                            <span className="w-20 font-heading text-base font-semibold tabular-nums">{formatTime(when)}</span>
+                            <div className="min-w-40 flex-1">
+                              <p className="font-medium">{r.customerName}</p>
+                              <p className="text-sm text-muted-foreground">{r.guestCount} guests{r.table ? `, ${tableName(r.table)}` : ", no table yet"}{r.phone && `, ${r.phone}`}</p>
+                              {r.specialRequests && <p className="mt-0.5 text-sm">{r.specialRequests}</p>}
+                            </div>
+                            {r.phone && EXPECTED.includes(r.status) && (
+                              <a
+                                href={whatsappLink(r.phone, `Hello ${r.customerName}, your table for ${r.guestCount} is booked for ${dayTitle(when)} at ${formatTime(when)}. See you soon!`)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                              >
+                                <MessageCircle className="size-4" /> Send details
+                              </a>
+                            )}
+                            <NativeSelect
+                              aria-label={`Status for ${r.customerName}`}
+                              className={cn("w-36 font-medium", status.className)}
+                              value={r.status}
+                              onChange={(e) => update.mutate({ id: r.id, status: e.target.value as ReservationStatusDto }, { onError: (error) => toast.error(error.message) })}
+                            >
+                              {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                            </NativeSelect>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Panel>
+                );
+              })}
             </div>
-          ))
-        ) : (
-          <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <p className="text-sm font-medium text-foreground">No reservations yet</p>
-            <p className="text-sm text-muted-foreground">
-              Add a booking to hold a table for a guest.
-            </p>
-          </div>
-        )}
-      </Card>
-    </div>
+          );
+        }}
+      </Async>
+    </>
   );
 }

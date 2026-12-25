@@ -45,6 +45,14 @@ export function minutesOfDay(at: Date, timeZone: string): number {
   return local.getUTCHours() * 60 + local.getUTCMinutes();
 }
 
+/** Is `now` (minutes since midnight) inside HH:mm to HH:mm? A window may run past midnight. */
+export function withinHours(now: number, from: string | null, to: string | null): boolean {
+  if (!from || !to) return true;
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const [start, end] = [minutes(from), minutes(to)];
+  return start <= end ? now >= start && now < end : now >= start || now < end;
+}
+
 export interface DayRange {
   from: string;
   to: string;

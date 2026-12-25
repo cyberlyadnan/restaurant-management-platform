@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
+import { minutesOfDay, withinHours } from '../../common/time';
 import { EntitlementService } from '../../common/services/entitlement.service';
 
 export interface QrTableSessionPayload {
@@ -53,6 +54,8 @@ export class PublicMenuService {
             allergens: true,
             calories: true,
             prepTimeMinutes: true,
+            availableFrom: true,
+            availableTo: true,
             modifierGroups: {
               orderBy: { sortOrder: 'asc' },
               select: {
@@ -81,6 +84,7 @@ export class PublicMenuService {
       },
     });
 
+    const now = minutesOfDay(new Date(), branch.restaurant.timezone || 'Asia/Kolkata');
     const sessionPayload: QrTableSessionPayload = {
       type: 'table_qr_session',
       restaurantId: branch.restaurantId,
@@ -107,7 +111,10 @@ export class PublicMenuService {
       branchId: branch.id,
       restaurantId: branch.restaurantId,
       tableSessionToken,
-      categories,
+      categories: categories.map((category) => ({
+        ...category,
+        items: category.items.filter((i) => withinHours(now, i.availableFrom, i.availableTo)),
+      })),
     };
   }
 

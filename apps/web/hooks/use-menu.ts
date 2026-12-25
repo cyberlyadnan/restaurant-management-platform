@@ -1,6 +1,6 @@
 "use client";
 
-import type { MenuCategoryDto, MenuItemDto } from "@nodedr-restaurant/types";
+import type { MenuCategoryDto, MenuItemDto, ModifierGroupDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -38,10 +38,16 @@ export interface MenuItem {
   categoryId: string;
   stationId: string | null;
   name: string;
+  description: string | null;
   imageUrl: string | null;
   price: string;
   taxRatePercent: string;
   isVeg: boolean;
+  isVegan: boolean;
+  isJain: boolean;
+  spiceLevel: MenuItemDto["spiceLevel"];
+  availableFrom: string | null;
+  availableTo: string | null;
   isActive: boolean;
   isCombo: boolean;
   category: { id: string; name: string };
@@ -113,5 +119,30 @@ export function useDeleteMenuItem(branchId: string | null) {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/menu/items/${id}?branchId=${branchId}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "items", branchId] }),
+  });
+}
+
+export function useModifierGroups(branchId: string | null) {
+  return useQuery({
+    queryKey: ["menu", "modifier-groups", branchId],
+    queryFn: () => api.get<ModifierGroup[]>(`/menu/modifier-groups?branchId=${branchId}`),
+    enabled: !!branchId,
+  });
+}
+
+export function useSaveModifierGroup(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id?: string; dto: ModifierGroupDto }) =>
+      id ? api.patch(`/menu/modifier-groups/${id}?branchId=${branchId}`, dto) : api.post(`/menu/modifier-groups?branchId=${branchId}`, dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu"] }),
+  });
+}
+
+export function useDeleteModifierGroup(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/menu/modifier-groups/${id}?branchId=${branchId}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu"] }),
   });
 }
