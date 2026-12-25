@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Post,
   Res,
   UseGuards,
@@ -21,6 +22,10 @@ import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { AuthService } from './auth.service';
 
 const SESSION_COOKIE = 'nodedr_session';
+// Native apps have no cookie jar, so they ask for the token itself and store it
+// in the device keychain. Browsers never see it in a response body, which keeps
+// it out of reach of injected scripts.
+const NATIVE_CLIENT = 'native';
 const COOKIE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 // A `Secure` cookie is silently dropped by every browser on a plain
@@ -62,10 +67,11 @@ export class AuthController {
   async login(
     @Body() body: unknown,
     @Res({ passthrough: true }) res: Response,
+    @Headers('x-client') client?: string,
   ) {
     const { token, user } = await this.authService.login(body as never);
     this.setSessionCookie(res, token);
-    return { user };
+    return client === NATIVE_CLIENT ? { user, token } : { user };
   }
 
   // Much tighter than login: a PIN is a short numeric secret (4-8 digits,
@@ -80,10 +86,11 @@ export class AuthController {
   async pinLogin(
     @Body() body: unknown,
     @Res({ passthrough: true }) res: Response,
+    @Headers('x-client') client?: string,
   ) {
     const { token, user } = await this.authService.pinLogin(body as never);
     this.setSessionCookie(res, token);
-    return { user };
+    return client === NATIVE_CLIENT ? { user, token } : { user };
   }
 
   @Post('logout')

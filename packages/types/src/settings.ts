@@ -15,5 +15,17 @@ export const branchSettingsSchema = z.object({
   address: z.string().optional(),
   phone: z.string().optional(),
   gstNumber: z.string().optional(),
+  // "" clears the field; branches without one simply omit the QR or link.
+  upiVpa: z
+    .string()
+    .trim()
+    .regex(/^$|^[\w.-]{2,}@[A-Za-z][\w.-]+$/, "Enter a UPI ID like name@bank")
+    .optional(),
+  googleReviewUrl: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^https:\/\/\S+$/.test(v), "Paste the full https:// link")
+    .optional(),
+  receiptFooter: z.string().trim().max(160).optional(),
 });
 export type BranchSettingsDto = z.infer<typeof branchSettingsSchema>;

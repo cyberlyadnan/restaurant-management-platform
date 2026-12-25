@@ -14,6 +14,7 @@ import {
   updateReservationStatusSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
+import { RequireFeature } from '../../common/decorators/require-feature.decorator';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -21,6 +22,7 @@ import { BranchAccessService } from '../../common/services/branch-access.service
 import { ReservationsService } from './reservations.service';
 
 @ApiTags('reservations')
+@RequireFeature('reservations')
 @Controller('v1/reservations')
 export class ReservationsController {
   constructor(

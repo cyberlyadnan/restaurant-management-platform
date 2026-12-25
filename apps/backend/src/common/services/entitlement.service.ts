@@ -4,6 +4,13 @@ import {
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
+import {
+  featuresForTier,
+  getFeature,
+  PLAN_TIER_LABELS,
+  type EntitlementsDto,
+} from '@nodedr-restaurant/types';
+import { EDITION, SELF_HOSTED } from '../../editions/edition';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -28,6 +35,7 @@ export class EntitlementService {
   }
 
   async isSubscriptionActive(restaurantId: string): Promise<boolean> {
+    if (SELF_HOSTED) return true;
     const restaurant = await this.prisma.restaurant.findUnique({
       where: { id: restaurantId },
       select: { status: true },
@@ -57,17 +65,61 @@ export class EntitlementService {
     }
   }
 
+  // An expired tenant keeps read access to what their last plan included
+  // (SubscriptionGuard blocks the writes), so this falls back to the most
+  // recent subscription instead of dropping to nothing.
+  async getEntitlements(restaurantId: string): Promise<EntitlementsDto> {
+    if (SELF_HOSTED) {
+      return {
+        edition: EDITION,
+        selfHosted: true,
+        planName: PLAN_TIER_LABELS[EDITION],
+        planSlug: EDITION,
+        features: featuresForTier(EDITION),
+      };
+    }
+
+    const [restaurant, active] = await Promise.all([
+      this.prisma.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: { featureGrants: true, featureBlocks: true },
+      }),
+      this.getActiveSubscription(restaurantId),
+    ]);
+    const subscription =
+      active ??
+      (await this.prisma.subscription.findFirst({
+        where: { restaurantId, status: { not: 'PENDING_PAYMENT' } },
+        include: { plan: true },
+        orderBy: { endDate: 'desc' },
+      }));
+
+    const plan = subscription?.plan;
+    const included = !plan
+      ? []
+      : plan.slug === 'enterprise' || plan.features.includes('*')
+        ? featuresForTier('enterprise')
+        : plan.features;
+    const blocked = new Set(restaurant?.featureBlocks ?? []);
+    const features = [
+      ...new Set([...included, ...(restaurant?.featureGrants ?? [])]),
+    ].filter((key) => !blocked.has(key));
+
+    return {
+      edition: EDITION,
+      selfHosted: false,
+      planName: plan?.name ?? 'No plan',
+      planSlug: plan?.slug ?? 'none',
+      features,
+    };
+  }
+
   async canUseFeature(
     restaurantId: string,
     featureKey: string,
   ): Promise<boolean> {
-    const sub = await this.getActiveSubscription(restaurantId);
-    if (!sub || !sub.plan) return false;
-    return (
-      sub.plan.features.includes(featureKey) ||
-      sub.plan.features.includes('*') ||
-      sub.plan.slug === 'enterprise'
-    );
+    const { features } = await this.getEntitlements(restaurantId);
+    return features.includes(featureKey);
   }
 
   async assertFeature(
@@ -75,18 +127,21 @@ export class EntitlementService {
     featureKey: string,
     featureLabel?: string,
   ): Promise<void> {
-    const allowed = await this.canUseFeature(restaurantId, featureKey);
-    if (!allowed) {
-      throw new ForbiddenException(
-        `Feature "${featureLabel ?? featureKey}" is not included in your current subscription plan. Please upgrade to access this feature.`,
-      );
-    }
+    if (await this.canUseFeature(restaurantId, featureKey)) return;
+    const feature = getFeature(featureKey);
+    throw new ForbiddenException({
+      statusCode: HttpStatus.FORBIDDEN,
+      code: 'FEATURE_LOCKED',
+      feature: featureKey,
+      message: `${featureLabel ?? feature?.label ?? featureKey} is not included in your current plan. Upgrade to ${feature ? PLAN_TIER_LABELS[feature.tier] : 'a higher plan'} to use it.`,
+    });
   }
 
   async assertLimit(
     restaurantId: string,
     limitType: 'branches' | 'users' | 'tables' | 'products',
   ): Promise<void> {
+    if (SELF_HOSTED) return;
     const sub = await this.getActiveSubscription(restaurantId);
     if (!sub || !sub.plan) {
       throw new HttpException(

@@ -159,7 +159,8 @@ export class PublicRegisterController {
     res.cookie('nodedr_session', token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      // Same rule as AuthController: a Secure cookie is dropped on plain http.
+      secure: process.env.COOKIE_SECURE === 'true',
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: '/',
     });

@@ -27,6 +27,13 @@ export const PERMISSIONS = [
   { key: "roles.manage", label: "Manage Roles", category: "Admin" },
   { key: "cash_drawer.view", label: "View Cash Drawer & X-Reports", category: "POS" },
   { key: "cash_drawer.manage", label: "Manage Register Shifts & Z-Reports", category: "POS" },
+  { key: "offers.manage", label: "Manage Offers & Happy Hours", category: "Growth" },
+  { key: "feedback.view", label: "View & Resolve Guest Feedback", category: "Growth" },
+  { key: "expenses.manage", label: "Manage Expenses", category: "Back office" },
+  { key: "attendance.manage", label: "Manage Attendance", category: "Back office" },
+  { key: "delivery.manage", label: "Manage Deliveries", category: "Orders" },
+  { key: "printers.manage", label: "Manage Printers", category: "Admin" },
+  { key: "insights.view", label: "View Business Insights", category: "Reports" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -59,6 +66,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
     "inventory.manage", "reports.access", "kds.manage",
     "reservations.manage", "customers.manage", "refunds.process",
     "cash_drawer.view", "cash_drawer.manage",
+    "offers.manage", "feedback.view", "expenses.manage", "attendance.manage",
+    "delivery.manage", "printers.manage", "insights.view",
   ],
   CASHIER: [
     "orders.create", "orders.edit", "bills.print", "discounts.apply",
@@ -68,7 +77,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
   KITCHEN_STAFF: ["kds.manage"],
   CHEF: ["kds.manage", "menu.manage"],
   BARTENDER: ["orders.create", "kds.manage"],
-  DELIVERY_STAFF: ["orders.edit"],
-  ACCOUNTANT: ["sales.view", "reports.access", "reports.financial.view", "data.export", "cash_drawer.view"],
+  DELIVERY_STAFF: ["orders.edit", "delivery.manage"],
+  ACCOUNTANT: ["sales.view", "reports.access", "reports.financial.view", "data.export", "cash_drawer.view", "expenses.manage", "insights.view"],
   INVENTORY_MANAGER: ["inventory.manage", "reports.access"],
 };

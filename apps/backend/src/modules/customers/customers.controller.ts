@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { customerSchema, type SessionUser } from '@nodedr-restaurant/types';
+import { RequireFeature } from '../../common/decorators/require-feature.decorator';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -17,6 +18,7 @@ import { BranchAccessService } from '../../common/services/branch-access.service
 import { CustomersService } from './customers.service';
 
 @ApiTags('customers')
+@RequireFeature('crm')
 @Controller('v1/customers')
 export class CustomersController {
   constructor(

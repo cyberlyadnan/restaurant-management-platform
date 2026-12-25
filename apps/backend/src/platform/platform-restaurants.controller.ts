@@ -28,6 +28,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { PlatformAuthGuard } from './auth/platform-auth.guard';
+import {
+  nextInvoiceNumber,
+  periodEnd,
+  priceFor,
+} from '../modules/billing/plan-pricing';
 import { CurrentPlatformUser } from './auth/current-platform-user.decorator';
 
 @ApiTags('platform-restaurants')
@@ -58,6 +63,7 @@ export class PlatformRestaurantsController {
       orderBy: { createdAt: 'desc' },
       include: {
         subscriptions: {
+          where: { status: { not: 'PENDING_PAYMENT' } },
           take: 1,
           orderBy: { createdAt: 'desc' },
           include: { plan: true },
@@ -122,23 +128,8 @@ export class PlatformRestaurantsController {
     const passwordHash = await bcrypt.hash(dto.initialPassword, 10);
 
     const now = new Date();
-    const endDate = new Date(now);
-    if (dto.billingPeriod === 'YEARLY') {
-      endDate.setFullYear(endDate.getFullYear() + 1);
-    } else if (dto.billingPeriod === 'HALF_YEARLY') {
-      endDate.setMonth(endDate.getMonth() + 6);
-    } else if (dto.billingPeriod === 'QUARTERLY') {
-      endDate.setMonth(endDate.getMonth() + 3);
-    } else {
-      endDate.setMonth(endDate.getMonth() + 1);
-    }
-
-    const planAmount =
-      dto.amount !== undefined
-        ? dto.amount
-        : dto.billingPeriod === 'YEARLY'
-          ? Number(plan.yearlyPrice)
-          : Number(plan.monthlyPrice);
+    const endDate = periodEnd(now, dto.billingPeriod);
+    const planAmount = dto.amount ?? priceFor(plan, dto.billingPeriod);
 
     return this.prisma.$transaction(async (tx) => {
       const restaurant = await tx.restaurant.create({
@@ -215,7 +206,6 @@ export class PlatformRestaurantsController {
 
       // Record invoice & payment if active
       if (dto.status === 'ACTIVE' && planAmount > 0) {
-        const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
         const payment = await tx.subscriptionPayment.create({
           data: {
             restaurantId: restaurant.id,
@@ -232,7 +222,7 @@ export class PlatformRestaurantsController {
 
         await tx.subscriptionInvoice.create({
           data: {
-            invoiceNumber,
+            invoiceNumber: await nextInvoiceNumber(tx),
             restaurantId: restaurant.id,
             subscriptionId: subscription.id,
             paymentId: payment.id,
@@ -413,10 +403,9 @@ export class PlatformRestaurantsController {
           },
         });
 
-        const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
         await tx.subscriptionInvoice.create({
           data: {
-            invoiceNumber,
+            invoiceNumber: await nextInvoiceNumber(tx),
             restaurantId: id,
             subscriptionId: sub.id,
             paymentId: payment.id,

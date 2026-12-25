@@ -2,6 +2,7 @@ import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { PlatformDashboardStats } from '@nodedr-restaurant/types';
 import { PrismaService } from '../prisma/prisma.service';
+import { periodMonths } from '../modules/billing/plan-pricing';
 import { PlatformAuthGuard } from './auth/platform-auth.guard';
 
 @ApiTags('platform-dashboard')
@@ -49,7 +50,14 @@ export class PlatformDashboardController {
       this.prisma.plan.findMany({
         include: {
           _count: {
-            select: { subscriptions: true },
+            select: {
+              subscriptions: {
+                where: {
+                  status: { in: ['ACTIVE', 'TRIAL'] },
+                  endDate: { gte: now },
+                },
+              },
+            },
           },
         },
         orderBy: { sortOrder: 'asc' },
@@ -70,6 +78,10 @@ export class PlatformDashboardController {
         },
       }),
     ]);
+    const [pendingUpgrades, openTickets] = await Promise.all([
+      this.prisma.subscription.count({ where: { status: 'PENDING_PAYMENT' } }),
+      this.prisma.supportTicket.count({ where: { status: 'OPEN' } }),
+    ]);
 
     // Total revenue calculation
     const totalRevenue = allPayments.reduce(
@@ -80,18 +92,18 @@ export class PlatformDashboardController {
     // Active subscriptions list for MRR calculation
     const activeSubs = await this.prisma.subscription.findMany({
       where: {
-        status: { in: ['ACTIVE', 'TRIAL'] },
+        status: 'ACTIVE',
         endDate: { gte: now },
       },
-      include: { plan: true },
+      select: { amount: true, billingPeriod: true },
     });
 
-    const monthlyRecurringRevenue = activeSubs.reduce((sum, s) => {
-      if (s.billingPeriod === 'YEARLY') {
-        return sum + Number(s.plan.yearlyPrice) / 12;
-      }
-      return sum + Number(s.plan.monthlyPrice);
-    }, 0);
+    // What each paying tenant was actually charged, spread over its period.
+    // Trials pay nothing, so they are not recurring revenue yet.
+    const monthlyRecurringRevenue = activeSubs.reduce(
+      (sum, s) => sum + Number(s.amount) / periodMonths(s.billingPeriod),
+      0,
+    );
 
     // Plan distribution
     const planDistribution = plans.map((p) => ({
@@ -106,6 +118,7 @@ export class PlatformDashboardController {
     // Seed last 6 calendar months
     for (let i = 5; i >= 0; i--) {
       const d = new Date();
+      d.setDate(1); // the 31st minus a month would skip short months
       d.setMonth(d.getMonth() - i);
       const key = `${monthNames[d.getMonth()]} ${d.getFullYear().toString().slice(2)}`;
       monthMap.set(key, 0);
@@ -145,6 +158,8 @@ export class PlatformDashboardController {
       totalRevenue: Math.round(totalRevenue),
       activeSubscriptions,
       expiringIn7Days,
+      pendingUpgrades,
+      openTickets,
       planDistribution,
       recentRestaurants,
       monthlyRevenue,

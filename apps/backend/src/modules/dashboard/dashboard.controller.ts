@@ -1,36 +1,38 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { SessionUser } from '@nodedr-restaurant/types';
-import { Auth } from '../../common/decorators/auth.decorator';
+import { BranchAuth } from '../../common/decorators/branch-auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { BranchAccessService } from '../../common/services/branch-access.service';
 import { DashboardService } from './dashboard.service';
 
 @ApiTags('dashboard')
 @Controller('v1/dashboard')
 export class DashboardController {
-  constructor(
-    private readonly dashboardService: DashboardService,
-    private readonly branchAccess: BranchAccessService,
-  ) {}
+  constructor(private readonly dashboard: DashboardService) {}
 
-  @Auth()
-  @Get('summary')
-  async getSummary(
+  // Everyone lands here after signing in, so there is no permission on the
+  // route; the money figures are blank for staff without sales access.
+  @BranchAuth()
+  @Get('overview')
+  getOverview(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
   ) {
-    await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    return this.dashboardService.getSummary(branchId);
+    return this.dashboard.getOverview(
+      branchId,
+      user.permissions.includes('sales.view'),
+    );
   }
 
-  @Auth()
+  @BranchAuth('sales.view')
+  @Get('summary')
+  getSummary(@Query('branchId') branchId: string) {
+    return this.dashboard.getSummary(branchId);
+  }
+
+  @BranchAuth('sales.view')
   @Get('trends')
-  async getTrends(
-    @CurrentUser() user: SessionUser,
-    @Query('branchId') branchId: string,
-  ) {
-    await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    return this.dashboardService.getTrends(branchId);
+  getTrends(@Query('branchId') branchId: string) {
+    return this.dashboard.getTrends(branchId);
   }
 }

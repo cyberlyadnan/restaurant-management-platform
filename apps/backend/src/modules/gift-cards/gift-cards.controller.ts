@@ -12,6 +12,7 @@ import {
   issueGiftCardSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
+import { RequireFeature } from '../../common/decorators/require-feature.decorator';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -19,6 +20,7 @@ import { BranchAccessService } from '../../common/services/branch-access.service
 import { GiftCardsService } from './gift-cards.service';
 
 @ApiTags('gift-cards')
+@RequireFeature('gift_cards')
 @Controller('v1/gift-cards')
 export class GiftCardsController {
   constructor(

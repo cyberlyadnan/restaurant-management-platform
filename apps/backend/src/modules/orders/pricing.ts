@@ -58,3 +58,13 @@ export function computeOrderTotals(
 
   return { subtotal, taxAmount, discountAmount, totalAmount };
 }
+
+/** Tax contained in the bill once `discount` has come off its subtotal. */
+export function taxAfterDiscount(
+  totals: Pick<OrderTotals, 'subtotal' | 'taxAmount'>,
+  discount: number,
+): number {
+  if (totals.subtotal <= 0) return 0;
+  const share = Math.max(0, totals.subtotal - discount) / totals.subtotal;
+  return round2(totals.taxAmount * share);
+}

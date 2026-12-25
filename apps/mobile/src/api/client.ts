@@ -13,6 +13,8 @@ class ApiClient {
       timeout: 15000,
       headers: {
         'Content-Type': 'application/json',
+        // Makes /auth/login return the session token in the body.
+        'X-Client': 'native',
       },
     });
 
