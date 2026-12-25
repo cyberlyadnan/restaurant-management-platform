@@ -99,6 +99,21 @@ export class OrdersController {
     return this.ordersService.listOpen(branchId, tableId);
   }
 
+  @Auth('sales.view')
+  @Get('history')
+  async history(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('q') search?: string,
+    @Query('status') status?: string,
+    @Query('page') page?: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.ordersService.history(branchId, { from, to, search, status, page });
+  }
+
   @Auth('orders.create')
   @Get(':id')
   async getOrder(

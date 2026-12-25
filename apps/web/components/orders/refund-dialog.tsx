@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { useRefundOrder } from "@/hooks/use-orders";
 import { ApiError } from "@/lib/api";
+import { formatCurrency, humanize } from "@/lib/format";
 
 const METHODS: PaymentMethodDto[] = ["CASH", "CARD", "UPI", "STORE_CREDIT"];
 
@@ -50,7 +51,7 @@ export function RefundDialog({
       { orderId, dto: { amount: Number(amount), method, reason: reason || undefined } },
       {
         onSuccess: () => {
-          toast.success(`Refunded ${amount} on order #${orderNumber}`);
+          toast.success(`${formatCurrency(amount)} refunded on #${orderNumber}`);
           setOpen(false);
         },
         onError: (err) => toast.error(err instanceof ApiError ? err.message : "Refund failed"),
@@ -62,8 +63,8 @@ export function RefundDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive">
-            <RotateCcw className="h-3.5 w-3.5" />
+          <Button variant="outline" className="flex-1">
+            <RotateCcw /> Refund
           </Button>
         }
       />
@@ -73,7 +74,7 @@ export function RefundDialog({
             <DialogTitle>Refund order #{orderNumber}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="refund-amount">Amount (max {maxAmount})</Label>
+            <Label htmlFor="refund-amount">Amount, up to {formatCurrency(maxAmount)}</Label>
             <Input
               id="refund-amount"
               type="number"
@@ -87,7 +88,7 @@ export function RefundDialog({
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label>Refund method</Label>
+            <Label>Give it back by</Label>
             <Select value={method} onValueChange={(v) => setMethod(v as PaymentMethodDto)}>
               <SelectTrigger>
                 <SelectValue />
@@ -95,14 +96,14 @@ export function RefundDialog({
               <SelectContent>
                 {METHODS.map((m) => (
                   <SelectItem key={m} value={m}>
-                    {m === "STORE_CREDIT" ? "Store credit" : m}
+                    {humanize(m)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="refund-reason">Reason (optional)</Label>
+            <Label htmlFor="refund-reason">Reason</Label>
             <Input id="refund-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <DialogFooter>

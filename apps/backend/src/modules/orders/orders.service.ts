@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import type {
   CartItemDto,
   CheckoutDto,
@@ -17,7 +17,7 @@ import type {
 import { AuditService } from '../../audit/audit.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { BranchContextService } from '../../common/services/branch-context.service';
-import { dayKey } from '../../common/time';
+import { dayKey, dayRange } from '../../common/time';
 import { OrderExtensionsService } from '../../common/extensions/order-extensions.service';
 import { ShiftsService } from '../shifts/shifts.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -61,6 +61,54 @@ export class OrdersService {
     });
   }
 
+  /** Past bills, newest first, by the outlet's own calendar days. */
+  async history(branchId: string, q: { from?: string; to?: string; search?: string; status?: string; page?: string }) {
+    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: branchId }, include: { restaurant: true } });
+    const range = dayRange(branch.restaurant.timezone, q.from, q.to, 1);
+    const page = Math.max(1, Math.floor(Number(q.page)) || 1);
+    const take = 50;
+    const search = q.search?.trim();
+    const status = Object.values(OrderStatus).find((s) => s === q.status);
+    const where: Prisma.OrderWhereInput = {
+      branchId,
+      createdAt: { gte: range.start, lt: range.end },
+      ...(status ? { status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { orderNumber: { contains: search, mode: 'insensitive' } },
+              { guestName: { contains: search, mode: 'insensitive' } },
+              { customer: { is: { OR: [{ name: { contains: search, mode: 'insensitive' } }, { phone: { contains: search } }] } } },
+            ],
+          }
+        : {}),
+    };
+    const [total, orders] = await Promise.all([
+      this.prisma.order.count({ where }),
+      this.prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * take,
+        take,
+        select: {
+          id: true,
+          orderNumber: true,
+          type: true,
+          status: true,
+          guestName: true,
+          totalAmount: true,
+          createdAt: true,
+          billedAt: true,
+          table: { select: { number: true, name: true } },
+          customer: { select: { name: true, phone: true } },
+          payments: { select: { method: true, amount: true } },
+          _count: { select: { items: true } },
+        },
+      }),
+    ]);
+    return { from: range.from, to: range.to, page, pages: Math.max(1, Math.ceil(total / take)), total, orders };
+  }
+
   async getOrder(branchId: string, id: string) {
     const order = await this.prisma.order.findFirst({
       where: { id, branchId },
@@ -69,6 +117,8 @@ export class OrdersService {
         items: { include: { modifiers: true, menuItem: true } },
         kots: { include: { items: true, station: true } },
         payments: true,
+        refunds: true,
+        customer: true,
       },
     });
     if (!order) throw new NotFoundException('Order not found');

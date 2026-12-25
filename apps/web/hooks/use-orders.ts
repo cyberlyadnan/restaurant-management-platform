@@ -118,10 +118,14 @@ export interface OpenOrder {
 }
 
 export interface OrderDetail extends CreatedOrder {
+  customer: OrderCustomer | null;
+  payments: { id: string; method: string; amount: number }[];
   type: string;
   guestName: string | null;
   createdAt: string;
   billedAt: string | null;
+  tipAmount: string;
+  refunds: { id: string; amount: string; reason: string | null; method: string; createdAt: string }[];
   table: { id: string; number: string; name: string | null } | null;
   items: {
     id: string;
