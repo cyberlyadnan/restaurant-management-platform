@@ -2,77 +2,26 @@ import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 import { downloadHref } from "@/lib/downloads";
 
-const columns = [
-  {
-    title: "Product",
-    links: [
-      { href: "#features", label: "Features" },
-      { href: "#security", label: "Security" },
-      { href: "#get-started", label: "Get started" },
-    ],
-  },
-  {
-    title: "Resources",
-    links: [
-      { href: downloadHref("github"), label: "GitHub" },
-      { href: "/docs/api", label: "API & MCP" },
-      { href: "/docs/accessibility", label: "Accessibility statement" },
-      { href: "/docs/compliance-india", label: "India compliance notes" },
-    ],
-  },
-  {
-    title: "Account",
-    links: [
-      { href: "/login", label: "Sign in" },
-      { href: "/signup", label: "Create account" },
-    ],
-  },
-];
+const COLUMNS = [
+  { title: "Product", links: [["/features", "Features"], ["/pricing", "Pricing"], ["/register", "Start free"], ["/login", "Sign in"]] },
+  { title: "More", links: [["/docs/api", "API and AI assistants"], ["/docs/compliance-india", "GST and India notes"], ["/docs/accessibility", "Accessibility"], [downloadHref("github"), "Source code"]] },
+] as const;
 
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border/60 px-4 py-14 sm:px-6">
-      <div className="mx-auto max-w-6xl">
-        <div className="grid gap-10 sm:grid-cols-[1.5fr_repeat(3,1fr)]">
-          <div>
-            <Link href="/" className="flex items-center gap-2.5">
-              <Logo size={28} />
-              <span className="text-sm font-semibold text-foreground">RestroPulse</span>
-            </Link>
-            <p className="mt-3 max-w-xs text-sm text-muted-foreground">
-              Offline-first restaurant management, self-hosted on your own
-              server. Built by Nodedr Infotech Private Limited.
-            </p>
-          </div>
-
-          {columns.map((col) => (
-            <div key={col.title}>
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {col.title}
-              </h3>
-              <ul className="mt-3 flex flex-col gap-2.5">
-                {col.links.map((l) => (
-                  <li key={l.label}>
-                    <a
-                      href={l.href}
-                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {l.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/60 pt-6 sm:flex-row">
-          <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} Nodedr Infotech Private Limited. Licensed AGPL-3.0.
-          </p>
-          <p className="text-xs text-muted-foreground">Made in India.</p>
-        </div>
+    <footer className="bg-sidebar text-sidebar-foreground">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-[2fr_1fr_1fr] sm:px-8">
+        <div><Logo tone="light" /><p className="mt-4 max-w-xs text-sm leading-relaxed">Billing, kitchen, stock and guests for restaurants, cafes and cloud kitchens.</p></div>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <p className="font-medium text-white">{column.title}</p>
+            <ul className="mt-3 space-y-2 text-sm">{column.links.map(([href, label]) => <li key={href}><Link href={href} prefetch={false} className="hover:text-white">{label}</Link></li>)}</ul>
+          </nav>
+        ))}
       </div>
+      <p className="mx-auto max-w-6xl border-t border-sidebar-border px-5 py-6 text-xs sm:px-8">
+        © {new Date().getFullYear()} Nodedr Infotech Private Limited. Open source under AGPL-3.0. Made in India.
+      </p>
     </footer>
   );
 }

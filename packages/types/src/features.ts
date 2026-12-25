@@ -42,7 +42,7 @@ export const FEATURE_CATALOG = [
 
   // Premium — decisions backed by the restaurant's own data
   { key: "analytics", label: "Business insights", group: "Insights", tier: "premium", description: "Period comparisons, trends and rush-hour heatmap" },
-  { key: "menu_engineering", label: "Menu engineering", group: "Insights", tier: "premium", description: "Stars, plowhorses, puzzles and dogs with actions" },
+  { key: "menu_engineering", label: "Menu engineering", group: "Insights", tier: "premium", description: "Which dishes to push, reprice, rework or drop" },
   { key: "forecast", label: "Demand forecast & prep list", group: "Insights", tier: "premium", description: "Next seven days of covers, dishes and ingredients" },
   { key: "leak_guard", label: "Leak Guard", group: "Insights", tier: "premium", description: "Spots unusual discounts, cancellations, refunds and cash gaps" },
   { key: "feedback", label: "Guest feedback", group: "Growth", tier: "premium", description: "Ratings after the bill, with service recovery" },
