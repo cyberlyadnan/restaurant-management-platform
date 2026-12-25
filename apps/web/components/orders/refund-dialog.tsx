@@ -33,15 +33,18 @@ export function RefundDialog({
   orderId,
   orderNumber,
   maxAmount,
+  onAccount = false,
 }: {
   branchId: string | null;
   orderId: string;
   orderNumber: string;
   maxAmount: number;
+  /** Part of the bill sits on a house account, so it can be taken off there. */
+  onAccount?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(maxAmount));
-  const [method, setMethod] = useState<PaymentMethodDto>("CASH");
+  const [method, setMethod] = useState<PaymentMethodDto>(onAccount ? "HOUSE_ACCOUNT" : "CASH");
   const [reason, setReason] = useState("");
   const refund = useRefundOrder(branchId);
 
@@ -94,7 +97,7 @@ export function RefundDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {METHODS.map((m) => (
+                {(onAccount ? ["HOUSE_ACCOUNT" as const, ...METHODS] : METHODS).map((m) => (
                   <SelectItem key={m} value={m}>
                     {humanize(m)}
                   </SelectItem>

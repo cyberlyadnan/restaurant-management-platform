@@ -22,13 +22,15 @@ export function useRealtime(branchId: string | null) {
     };
 
     socket.on("kot.created", () => invalidate([["kds"], ["dashboard"]]));
-    socket.on("kot.updated", () => invalidate([["kds"], ["dashboard"]]));
+    socket.on("kot.updated", () => invalidate([["kds"], ["dashboard"], ["floors", branchId]]));
     socket.on("table.updated", () => invalidate([["floors", branchId]]));
     socket.on("table.layout.updated", () => invalidate([["floors", branchId]]));
     socket.on("order.created", () => invalidate([["dashboard"], ["floors", branchId]]));
     socket.on("order.updated", () => invalidate([["dashboard"], ["floors", branchId]]));
     socket.on("service.requested", () => invalidate([["service-requests"]]));
     socket.on("service.resolved", () => invalidate([["service-requests"]]));
+    // Higher-plan modules say which list went stale, so this file need not know them.
+    socket.on("data.changed", ({ key }: { key: string }) => invalidate([[key]]));
     socket.on("delivery.updated", () => invalidate([["deliveries"]]));
 
     return () => {

@@ -40,7 +40,7 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
   const pathname = usePathname();
   const canManage = user?.permissions.includes("settings.manage") ?? false;
   // Billing and the kitchen screen are worked at arm's length: give them the full width.
-  const edgeToEdge = pathname?.startsWith("/pos") || pathname?.startsWith("/kds");
+  const edgeToEdge = pathname?.startsWith("/pos") || pathname?.startsWith("/kds") || pathname?.startsWith("/captain");
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible">

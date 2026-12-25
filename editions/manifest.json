@@ -64,7 +64,9 @@
       "apps/web/hooks/use-waitlist.ts"
     ],
     "captain": [
-      "apps/backend/src/modules/captain"
+      "apps/backend/src/modules/captain",
+      "apps/web/app/(dashboard)/captain",
+      "apps/web/components/captain"
     ],
     "tax_filing": [
       "apps/backend/src/modules/tax-filing"
@@ -105,19 +107,32 @@
       "apps/web/app/(dashboard)/attendance"
     ],
     "storefront": [
-      "apps/backend/src/modules/storefront"
+      "apps/backend/src/modules/storefront",
+      "apps/web/app/(dashboard)/online",
+      "apps/web/app/site",
+      "apps/web/app/track",
+      "apps/web/components/storefront"
     ],
     "kiosk": [
-      "apps/backend/src/modules/kiosk"
+      "apps/backend/src/modules/kiosk",
+      "apps/web/app/kiosk"
     ],
     "house_accounts": [
-      "apps/backend/src/modules/house-accounts"
+      "apps/backend/src/modules/house-accounts",
+      "apps/web/app/(dashboard)/house-accounts",
+      "apps/web/components/house-accounts",
+      "apps/web/components/kit/receive-money.tsx"
     ],
     "memberships": [
-      "apps/backend/src/modules/memberships"
+      "apps/backend/src/modules/memberships",
+      "apps/web/app/(dashboard)/memberships",
+      "apps/web/components/memberships"
     ],
     "events": [
-      "apps/backend/src/modules/events"
+      "apps/backend/src/modules/events",
+      "apps/web/app/(dashboard)/events",
+      "apps/web/app/quote",
+      "apps/web/components/events"
     ],
     "stock_count": [
       "apps/backend/src/modules/stock-counts"

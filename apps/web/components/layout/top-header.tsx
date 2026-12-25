@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { buttonVariants } from "@/components/ui/button";
+import { HeaderOrders } from "@/editions/slots/premium";
 import { HeaderCalls } from "@/editions/slots/professional";
 import { cn } from "@/lib/utils";
 import { GlobalSearch } from "./global-search";
@@ -29,6 +30,7 @@ export function TopHeader({ user, onOpenMobileMenu }: { user?: SessionUser; onOp
         <GlobalSearch user={user} />
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        <HeaderOrders user={user} />
         <HeaderCalls user={user} />
         {canOrder && !pathname?.startsWith("/pos") && (
           <Link href="/pos" className={cn(buttonVariants(), "hidden sm:inline-flex")}>

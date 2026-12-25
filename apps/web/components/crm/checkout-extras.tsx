@@ -7,6 +7,7 @@ import type { CheckoutExtrasProps } from "@/components/pos/checkout-types";
 import { CustomerPicker } from "@/components/pos/customer-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CheckoutMembership } from "@/editions/slots/premium";
 import { withParams } from "@/hooks/use-branch-api";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { lookupGiftCard } from "@/hooks/use-gift-cards";
@@ -22,7 +23,10 @@ export function CheckoutExtrasFields({ branchId, subtotal, payable, pointValue, 
   return (
     <div className="space-y-3">
       {has("crm") && (
-        <CustomerPicker branchId={branchId} customer={customer} onSelect={(next) => onChange({ ...value, customer: next, points: 0 })} />
+        <CustomerPicker branchId={branchId} customer={customer} onSelect={(next) => onChange({ ...value, customer: next, points: 0, memberDiscount: 0 })} />
+      )}
+      {has("memberships") && customer && (
+        <CheckoutMembership customerId={customer.id} subtotal={subtotal} value={value.memberDiscount} onChange={(memberDiscount) => onChange({ ...value, memberDiscount })} />
       )}
       {has("loyalty") && usable > 0 && (
         <label className="flex items-center gap-3 rounded-lg bg-accent px-3 py-2.5 text-sm text-accent-foreground">
