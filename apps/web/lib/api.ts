@@ -5,6 +5,7 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public issues?: unknown,
+    public code?: string,
   ) {
     super(message);
   }
@@ -26,7 +27,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ message: res.statusText }));
-    throw new ApiError(body.message ?? "Request failed", res.status, body.issues);
+    const issue = Array.isArray(body.issues) ? body.issues[0]?.message : undefined;
+    const message = issue ?? (Array.isArray(body.message) ? body.message[0] : body.message);
+    throw new ApiError(message ?? "Request failed", res.status, body.issues, body.code);
   }
 
   if (res.status === 204) return undefined as T;
@@ -39,6 +42,8 @@ export const api = {
     request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PATCH", body: body ? JSON.stringify(body) : undefined }),
+  put: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: "PUT", body: body ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   upload: <T>(path: string, file: File) => {
     const formData = new FormData();

@@ -71,9 +71,9 @@ export default function PlatformDashboardPage() {
       value: stats.activeRestaurants,
       subtitle: `${stats.totalRestaurants} total enrolled`,
       icon: UtensilsCrossed,
-      color: "text-violet-400",
-      bg: "bg-violet-500/10",
-      border: "border-violet-500/20",
+      color: "text-brand-400",
+      bg: "bg-brand-500/10",
+      border: "border-brand-500/20",
     },
     {
       title: "Active Subscriptions",

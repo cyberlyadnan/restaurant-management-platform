@@ -9,7 +9,29 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-display);
+  --color-chart-track: var(--chart-track);
+  --color-chart-muted: var(--chart-muted);
+  --shadow-card: var(--shadow-card);
+  --color-brand-50: #edf8f2;
+  --color-brand-100: #d5eee1;
+  --color-brand-200: #aedec6;
+  --color-brand-300: #7cc8a4;
+  --color-brand-400: #42ad80;
+  --color-brand-500: #17936a;
+  --color-brand-600: #0b7a56;
+  --color-brand-700: #096246;
+  --color-brand-800: #0a4e39;
+  --color-brand-900: #0a4030;
+  --color-brand-950: #05241b;
+  --color-marigold-50: #fff8ea;
+  --color-marigold-100: #fdecc8;
+  --color-marigold-200: #fbd88d;
+  --color-marigold-300: #f7c057;
+  --color-marigold-400: #f2a93b;
+  --color-marigold-500: #de8a17;
+  --color-marigold-600: #b0640c;
+  --color-marigold-700: #8a4a0f;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,77 +73,86 @@
 }
 
 :root {
-  /* Unified Enterprise Color Palette — Royal Indigo & Deep Violet */
-  --background: #FAFAFA;
-  --foreground: #0F172A;
-  --card: #FFFFFF;
-  --card-foreground: #0F172A;
-  --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #4F46E5;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F1F5F9;
-  --secondary-foreground: #0F172A;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #EEF2FF;
-  --accent-foreground: #4338CA;
-  --destructive: #EF4444;
-  --success: #10B981;
-  --warning: #F59E0B;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --ring: #4F46E5;
-  --chart-1: #4F46E5;
-  --chart-2: #818CF8;
-  --chart-3: #F59E0B;
-  --chart-4: #0EA5E9;
-  --chart-5: #64748B;
+  /* Evergreen on cool paper. The sidebar stays ink-dark in both themes so the
+     working area is always the brightest thing on screen. */
+  --background: #f5f7f4;
+  --foreground: #14201b;
+  --card: #ffffff;
+  --card-foreground: #14201b;
+  --popover: #ffffff;
+  --popover-foreground: #14201b;
+  --primary: #0b7a56;
+  --primary-foreground: #ffffff;
+  --secondary: #ebefea;
+  --secondary-foreground: #14201b;
+  --muted: #eef1ed;
+  --muted-foreground: #5a6962;
+  --accent: #e2f2e9;
+  --accent-foreground: #0a5a41;
+  --destructive: #c4352b;
+  --success: #0b7a56;
+  --warning: #a8620a;
+  --border: #dde4de;
+  --input: #d3dcd5;
+  --ring: #0b7a56;
+  /* Checked for colour-blind separation; orange needs a visible label or the
+     table view because it sits under 3:1 on white. */
+  --chart-1: #00875f;
+  --chart-2: #e98a15;
+  --chart-3: #2f6bde;
+  --chart-4: #cf4283;
+  --chart-5: #7b5bd6;
+  --chart-track: #e8ede8;
+  --chart-muted: #b9c5bd;
   --radius: 0.75rem;
-  --sidebar: #FCFCFC;
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #4F46E5;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EEF2FF;
-  --sidebar-accent-foreground: #4338CA;
-  --sidebar-border: #E2E8F0;
-  --sidebar-ring: #4F46E5;
+  --sidebar: #0c1613;
+  --sidebar-foreground: #b9c8c0;
+  --sidebar-primary: #f2a93b;
+  --sidebar-primary-foreground: #1c1203;
+  --sidebar-accent: #182721;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1e2f28;
+  --sidebar-ring: #42ad80;
+  --shadow-card: 0 1px 2px rgb(20 32 27 / 0.04), 0 8px 24px -16px rgb(20 32 27 / 0.12);
 }
 
 .dark {
-  --background: #090D16;
-  --foreground: #F8FAFC;
-  --card: #0F172A;
-  --card-foreground: #F8FAFC;
-  --popover: #0F172A;
-  --popover-foreground: #F8FAFC;
-  --primary: #6366F1;
-  --primary-foreground: #FFFFFF;
-  --secondary: #1E293B;
-  --secondary-foreground: #F8FAFC;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #1E1B4B;
-  --accent-foreground: #818CF8;
-  --destructive: #F87171;
-  --success: #34D399;
-  --warning: #FBBF24;
-  --border: #1E293B;
-  --input: #1E293B;
-  --ring: #6366F1;
-  --chart-1: #6366F1;
-  --chart-2: #818CF8;
-  --chart-3: #FBBF24;
-  --chart-4: #38BDF8;
-  --chart-5: #94A3B8;
-  --sidebar: #090D16;
-  --sidebar-foreground: #F8FAFC;
-  --sidebar-primary: #6366F1;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #1E1B4B;
-  --sidebar-accent-foreground: #818CF8;
-  --sidebar-border: #1E293B;
-  --sidebar-ring: #6366F1;
+  --background: #0b110f;
+  --foreground: #e8efeb;
+  --card: #121916;
+  --card-foreground: #e8efeb;
+  --popover: #161f1b;
+  --popover-foreground: #e8efeb;
+  --primary: #2bb583;
+  --primary-foreground: #04150e;
+  --secondary: #1c2722;
+  --secondary-foreground: #e8efeb;
+  --muted: #18211d;
+  --muted-foreground: #93a49b;
+  --accent: #14352a;
+  --accent-foreground: #7fdcb6;
+  --destructive: #f0776d;
+  --success: #34c08d;
+  --warning: #eeb04f;
+  --border: #222e28;
+  --input: #2a3831;
+  --ring: #2bb583;
+  --chart-1: #10a878;
+  --chart-2: #d07d12;
+  --chart-3: #4f87f0;
+  --chart-4: #d9558f;
+  --chart-5: #9a80ee;
+  --chart-track: #1d2823;
+  --chart-muted: #4a5a52;
+  --sidebar: #090f0d;
+  --sidebar-foreground: #a9b9b1;
+  --sidebar-primary: #f2a93b;
+  --sidebar-primary-foreground: #1c1203;
+  --sidebar-accent: #15211c;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #19251f;
+  --sidebar-ring: #2bb583;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
 }
 
 @layer base {
@@ -134,6 +165,31 @@
   html {
     @apply font-sans;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Slim scrollbars inside the app shell */
+.scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, currentColor 22%, transparent) transparent;
 }
 
 /* Touchscreen target min sizes for tablets/kiosks */

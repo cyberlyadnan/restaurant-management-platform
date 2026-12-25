@@ -75,10 +75,10 @@ const STATUS_CONFIG: Record<
   },
   CLEANING: {
     label: "Cleaning",
-    badgeBg: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
-    borderColor: "border-indigo-500/30 hover:border-indigo-500/60",
-    glowClass: "from-indigo-500/5 to-transparent",
-    dotColor: "bg-indigo-500",
+    badgeBg: "bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20",
+    borderColor: "border-brand-500/30 hover:border-brand-500/60",
+    glowClass: "from-brand-500/5 to-transparent",
+    dotColor: "bg-brand-500",
   },
   OUT_OF_SERVICE: {
     label: "Out of service",
@@ -288,7 +288,7 @@ export function TableCard({
               </div>
             ) : table.status === "CLEANING" ? (
               <div className="flex items-center justify-between w-full">
-                <span className="text-indigo-600 dark:text-indigo-400 font-bold">
+                <span className="text-brand-600 dark:text-brand-400 font-bold">
                   Needs Reset
                 </span>
                 <span className="text-[11px] text-muted-foreground font-medium">Turnaround</span>

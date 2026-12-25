@@ -35,7 +35,7 @@ const STATUS_BUTTON: Record<
     label: "Accept Ticket",
     icon: CheckCircle2,
     colorClass:
-      "bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-xs",
+      "bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-xs",
   },
   ACCEPTED: {
     label: "Start Cooking",
@@ -47,7 +47,7 @@ const STATUS_BUTTON: Record<
     label: "Mark Ready",
     icon: CheckCircle2,
     colorClass:
-      "bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-xs",
+      "bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-xs",
   },
   READY: {
     label: "Bump / Served",
@@ -127,7 +127,7 @@ export function TicketCard({
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
             {/* Station Tag */}
             {ticket.station && (
-              <span className="inline-flex items-center rounded-md bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-indigo-400 shrink-0">
+              <span className="inline-flex items-center rounded-md bg-brand-500/10 border border-brand-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-brand-400 shrink-0">
                 {ticket.station.name}
               </span>
             )}

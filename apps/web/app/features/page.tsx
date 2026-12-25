@@ -100,9 +100,9 @@ export default function PublicFeaturesPage() {
         "Customer lifetime visit and spend analytics",
         "Gift card issuance and one-touch redemption",
       ],
-      color: "text-violet-400",
-      bg: "bg-violet-500/10",
-      border: "border-violet-500/20",
+      color: "text-brand-400",
+      bg: "bg-brand-500/10",
+      border: "border-brand-500/20",
     },
     {
       icon: Store,

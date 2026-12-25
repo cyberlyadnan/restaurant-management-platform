@@ -123,7 +123,7 @@ export default function RestaurantBillingPage() {
         </div>
 
         {subscription?.isTrial && (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-medium">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/30 text-brand-400 text-xs font-medium">
             <Clock className="h-4 w-4" />
             <span>{subscription.daysRemaining} days left in free trial</span>
           </div>
@@ -152,7 +152,7 @@ export default function RestaurantBillingPage() {
                   subscription?.status === "ACTIVE"
                     ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                     : subscription?.status === "TRIAL"
-                    ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/30"
+                    ? "bg-brand-500/10 text-brand-400 border-brand-500/30"
                     : "bg-rose-500/10 text-rose-400 border-rose-500/30"
                 }`}
               >
@@ -198,7 +198,7 @@ export default function RestaurantBillingPage() {
                 </div>
               )}
               {subscription?.isTrial && (
-                <div className="flex items-center gap-1.5 text-indigo-400">
+                <div className="flex items-center gap-1.5 text-brand-400">
                   <Zap className="h-3.5 w-3.5" />
                   <span>Free trial active — upgrade to keep uninterrupted access</span>
                 </div>
@@ -313,7 +313,7 @@ export default function RestaurantBillingPage() {
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-                <UtensilsCrossed className="h-4 w-4 text-purple-400" />
+                <UtensilsCrossed className="h-4 w-4 text-brand-400" />
                 Menu Items
               </span>
               <span className="text-xs font-bold text-slate-300">
@@ -429,7 +429,7 @@ export default function RestaurantBillingPage() {
                   isCurrent
                     ? "bg-slate-900 border-emerald-500/40 ring-1 ring-emerald-500/30"
                     : p.isPopular
-                    ? "bg-slate-900/80 border-indigo-500/30 shadow-lg shadow-indigo-950/20"
+                    ? "bg-slate-900/80 border-brand-500/30 shadow-lg shadow-brand-950/20"
                     : "bg-slate-900/40 border-slate-800"
                 }`}
               >
@@ -441,7 +441,7 @@ export default function RestaurantBillingPage() {
                         Active Plan
                       </Badge>
                     ) : p.isPopular ? (
-                      <Badge className="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 text-[10px]">
+                      <Badge className="bg-brand-500/20 text-brand-300 border-brand-500/30 text-[10px]">
                         Recommended
                       </Badge>
                     ) : null}

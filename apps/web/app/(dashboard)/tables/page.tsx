@@ -367,11 +367,11 @@ export default function TablesPage() {
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all",
                     statusFilter === "CLEANING"
-                      ? "bg-indigo-600 text-white shadow-2xs font-semibold"
+                      ? "bg-brand-600 text-white shadow-2xs font-semibold"
                       : "bg-secondary/60 text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
                   Cleaning ({floorMetrics.cleaningCount})
                 </button>
               </div>
@@ -467,7 +467,7 @@ export default function TablesPage() {
                 <Legend color="bg-emerald-500" label="Available (Ready to seat)" />
                 <Legend color="bg-rose-500" label="Occupied (Active service)" />
                 <Legend color="bg-amber-500" label="Reserved (Booked)" />
-                <Legend color="bg-indigo-500" label="Cleaning / Resetting" />
+                <Legend color="bg-brand-500" label="Cleaning / Resetting" />
               </div>
               <span className="text-[11px] font-medium">
                 Tap table for order, billing, and QR controls

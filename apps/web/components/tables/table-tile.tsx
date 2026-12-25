@@ -27,7 +27,7 @@ const STATUS_STYLES: Record<TableStatusDto, string> = {
   RESERVED:
     "bg-amber-500/10 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:border-amber-500/80 shadow-xs hover:shadow-amber-500/10",
   CLEANING:
-    "bg-indigo-500/10 border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:border-indigo-500/80 shadow-xs",
+    "bg-brand-500/10 border-brand-500/40 text-brand-600 dark:text-brand-400 hover:border-brand-500/80 shadow-xs",
   OUT_OF_SERVICE:
     "bg-muted border-border text-muted-foreground opacity-60",
 };

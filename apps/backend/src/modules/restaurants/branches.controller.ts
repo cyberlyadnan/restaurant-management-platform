@@ -18,8 +18,16 @@ export class BranchesController {
   @Get()
   listBranches(@CurrentUser() user: SessionUser) {
     return this.prisma.branch.findMany({
-      where: { restaurantId: user.restaurantId, isActive: true },
-      orderBy: { name: 'asc' },
+      where: {
+        restaurantId: user.restaurantId,
+        isActive: true,
+        // Same rule as BranchAccessService: the owner sees every outlet,
+        // everyone else the ones they work at.
+        ...(user.roleName === 'OWNER'
+          ? {}
+          : { users: { some: { userId: user.id } } }),
+      },
+      orderBy: { createdAt: 'asc' },
     });
   }
 
