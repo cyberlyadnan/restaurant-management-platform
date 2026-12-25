@@ -5,3 +5,4 @@ export { WaitlistPanel as TablesAside } from "@/components/tables/waitlist-panel
 export { ServiceRequests as HeaderCalls } from "@/components/qr/service-requests";
 export { CheckoutExtrasFields } from "@/components/crm/checkout-extras";
 export { BillActions } from "@/components/billing/bill-actions";
+export { GuestOrdering } from "@/components/qr/guest-ordering";

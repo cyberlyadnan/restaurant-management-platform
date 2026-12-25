@@ -1,11 +1,14 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
+import { useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useRotateQrToken, type RestaurantTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
+import { downloadSvg } from "@/lib/download";
+import { tableName } from "./table-status";
 
 export function TableQrDialog({
   table,
@@ -19,6 +22,7 @@ export function TableQrDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const rotate = useRotateQrToken(branchId);
+  const svg = useRef<SVGSVGElement>(null);
 
   const orderUrl =
     table.qrToken && typeof window !== "undefined"
@@ -29,14 +33,14 @@ export function TableQrDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>{table.name ?? `Table ${table.number}`} — QR code</DialogTitle>
+          <DialogTitle>{tableName(table)} QR code</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col items-center gap-4 py-2">
           {orderUrl ? (
             <>
               <div className="rounded-2xl border border-border bg-white p-4">
-                <QRCodeSVG value={orderUrl} size={200} />
+                <QRCodeSVG ref={svg} value={orderUrl} size={200} />
               </div>
               <p className="max-w-xs text-center text-xs text-muted-foreground break-all">
                 {orderUrl}
@@ -44,14 +48,14 @@ export function TableQrDialog({
             </>
           ) : (
             <p className="py-8 text-sm text-muted-foreground">
-              No QR code yet — generate one below.
+              This table has no code yet.
             </p>
           )}
 
           <div className="flex gap-2">
             {orderUrl && (
-              <Button variant="outline" onClick={() => window.print()}>
-                Print
+              <Button variant="outline" onClick={() => svg.current && downloadSvg(svg.current, `${tableName(table)} QR.svg`)}>
+                Download
               </Button>
             )}
             <Button
@@ -69,7 +73,7 @@ export function TableQrDialog({
           </div>
           {orderUrl && (
             <p className="text-center text-xs text-muted-foreground">
-              Generating a new code invalidates this one — reprint any table tents using it.
+              A new code stops this one working, so reprint the card for this table.
             </p>
           )}
         </div>

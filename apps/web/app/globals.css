@@ -266,3 +266,26 @@
   pointer-events: none !important;
   stroke-width: 2.2 !important;
 }
+/* QR studio: a print-sheet is off-screen until print, then it is the only thing on paper. */
+.print-sheet {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+}
+@media print {
+  body:has(> .print-sheet) > *:not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    position: static;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-page {
+    break-after: page;
+    overflow: hidden;
+  }
+  .print-page:last-child {
+    break-after: auto;
+  }
+}

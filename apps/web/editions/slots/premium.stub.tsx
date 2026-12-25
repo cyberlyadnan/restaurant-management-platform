@@ -5,3 +5,5 @@ export const DeliveryDialog = null as React.ComponentType<{
   onOpenChange: (open: boolean) => void;
   onPlaced: () => void;
 }> | null;
+
+export const BillFeedback = (_props: { token: string; given: boolean; googleReviewUrl: string | null }) => null;

@@ -2,11 +2,6 @@
 // best-effort: feature-detected and wrapped so a browser without support
 // (e.g. iOS Safari has no Vibration API) just silently does nothing.
 
-export function vibrateSuccess() {
-  if (typeof navigator === "undefined" || !navigator.vibrate) return;
-  navigator.vibrate([15, 40, 15]);
-}
-
 // Synthesized rather than an audio file, so there's nothing to bundle or
 // host — a short two-note "ta-da" chime via the Web Audio API. Runs as a
 // direct result of the guest's own tap on "Place order", which counts as
