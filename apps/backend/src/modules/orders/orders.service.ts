@@ -11,6 +11,7 @@ import type {
   CheckoutDto,
   CreateOrderDto,
   PartialPaymentDto,
+  PaymentEntryDto,
   RefundDto,
   SplitReceiptDto,
 } from '@nodedr-restaurant/types';
@@ -530,10 +531,21 @@ export class OrdersService {
           orderSubtotal,
         )
       : null;
+    if (dto.useMembership && !effectiveCustomerId) {
+      throw new BadRequestException('Choose the member on the bill first');
+    }
+    const memberDiscount =
+      dto.useMembership && effectiveCustomerId
+        ? await this.extensions.memberDiscount(
+            branchId,
+            effectiveCustomerId,
+            orderSubtotal,
+          )
+        : 0;
     const totals = computeOrderTotals(
       lines,
       dto.discountPercent ?? 0,
-      (dto.discountFlat ?? 0) + (offer?.amount ?? 0),
+      (dto.discountFlat ?? 0) + (offer?.amount ?? 0) + memberDiscount,
     );
 
     // Loyalty redemption is a further flat discount on top of
@@ -630,6 +642,12 @@ export class OrdersService {
       if (offer) {
         await this.extensions.redeemOffer(tx, { ...offer, orderId });
       }
+      const payments = await this.chargeAccounts(
+        tx,
+        { branchId, orderId, userId },
+        dto.payments,
+        remainingToPay,
+      );
 
       // Deduct recipe stock once when order is first paid/checked out
       if (order.status === 'OPEN') {
@@ -681,6 +699,7 @@ export class OrdersService {
               ? { customerId: effectiveCustomerId }
               : {}),
             discountAmount: totals.discountAmount,
+            memberDiscountAmount: memberDiscount,
             // GST is due on what the guest is charged for the food, so a
             // discount shrinks the tax inside the bill by the same share.
             taxAmount: taxAfterDiscount(
@@ -694,7 +713,7 @@ export class OrdersService {
             status: finalStatus,
             billedAt: isFullyPaid ? new Date() : (order.billedAt ?? new Date()),
             payments: {
-              create: dto.payments.map((p) => ({
+              create: payments.map((p) => ({
                 method: p.method,
                 amount: p.amount,
                 reference: p.reference,
@@ -724,6 +743,40 @@ export class OrdersService {
     });
     if (updated.status === 'PAID') this.extensions.orderPaid(branchId, orderId);
     return updated;
+  }
+
+  // Credit is money the restaurant has not got yet, so it is written to the
+  // account in the same transaction that closes the bill, and never for more
+  // than the bill still needs.
+  private async chargeAccounts(
+    tx: Prisma.TransactionClient,
+    order: { branchId: string; orderId: string; userId: string },
+    payments: PaymentEntryDto[],
+    stillDue: number,
+  ): Promise<PaymentEntryDto[]> {
+    const onAccount = payments.filter((p) => p.method === 'HOUSE_ACCOUNT');
+    if (onAccount.length === 0) return payments;
+    if (round2(payments.reduce((sum, p) => sum + p.amount, 0)) > stillDue) {
+      throw new BadRequestException(
+        `Only ${stillDue} is left to pay on this bill`,
+      );
+    }
+    const charged: PaymentEntryDto[] = [];
+    for (const payment of payments) {
+      if (payment.method !== 'HOUSE_ACCOUNT') {
+        charged.push(payment);
+        continue;
+      }
+      if (!payment.reference)
+        throw new BadRequestException('Choose the account to charge');
+      const name = await this.extensions.chargeHouseAccount(tx, {
+        ...order,
+        accountId: payment.reference,
+        amount: payment.amount,
+      });
+      charged.push({ ...payment, payerName: name.slice(0, 60) });
+    }
+    return charged;
   }
 
   async refund(
@@ -777,6 +830,14 @@ export class OrdersService {
       // Record refund against current open register shift if present
       await this.shifts.recordOrderRefund(tx, branchId, dto.method, dto.amount);
 
+      if (dto.method === 'HOUSE_ACCOUNT') {
+        await this.extensions.refundHouseAccount(tx, {
+          orderId,
+          userId,
+          amount: dto.amount,
+          note: dto.reason,
+        });
+      }
       if (dto.method === 'STORE_CREDIT' && order.customerId) {
         // Atomic increment, not read-then-write: two concurrent
         // STORE_CREDIT refunds for the same customer (from different
@@ -1108,14 +1169,20 @@ export class OrdersService {
     const nextStatus = isFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
 
     const settled = await this.prisma.$transaction(async (tx) => {
+      const [payment] = await this.chargeAccounts(
+        tx,
+        { branchId, orderId, userId },
+        [{ ...dto.payment, amount: paymentAmount }],
+        round2(totalDue - alreadyPaid),
+      );
       const createdPayment = await tx.payment.create({
         data: {
           orderId,
-          method: dto.payment.method,
+          method: payment.method,
           amount: paymentAmount,
-          reference: dto.payment.reference,
-          payerName: dto.payment.payerName,
-          notes: dto.payment.notes,
+          reference: payment.reference,
+          payerName: payment.payerName,
+          notes: payment.notes,
         },
       });
 

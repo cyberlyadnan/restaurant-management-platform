@@ -1,12 +1,7 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { ServiceRequestType } from '@prisma/client';
-import type { CartItemDto, PublicOrderDto } from '@nodedr-restaurant/types';
+import type { PublicOrderDto } from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
-import { minutesOfDay, withinHours } from '../../common/time';
 import { EntitlementService } from '../../common/services/entitlement.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -41,52 +36,6 @@ export class QrOrderingService {
     return table;
   }
 
-  // Staff may bend the menu's rules at the till; a guest's phone may not.
-  private async assertOrderable(
-    branchId: string,
-    timeZone: string,
-    items: CartItemDto[],
-  ) {
-    const menu = await this.prisma.menuItem.findMany({
-      where: {
-        id: { in: items.map((i) => i.menuItemId) },
-        branchId,
-        isActive: true,
-      },
-      include: {
-        modifierGroups: {
-          include: { modifierGroup: { include: { modifiers: true } } },
-        },
-      },
-    });
-    const now = minutesOfDay(new Date(), timeZone);
-    const byId = new Map(menu.map((m) => [m.id, m]));
-    for (const item of items) {
-      const dish = byId.get(item.menuItemId);
-      if (!dish || !withinHours(now, dish.availableFrom, dish.availableTo)) {
-        throw new BadRequestException(
-          'A dish in your cart is no longer available',
-        );
-      }
-      let matched = 0;
-      for (const { modifierGroup: group } of dish.modifierGroups) {
-        const chosen = group.modifiers.filter((m) =>
-          item.modifierIds.includes(m.id),
-        ).length;
-        matched += chosen;
-        const least = group.isRequired ? Math.max(1, group.minSelect) : 0;
-        if (chosen < least || chosen > group.maxSelect) {
-          throw new BadRequestException(
-            `Check your choice of ${group.name} for ${dish.name}`,
-          );
-        }
-      }
-      if (matched !== item.modifierIds.length) {
-        throw new BadRequestException(`Check your choices for ${dish.name}`);
-      }
-    }
-  }
-
   async order(qrToken: string, dto: PublicOrderDto) {
     const { items, guestName } = dto;
     const table = await this.table(qrToken);
@@ -101,7 +50,7 @@ export class QrOrderingService {
       table.floor.branch.restaurantId,
     );
     const branchId = table.floor.branchId;
-    await this.assertOrderable(
+    await this.menu.priceOrder(
       branchId,
       table.floor.branch.restaurant.timezone || 'Asia/Kolkata',
       items,
@@ -114,17 +63,7 @@ export class QrOrderingService {
       return this.receipt(await this.orders.addItems(branchId, open.id, items));
 
     const createdById =
-      table.assignedWaiterId ??
-      (
-        await this.prisma.userBranch.findFirst({
-          where: { branchId, user: { isActive: true } },
-          orderBy: { userId: 'asc' },
-        })
-      )?.userId;
-    if (!createdById)
-      throw new NotFoundException(
-        'This branch has no staff to receive the order',
-      );
+      table.assignedWaiterId ?? (await this.menu.houseUserId(branchId));
 
     return this.receipt(
       await this.orders.createOrder(branchId, createdById, {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cartItemSchema, paymentMethodSchema } from "./orders";
 
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm");
+export const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:mm");
 
 export const offerSchema = z.object({
   code: z.string().trim().min(2).max(24).regex(/^[A-Za-z0-9_-]+$/, "Letters, numbers, - and _ only").transform((s) => s.toUpperCase()),

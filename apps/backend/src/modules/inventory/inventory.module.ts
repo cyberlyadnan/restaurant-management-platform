@@ -18,7 +18,7 @@ import { WasteService } from './waste.service';
     StockService,
     BranchAccessService,
   ],
-  exports: [InventoryService],
+  exports: [InventoryService, StockService],
 })
 export class InventoryModule implements OnModuleInit {
   constructor(

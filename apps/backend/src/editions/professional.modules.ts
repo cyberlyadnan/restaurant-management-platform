@@ -1,3 +1,4 @@
+import { CaptainModule } from '../modules/captain/captain.module';
 import { CustomersModule } from '../modules/customers/customers.module';
 import { DigitalBillModule } from '../modules/digital-bill/digital-bill.module';
 import { ExpensesModule } from '../modules/expenses/expenses.module';
@@ -8,6 +9,7 @@ import { PrintingModule } from '../modules/printing/printing.module';
 import { QrOrderingModule } from '../modules/qr-ordering/qr-ordering.module';
 import { ReservationsModule } from '../modules/reservations/reservations.module';
 import { WaitlistModule } from '../modules/waitlist/waitlist.module';
+import { TaxFilingModule } from '../modules/tax-filing/tax-filing.module';
 
 export const PROFESSIONAL_MODULES = [
   CustomersModule,
@@ -20,4 +22,6 @@ export const PROFESSIONAL_MODULES = [
   QrOrderingModule,
   ReservationsModule,
   WaitlistModule,
+  TaxFilingModule,
+  CaptainModule,
 ];

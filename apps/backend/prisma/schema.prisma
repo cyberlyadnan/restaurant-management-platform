@@ -277,6 +277,7 @@ model Branch {
   googleReviewUrl String?
   receiptFooter   String?
   displayToken    String? @unique // opaque token for the public order-status screen
+  kioskToken      String? @unique // opaque token for the self-order kiosk
 
   offers            Offer[]
   expenses          Expense[]
@@ -313,6 +314,19 @@ model Branch {
   notifications      Notification[]
   integrationApiKeys IntegrationApiKey[]
   shifts             RegisterShift[]
+
+  site            StorefrontSite?
+  onlineOrders    OnlineOrder[]
+  houseAccounts   HouseAccount[]
+  cateringEvents  CateringEvent[]
+  stockCounts     StockCount[]
+  transfersOut    StockTransfer[]  @relation("TransferFrom")
+  transfersIn     StockTransfer[]  @relation("TransferTo")
+  rosterShifts    RosterShift[]
+  membershipPlans MembershipPlan[]
+  memberships     Membership[]
+  checklists      Checklist[]
+  checklistRuns   ChecklistRun[]
 
   @@index([restaurantId])
   @@map("branches")
@@ -415,6 +429,14 @@ model User {
   attendanceEntries AttendanceEntry[]
   expensesRecorded  Expense[]
   deliveries        Delivery[]
+
+  houseAccountEntries HouseAccountEntry[]
+  eventPayments       EventPayment[]
+  stockCounts         StockCount[]
+  stockTransfers      StockTransfer[]
+  rosterShifts        RosterShift[]
+  membershipsSold     Membership[]
+  checklistRuns       ChecklistRun[]
 
   @@unique([restaurantId, email])
   @@index([restaurantId])
@@ -774,6 +796,7 @@ model Ingredient {
 
   purchaseRequestItems   PurchaseRequestItem[]
   supplierQuotationItems SupplierQuotationItem[]
+  stockCountLines        StockCountLine[]
 
   @@unique([branchId, name])
   @@index([branchId])
@@ -1109,6 +1132,8 @@ enum StockMovementType {
   WASTE
   ADJUSTMENT
   CONSUMPTION
+  TRANSFER_IN
+  TRANSFER_OUT
 }
 
 model StockMovement {
@@ -1285,9 +1310,10 @@ model Customer {
   // is not contacted again the next day.
   lastContactedAt DateTime?
 
-  createdAt DateTime   @default(now())
-  orders    Order[]
-  giftCards GiftCard[]
+  createdAt   DateTime     @default(now())
+  orders      Order[]
+  giftCards   GiftCard[]
+  memberships Membership[]
 
   @@index([branchId, phone])
   @@map("customers")
@@ -1408,6 +1434,11 @@ model Order {
 
   publicToken String? @unique // opaque token behind the shareable digital bill
 
+  // Part of discountAmount that came from a paid membership.
+  memberDiscountAmount Decimal             @default(0) @db.Decimal(12, 2)
+  onlineOrder          OnlineOrder?
+  houseAccountEntries  HouseAccountEntry[]
+
   @@unique([branchId, orderNumber])
   @@index([branchId, status])
   @@map("orders")
@@ -1524,6 +1555,7 @@ enum PaymentMethod {
   BANK_TRANSFER
   GIFT_CARD
   STORE_CREDIT
+  HOUSE_ACCOUNT
 }
 
 // ---------------------------------------------------------------------------
@@ -2025,4 +2057,388 @@ model SupportMessage {
 
   @@index([ticketId])
   @@map("support_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Restaurant website and direct orders
+// ---------------------------------------------------------------------------
+
+model StorefrontSite {
+  branchId String @id
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  slug        String  @unique
+  isPublished Boolean @default(false)
+  headline    String  @default("")
+  about       String  @default("")
+  heroUrl     String?
+  theme       String  @default("evergreen")
+  opensAt     String? // "HH:mm", orders are refused outside these hours
+  closesAt    String?
+  closedDays  Int[]   @default([]) // 0 = Sunday
+
+  acceptsPickup   Boolean @default(true)
+  acceptsDelivery Boolean @default(false)
+  acceptsBookings Boolean @default(true)
+  minOrder        Decimal @default(0) @db.Decimal(12, 2)
+  deliveryNote    String? // where the restaurant delivers, in its own words
+  prepMinutes     Int     @default(30)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("storefront_sites")
+}
+
+enum OnlineOrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+// Waits for a person: a stranger on the internet must not be able to print
+// tickets in the kitchen. Accepting it creates the real order.
+model OnlineOrder {
+  id          String @id @default(cuid())
+  branchId    String
+  branch      Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  publicToken String @unique
+
+  isDelivery   Boolean
+  status       OnlineOrderStatus @default(PENDING)
+  contactName  String
+  contactPhone String
+  address      String?
+  landmark     String?
+  notes        String?
+  items        Json // CartItemDto[]
+  summary      Json // [{ name, quantity, lineTotal }] as the guest saw it
+  total        Decimal           @db.Decimal(12, 2)
+  readyMinutes Int?
+  rejectReason String?
+
+  orderId String? @unique
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now())
+  decidedAt DateTime?
+
+  @@index([branchId, status, createdAt])
+  @@map("online_orders")
+}
+
+// ---------------------------------------------------------------------------
+// House accounts: companies and regulars who pay once a month
+// ---------------------------------------------------------------------------
+
+model HouseAccount {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  name        String
+  contactName String?
+  phone       String?
+  gstin       String?
+  address     String?
+  creditLimit Decimal? @db.Decimal(12, 2) // empty = no limit
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  entries HouseAccountEntry[]
+
+  @@unique([branchId, name])
+  @@map("house_accounts")
+}
+
+enum HouseAccountEntryType {
+  CHARGE
+  PAYMENT
+  REFUND
+}
+
+// What is owed is always the sum of these rows; there is no cached balance.
+model HouseAccountEntry {
+  id        String       @id @default(cuid())
+  accountId String
+  account   HouseAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  type    HouseAccountEntryType
+  amount  Decimal               @db.Decimal(12, 2) // always positive
+  method  PaymentMethod?
+  note    String?
+  orderId String?
+  order   Order?                @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([orderId])
+  @@map("house_account_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Banquets & catering
+// ---------------------------------------------------------------------------
+
+enum EventStatus {
+  ENQUIRY
+  QUOTED
+  CONFIRMED
+  COMPLETED
+  LOST
+}
+
+model CateringEvent {
+  id          String @id @default(cuid())
+  branchId    String
+  branch      Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  publicToken String @unique // the quotation link sent to the host
+
+  title     String
+  kind      String      @default("Other")
+  status    EventStatus @default(ENQUIRY)
+  hostName  String
+  hostPhone String
+  hostEmail String?
+  eventDate String // yyyy-mm-dd on the restaurant's calendar
+  startTime String?
+  endTime   String?
+  guests    Int
+  venue     String?
+
+  lines      Json    @default("[]") // [{ name, rate, quantity, perGuest }]
+  discount   Decimal @default(0) @db.Decimal(12, 2)
+  taxPercent Decimal @default(5) @db.Decimal(5, 2)
+  subtotal   Decimal @default(0) @db.Decimal(12, 2)
+  total      Decimal @default(0) @db.Decimal(12, 2)
+  terms      String?
+  notes      String? // for the team only, never on the quotation
+
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  payments EventPayment[]
+
+  @@index([branchId, eventDate])
+  @@map("catering_events")
+}
+
+model EventPayment {
+  id      String        @id @default(cuid())
+  eventId String
+  event   CateringEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  amount      Decimal       @db.Decimal(12, 2)
+  method      PaymentMethod
+  note        String?
+  createdById String
+  createdBy   User          @relation(fields: [createdById], references: [id])
+  createdAt   DateTime      @default(now())
+
+  @@index([eventId])
+  @@map("event_payments")
+}
+
+// ---------------------------------------------------------------------------
+// Stock counts
+// ---------------------------------------------------------------------------
+
+model StockCount {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  note          String?
+  startedById   String
+  startedBy     User      @relation(fields: [startedById], references: [id])
+  createdAt     DateTime  @default(now())
+  completedAt   DateTime?
+  varianceValue Decimal?  @db.Decimal(12, 2) // negative = stock missing
+
+  lines StockCountLine[]
+
+  @@index([branchId, createdAt])
+  @@map("stock_counts")
+}
+
+model StockCountLine {
+  id           String     @id @default(cuid())
+  countId      String
+  count        StockCount @relation(fields: [countId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  counted Decimal? @db.Decimal(12, 3)
+
+  // Filled in when the count is finished, so later sales never change it.
+  expected Decimal? @db.Decimal(12, 3)
+  received Decimal? @db.Decimal(12, 3)
+  used     Decimal? @db.Decimal(12, 3)
+  wasted   Decimal? @db.Decimal(12, 3)
+  unitCost Decimal? @db.Decimal(12, 4)
+
+  @@unique([countId, ingredientId])
+  @@map("stock_count_lines")
+}
+
+// ---------------------------------------------------------------------------
+// Stock transfers between outlets
+// ---------------------------------------------------------------------------
+
+enum TransferStatus {
+  REQUESTED
+  SENT
+  RECEIVED
+  CANCELLED
+}
+
+model StockTransfer {
+  id           String         @id @default(cuid())
+  fromBranchId String
+  fromBranch   Branch         @relation("TransferFrom", fields: [fromBranchId], references: [id], onDelete: Cascade)
+  toBranchId   String
+  toBranch     Branch         @relation("TransferTo", fields: [toBranchId], references: [id], onDelete: Cascade)
+  status       TransferStatus @default(REQUESTED)
+  note         String?
+
+  createdById String
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  sentAt      DateTime?
+  receivedAt  DateTime?
+
+  lines StockTransferLine[]
+
+  @@index([fromBranchId, createdAt])
+  @@index([toBranchId, createdAt])
+  @@map("stock_transfers")
+}
+
+// Outlets keep separate ingredient lists, so a line travels by name and unit.
+model StockTransferLine {
+  id         String        @id @default(cuid())
+  transferId String
+  transfer   StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  name      String
+  unit      IngredientUnit
+  requested Decimal        @db.Decimal(12, 3)
+  sent      Decimal?       @db.Decimal(12, 3)
+  received  Decimal?       @db.Decimal(12, 3)
+  unitCost  Decimal?       @db.Decimal(12, 4)
+
+  @@index([transferId])
+  @@map("stock_transfer_lines")
+}
+
+// ---------------------------------------------------------------------------
+// Duty roster
+// ---------------------------------------------------------------------------
+
+model RosterShift {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  day       String // yyyy-mm-dd on the restaurant's calendar
+  startTime String // "HH:mm"
+  endTime   String // earlier than startTime = past midnight
+  note      String?
+
+  @@unique([branchId, userId, day, startTime])
+  @@index([branchId, day])
+  @@map("roster_shifts")
+}
+
+// ---------------------------------------------------------------------------
+// Paid memberships
+// ---------------------------------------------------------------------------
+
+model MembershipPlan {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  name            String
+  price           Decimal  @db.Decimal(12, 2)
+  validDays       Int
+  discountPercent Decimal  @db.Decimal(5, 2)
+  maxDiscount     Decimal? @db.Decimal(12, 2) // per bill
+  perks           String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  memberships Membership[]
+
+  @@index([branchId])
+  @@map("membership_plans")
+}
+
+model Membership {
+  id         String         @id @default(cuid())
+  branchId   String
+  branch     Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  planId     String
+  plan       MembershipPlan @relation(fields: [planId], references: [id])
+  customerId String
+  customer   Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  price    Decimal       @db.Decimal(12, 2)
+  method   PaymentMethod
+  startsAt DateTime      @default(now())
+  endsAt   DateTime
+
+  soldById  String
+  soldBy    User     @relation(fields: [soldById], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([branchId, endsAt])
+  @@index([customerId])
+  @@map("memberships")
+}
+
+// ---------------------------------------------------------------------------
+// Food safety checklists
+// ---------------------------------------------------------------------------
+
+model Checklist {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  name      String
+  dueTime   String? // "HH:mm"
+  items     Json // [{ id, label, kind: "CHECK" | "TEMPERATURE", min?, max? }]
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  runs ChecklistRun[]
+
+  @@index([branchId])
+  @@map("checklists")
+}
+
+model ChecklistRun {
+  id          String    @id @default(cuid())
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  checklistId String
+  checklist   Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  day     String // yyyy-mm-dd on the restaurant's calendar
+  answers Json // [{ label, ok, value?, note? }], labels copied so edits keep history true
+  issues  Int    @default(0)
+
+  completedById String
+  completedBy   User     @relation(fields: [completedById], references: [id])
+  completedAt   DateTime @default(now())
+
+  @@unique([checklistId, day])
+  @@index([branchId, day])
+  @@map("checklist_runs")
 }

@@ -62,6 +62,12 @@
       "apps/backend/src/modules/waitlist",
       "apps/web/components/tables/waitlist-panel.tsx",
       "apps/web/hooks/use-waitlist.ts"
+    ],
+    "captain": [
+      "apps/backend/src/modules/captain"
+    ],
+    "tax_filing": [
+      "apps/backend/src/modules/tax-filing"
     ]
   },
   "premium": {
@@ -97,6 +103,30 @@
     "attendance": [
       "apps/backend/src/modules/attendance",
       "apps/web/app/(dashboard)/attendance"
+    ],
+    "storefront": [
+      "apps/backend/src/modules/storefront"
+    ],
+    "kiosk": [
+      "apps/backend/src/modules/kiosk"
+    ],
+    "house_accounts": [
+      "apps/backend/src/modules/house-accounts"
+    ],
+    "memberships": [
+      "apps/backend/src/modules/memberships"
+    ],
+    "events": [
+      "apps/backend/src/modules/events"
+    ],
+    "stock_count": [
+      "apps/backend/src/modules/stock-counts"
+    ],
+    "roster": [
+      "apps/backend/src/modules/roster"
+    ],
+    "food_safety": [
+      "apps/backend/src/modules/food-safety"
     ]
   },
   "enterprise": {
@@ -136,6 +166,12 @@
       "apps/web/components/settings/create-integration-key-dialog.tsx",
       "apps/web/components/settings/create-staff-key-dialog.tsx",
       "apps/web/components/settings/new-api-key-dialog.tsx"
+    ],
+    "stock_transfer": [
+      "apps/backend/src/modules/stock-transfers"
+    ],
+    "central_menu": [
+      "apps/backend/src/modules/central-menu"
     ]
   },
   "saas": {

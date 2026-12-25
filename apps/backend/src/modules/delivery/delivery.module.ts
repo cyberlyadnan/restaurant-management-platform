@@ -7,5 +7,6 @@ import { DeliveryService } from './delivery.service';
   imports: [OrdersModule],
   controllers: [DeliveryController],
   providers: [DeliveryService],
+  exports: [DeliveryService],
 })
 export class DeliveryModule {}
