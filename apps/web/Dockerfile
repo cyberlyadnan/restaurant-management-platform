@@ -27,6 +27,12 @@ RUN pnpm install --frozen-lockfile
 FROM deps AS builder
 ARG BACKEND_URL=http://backend:4000
 ENV BACKEND_URL=${BACKEND_URL}
+# Live updates go to port 4000 of the same host unless this names another
+# address, which HTTPS set-ups need. NEXT_PUBLIC_DEMO=1 shows the sample logins.
+ARG NEXT_PUBLIC_WS_URL=
+ENV NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL}
+ARG NEXT_PUBLIC_DEMO=
+ENV NEXT_PUBLIC_DEMO=${NEXT_PUBLIC_DEMO}
 COPY packages/types packages/types
 COPY apps/web apps/web
 RUN pnpm --filter @nodedr-restaurant/types build

@@ -1,6 +1,7 @@
 "use client";
 
 import { Users } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ElapsedTimer } from "@/components/tables/elapsed-timer";
 import { TableShapeIcon } from "@/components/tables/table-shape-icon";
@@ -25,7 +26,7 @@ export function PosTablePicker({
   const activeFloor = floors.find((f) => f.id === (activeFloorId ?? floors[0]?.id));
 
   if (floors.length === 0) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">No tables set up yet.</p>;
+    return <p className="py-10 text-center text-sm text-muted-foreground">No tables set up yet. <Link href="/tables" className="font-medium text-primary underline-offset-4 hover:underline">Add your tables</Link>, or bill a takeaway.</p>;
   }
 
   return (

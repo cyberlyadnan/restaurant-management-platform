@@ -6,13 +6,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { AnnouncementBar, SubscriptionBanner } from "@/editions/slots/saas";
 import { cn } from "@/lib/utils";
-import { AnnouncementBar } from "./announcement-bar";
 import { BranchSwitcher } from "./branch-switcher";
 import { Logo } from "./logo";
 import { PlanCard } from "./plan-card";
 import { SidebarNav } from "./sidebar-nav";
-import { SubscriptionBanner } from "./subscription-banner";
 import { TopHeader } from "./top-header";
 
 const COLLAPSED_KEY = "restropulse_sidebar";

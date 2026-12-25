@@ -1,4 +1,4 @@
-import { StyledQr } from "@/components/qr-studio/styled-qr";
+import { StyledQr } from "./styled-qr";
 import { cn } from "@/lib/utils";
 
 const LINES = [["2", "Paneer Tikka", "560"], ["1", "Butter Chicken", "480"], ["4", "Butter Naan", "280"], ["2", "Fresh Lime Soda", "220"]];

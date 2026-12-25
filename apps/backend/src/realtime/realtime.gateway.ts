@@ -55,8 +55,8 @@ export class RealtimeGateway
   // fails either check is disconnected before joining any room.
   async handleConnection(client: Socket) {
     try {
-      const token = this.extractSessionCookie(client);
-      if (!token) throw new Error('No session cookie');
+      const token = this.extractSessionToken(client);
+      if (!token) throw new Error('No session');
 
       const payload = this.jwt.verify<{ sub: string }>(token);
       const user = await this.prisma.user.findUnique({
@@ -114,7 +114,10 @@ export class RealtimeGateway
     return `user:${userId}`;
   }
 
-  private extractSessionCookie(client: Socket): string | null {
+  // Browsers send the session cookie; native apps send `auth: { token }`.
+  private extractSessionToken(client: Socket): string | null {
+    const token: unknown = client.handshake.auth?.token;
+    if (typeof token === 'string' && token) return token;
     const raw = client.handshake.headers.cookie;
     if (!raw) return null;
     for (const part of raw.split(';')) {

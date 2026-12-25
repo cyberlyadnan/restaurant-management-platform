@@ -1,5 +1,5 @@
 import type { Palette } from "./palettes";
-import { StyledQr, type QrShape } from "./styled-qr";
+import { StyledQr, type QrShape } from "@/components/kit/styled-qr";
 
 export const CARD_DESIGNS = [
   { key: "arch", name: "Arch" },

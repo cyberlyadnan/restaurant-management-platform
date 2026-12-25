@@ -76,11 +76,10 @@ async function main() {
     planBySlug.set(p.slug, { id: plan.id, yearly: Number(plan.yearlyPrice) });
   }
 
-  // Demo logins share one published password, so they never go near a live
-  // server by accident: production needs an explicit password for the console.
-  const adminPassword = process.env.PLATFORM_ADMIN_PASSWORD ?? (process.env.NODE_ENV === 'production' ? null : 'admin123456');
+  // Production needs an explicit password for the console.
+  const adminPassword = process.env.PLATFORM_ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? null : 'admin123456');
   let adminId: string | null = null;
-  for (const email of [process.env.PLATFORM_ADMIN_EMAIL ?? 'admin@orderrestro.com']) {
+  for (const email of [process.env.PLATFORM_ADMIN_EMAIL || 'admin@orderrestro.com']) {
     const existing = await prisma.platformUser.findUnique({ where: { email } });
     if (existing) adminId = existing.id;
     else if (adminPassword) {
@@ -91,10 +90,13 @@ async function main() {
     }
   }
 
+  // Demo logins share one published password, so a live server gets them only
+  // when asked.
+  const demo = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO === '1';
   const passwordHash = await bcrypt.hash('Password123!', 12);
   const pinHash = await bcrypt.hash('1234', 12);
 
-  for (const [t, tenant] of TENANTS.entries()) {
+  for (const [t, tenant] of (demo ? TENANTS : []).entries()) {
     const restaurantId = tenant.key === 'demo' ? 'demo-restaurant' : tenant.key;
     console.log(`Demo restaurant "${tenant.name}" (${tenant.plan})...`);
     await prisma.restaurant.upsert({
@@ -160,7 +162,7 @@ async function main() {
     }
   }
 
-  if ((await prisma.supportTicket.count()) === 0) {
+  if (demo && (await prisma.supportTicket.count()) === 0) {
     await prisma.supportTicket.create({
       data: { restaurantId: 'demo-pro', subject: 'Kitchen printer prints twice', priority: 'HIGH', messages: { create: { fromStaff: false, authorName: 'Demo Owner', body: 'Since this morning every kitchen ticket comes out twice on the tandoor printer.' } } },
     });

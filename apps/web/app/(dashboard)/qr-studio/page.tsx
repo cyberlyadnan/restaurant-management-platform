@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, Panel } from "@/components/kit/page";
 import { PALETTES, type Palette } from "@/components/qr-studio/palettes";
 import { Pamphlet, PAMPHLET_DESIGNS, PAMPHLET_SIZES, type PamphletContent, type PamphletDesign } from "@/components/qr-studio/pamphlet";
 import { PrintSheet } from "@/components/kit/print-sheet";
-import { StyledQr, type QrShape } from "@/components/qr-studio/styled-qr";
+import { StyledQr, type QrShape } from "@/components/kit/styled-qr";
 import { CARD_DESIGNS, CARD_FORMATS, QrTableCard, type CardContent, type CardDesign, type CardFormat } from "@/components/qr-studio/table-card";
 import { tableName } from "@/components/tables/table-status";
 import { Button, buttonVariants } from "@/components/ui/button";

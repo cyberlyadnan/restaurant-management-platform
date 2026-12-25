@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { DietaryBadge } from "@/components/pos/dietary-badge";
 import { cn } from "@/lib/utils";
-import { SampleBill } from "./bill";
+import { SampleBill } from "@/components/kit/sample-bill";
 
 const card = "rounded-2xl bg-card text-card-foreground shadow-card ring-1 ring-border";
 

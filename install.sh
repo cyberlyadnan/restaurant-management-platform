@@ -90,21 +90,24 @@ if [ "$ready" != "true" ]; then
   exit 1
 fi
 
-# --- 5. Load demo data (only if --demo was passed) --------------------------
-# seed.ts is upsert-based throughout, so this is safe to run on every install/
-# re-install without duplicating or clobbering anything.
+# --- 5. Plans, permissions and the super admin ------------------------------
+# Upsert-based, so it is safe on every re-install. --demo adds sample
+# restaurants with a published password.
 if [ "$load_demo" = true ]; then
-  echo "Loading demo data (restaurant, menu, staff logins)..."
-  docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts
+  echo "Loading plans and sample restaurants..."
+  docker compose exec -T -e SEED_DEMO=1 backend node dist/prisma/seed.js
+else
+  echo "Loading plans..."
+  docker compose exec -T backend node dist/prisma/seed.js
 fi
 
 # --- 6. Done -----------------------------------------------------------------
 echo ""
-echo "Nodedr OrderRestro is up and running."
+echo "RestroPulse is up and running."
 echo "Open http://localhost:${HOST_PORT}"
 if [ "$load_demo" = true ]; then
   echo "Sign in with the demo account: owner@demo.local / Password123!"
   echo "(demo account — change the password or remove it before real use)"
 else
-  echo "Create your restaurant account at http://localhost:${HOST_PORT}/signup"
+  echo "Create your restaurant account at http://localhost:${HOST_PORT}/register"
 fi

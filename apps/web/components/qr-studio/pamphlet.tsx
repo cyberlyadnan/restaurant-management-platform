@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- printed at its natural size from a user upload */
 import type { Palette } from "./palettes";
-import { StyledQr, type QrShape } from "./styled-qr";
+import { StyledQr, type QrShape } from "@/components/kit/styled-qr";
 
 export const PAMPHLET_DESIGNS = [
   { key: "poster", name: "Poster" },

@@ -1,66 +1,59 @@
-<div align="center">
+# RestroPulse
 
-<img src="apps/web/public/brand-lockup.png" alt="Nodedr OrderRestro" width="520">
+Billing, kitchen, table QR, stock, guests and profit reports for restaurants,
+cafes and cloud kitchens. It runs as a hosted service with paid plans, or on a
+client's own server with only the plan they bought.
 
-**Offline-first Restaurant Management System** — POS, tables, kitchen
-display, reservations, CRM/loyalty, and more.
-Not a retail POS bolted onto a restaurant; purpose-built for dine-in,
-takeaway, and kitchen operations.
+Built on [Nodedr OrderRestro](https://github.com/Raktim94/nodedr-restaurant-pos)
+by Nodedr Infotech Private Limited, under the [AGPL-3.0](./LICENSE).
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white)](package.json)
-[![pnpm](https://img.shields.io/badge/pnpm-workspaces-F69220?logo=pnpm&logoColor=white)](pnpm-workspace.yaml)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](apps/web/tsconfig.json)
-[![NestJS](https://img.shields.io/badge/backend-NestJS-E0234E?logo=nestjs&logoColor=white)](apps/backend)
-[![Next.js](https://img.shields.io/badge/frontend-Next.js-000000?logo=next.js&logoColor=white)](apps/web)
-[![CasaOS / ZimaOS](https://img.shields.io/badge/CasaOS%20%2F%20ZimaOS-one--click%20app-1F6FEB)](casaos/README.md)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
-[![Status](https://img.shields.io/badge/status-active%20development-orange.svg)](./ROADMAP.md)
+[Plans](#plans) · [A client's own copy](#a-clients-own-copy) · [Quick start](#quick-start) · [Printers](#printers) · [Documentation](#documentation)
 
-Developed by [NodeDR Infotech Private Limited](https://www.nodedr.com/)
+## Plans
 
-[Quick Start](#quick-start) ·
-[Features](#features) ·
-[Screenshots](#screenshots) ·
-[Docs](#documentation) ·
-[Contributing](#contributing) ·
-[Roadmap](./ROADMAP.md)
+| Plan | What it adds |
+|---|---|
+| Starter | Billing, tables, menu and add-ons, kitchen screen, browser printing, cash shifts, QR menu, sales and GST reports |
+| Professional | QR ordering and call waiter, QR card and pamphlet studio, WhatsApp bills, thermal printers, stock, recipes, guests, loyalty, gift cards, offers, reservations, waitlist, expenses and profit |
+| Premium | Insights, menu profit, 7-day forecast and prep list, Leak Guard, feedback, win-back messages, delivery desk, order-ready screen, attendance |
+| Enterprise | Outlet comparison, procurement approvals, custom roles, audit log, API and AI assistant access |
 
-</div>
+The list lives in `packages/types/src/features.ts`. The API guard
+(`@RequireFeature`), the web app, the pricing page and the super admin's plan
+editor all read it. In the super admin panel (`/admin`) you can change prices
+and limits, approve upgrades, and switch single features on or off for one
+restaurant.
 
----
+## A client's own copy
 
-## What this is
+```bash
+node scripts/build-edition.mjs starter ../restropulse-starter
+```
 
-**Nodedr OrderRestro** is a purpose-built, offline-first Restaurant
-Management System for restaurants, cafés, coffee shops, bakeries, fast
-food, fine dining, bars, food courts, cloud kitchens, and multi-branch
-chains. The whole stack — Postgres, API, and web app — runs on one local
-server on the restaurant's own LAN: order-taking, billing, KDS, and
-printing all keep working with the WAN cable unplugged. No subscription,
-no forced cloud dependency, self-hosted by design.
+This makes a separate folder with only that plan's files. Higher plans, the
+super admin panel, subscriptions, the website and the sample data are left out
+as whole files. The folder has its own README and starts with
+`docker compose up -d --build`; the client creates the owner's login once at
+`/register`.
 
-It's a sister project to [`nodedr-pos`](https://github.com/Raktim94/nodedr-pos)
-(the retail-shop POS), reusing its proven patterns — auth/session model,
-receipt rendering, ESC/POS printing, currency-rounding discipline — but
-built as its own codebase, because restaurant floor/kitchen/reservation
-operations and retail shop billing are different enough domains that
-forcing one schema to serve both would have compromised both. See
-[`PROJECT.md`](./PROJECT.md) for the full rationale.
+- `editions/manifest.json` lists the files of each feature. The script stops if
+  a listed file is missing or if anything left behind still imports a removed file.
+- Lower plans reach higher-plan screens only through `apps/web/editions/slots`.
+  Each slot has a `.stub.tsx` that takes its place in smaller copies.
+- Every plan uses the same database, so moving up means replacing the files.
+- To add a feature: add it to `features.ts`, build it in its own folder, list it
+  in the manifest and in the plan's nav and module files.
 
-**Non-negotiable product principles** (the short version — full detail in
-[`PROJECT.md`](./PROJECT.md)):
+## Printers
 
-1. **Offline-first / self-hosted** — a single branch runs entirely on a
-   local LAN server, zero internet dependency once installed.
-2. **Premium, not "POS-ugly"** — every screen is held to the same bar as
-   Stripe Dashboard, Linear, Notion, Vercel, Shopify Admin.
-3. **RBAC everywhere** — every action gated by a granular, individually
-   toggleable permission, never a hardcoded role check.
-4. **Modular / plugin-ready** — 20 product domains that can evolve
-   independently.
-5. **Server-authoritative money** — all pricing, tax, discount, and
-   loyalty math computed server-side, never trusted from the client.
+| Way | Use it when |
+|---|---|
+| Browser | Any printer the computer already knows. All plans |
+| LAN or USB | RestroPulse runs on a server inside the restaurant |
+| Print agent | RestroPulse is hosted online. Run `print-agent.mjs` (Node.js 18+) on one computer in the restaurant; get it and its key under Printers |
+
+Slips are ESC/POS, 58 or 80 mm. Not every printer model has been tried, so test
+a client's printer before you promise it.
 
 ## Where to run it
 
@@ -86,7 +79,8 @@ nothing about it is tied to a specific machine or network:
   is marked `Secure` — leave it `false` (the default) for a plain
   `http://` LAN/VPS setup, since a browser silently refuses to store a
   `Secure` cookie on a non-HTTPS origin, which locks every user out with
-  "Unauthorized" even though login appears to succeed.
+  "Unauthorized" even though login appears to succeed. Live screens use port
+  4000: give it its own HTTPS address and set `PUBLIC_WS_URL` to it.
 
 Whichever way you reach it, it's the same three containers, same data, same
 login — there's no separate "cloud" mode to configure.
@@ -115,75 +109,6 @@ taskbar icon, DPI scaling, upgrade-in-place), a real thermal printer, or
 Microsoft Store certification (WACK) — see `windows/msix/README.md` and
 [`SECURITY-AUDIT-REPORT.md`](./SECURITY-AUDIT-REPORT.md) for the full
 verified-vs-not-tested breakdown before relying on it in production.
-
-## Features
-
-Full field-level detail for every module lives in [`ROADMAP.md`](./ROADMAP.md).
-This is the complete 20-module scope from the original brief — **not**
-all built yet; ✅ = done and verified end-to-end, 🚧 = planned, sequenced
-by phase.
-
-| | Module | Status |
-|---|---|---|
-| 1 | POS & Billing — dine-in/takeaway, split/merge bills, GST/VAT, discounts, gift cards, tips, multi-payment, refunds | ✅ |
-| 2 | Table & Reservation Management — visual floor plan, booking, waitlist, QR table ordering, table transfer | ✅ |
-| 3 | Kitchen Management (KDS) — display, KOTs, multi-station routing, prep tracking, performance reporting | ✅ |
-| 4 | Menu Management — categories, modifier groups, combos, seasonal menus, availability scheduling | ✅ |
-| 5 | Inventory & Store Management — ingredients, recipe costing, POs, suppliers, GRN, waste, batch/lot | ✅ |
-| 6 | Procurement — vendor quotations, purchase requests/orders, invoices, supplier performance | 🚧 Phase 4 |
-| 7 | CRM — profiles, loyalty points, memberships, gift vouchers, feedback, visit history | ✅ |
-| 8 | Staff Management — records, attendance, shift scheduling, payroll, leave, tip distribution | ✅ staff accounts & roles · 🚧 rest, Phase 6 |
-| 9 | Accounting — sales ledger, expenses, cash flow, P&L, GST reports, bank reconciliation | 🚧 Phase 6 |
-| 10 | Delivery Management — executives, routing, tracking, 3rd-party integration | 🚧 Phase 5 |
-| 11 | Online Ordering — website, mobile, QR, click & collect, scheduled orders | 🚧 Phase 5 |
-| 12 | Branch Management — multi-outlet, centralized reporting/inventory, branch transfer | 🚧 Phase 6 |
-| 13 | Analytics — sales dashboard, food cost, inventory valuation, peak hours, retention, margins | 🚧 Phase 7 |
-| 14 | Marketing — coupons, promotions, happy hours, SMS/email/WhatsApp campaigns | 🚧 Phase 7 |
-| 15 | Finance — daily cash closing, petty cash, expense approvals, budgets | 🚧 Phase 6 |
-| 16 | Maintenance — equipment tracking, service schedules, requests, AMC | 🚧 Phase 7 |
-| 17 | Documents — digital invoices, purchase docs, contracts, recipes, SOPs | 🚧 Phase 7 |
-| 18 | Security — RBAC, audit logs, backup/restore, activity history, 2FA | ✅ RBAC · 🚧 rest, Phase 8 |
-| 19 | Integrations — payment gateways, SMS, email, WhatsApp, accounting software, thermal printers | ✅ browser/USB-driver receipt printing, [API & MCP server](./docs/integrations-api.md) · 🚧 rest, Phase 8 |
-| 20 | Admin Panel — global settings, taxes, currencies, business hours, feature flags | ✅ restaurant & branch settings · 🚧 rest, Phase 8 |
-
-Already shipped and running against real Docker/Postgres today: auth +
-RBAC, full menu management (incl. combo meals), floor/table view with
-waitlist and merge, reservations, table QR codes with a public read-only
-menu view, POS order-taking with modifiers, KOT generation routed to
-kitchen stations (priority/reprint/performance reporting), a live Kitchen
-Display Screen, billing + checkout (tips, split-bill calculator, gift
-cards, loyalty points, refunds), customer CRM, a real-time dashboard, and
-inventory & store management — ingredients, weighted-average recipe
-costing, suppliers, purchase orders, goods receipts with batch/lot +
-expiry tracking, FIFO waste logging, and automatic ingredient deduction
-on checkout (combo-aware, never blocks a sale on a stock shortfall).
-Also shipped: printable receipts (opens the browser's print dialog, same
-"any printer, or Save as PDF" approach as [`nodedr-pos`](https://github.com/Raktim94/nodedr-pos)),
-a Settings area (restaurant + branch details) and staff account
-management (create/deactivate staff, assign roles) under **Settings** in
-the sidebar, and photo upload on menu items.
-
-## Screenshots
-
-| | |
-|---|---|
-| ![Dashboard](docs/screenshots/dashboard-light.png) | ![Dashboard (dark)](docs/screenshots/dashboard-dark.png) |
-| Dashboard — light | Dashboard — dark |
-| ![Point of Sale](docs/screenshots/pos-light.png) | ![Kitchen Display](docs/screenshots/kds-light.png) |
-| Point of Sale | Kitchen Display — priority ticket, live timers |
-| ![Tables](docs/screenshots/tables-light.png) | ![Reservations](docs/screenshots/reservations-light.png) |
-| Tables — floor view + waitlist | Reservations |
-| ![Customers](docs/screenshots/customers-light.png) | ![Menu](docs/screenshots/menu-light.png) |
-| Customers — CRM + loyalty | Menu management — combo builder |
-| ![Inventory](docs/screenshots/inventory-light.png) | ![Purchase Orders](docs/screenshots/purchase-orders-light.png) |
-| Inventory — ingredients, low-stock, weighted-average cost | Purchase orders — supplier, status, total |
-
-<details>
-<summary>Mobile (390px)</summary>
-
-![Dashboard on mobile](docs/screenshots/dashboard-mobile.png)
-
-</details>
 
 ## Tech stack
 
@@ -260,7 +185,7 @@ one doesn't already exist — safe to re-run), builds the backend + web Docker
 images, starts the stack, and waits for the backend to report healthy. Re-run
 it any time after `git pull` to rebuild.
 
-Open **http://localhost:1995** and create your restaurant at `/signup` — no
+Open **http://localhost:1995** and create your restaurant at `/register`. No
 demo data is loaded by default. To try the app with sample data instead, run
 `./install.sh --demo` and sign in with `owner@demo.local` / `Password123!`.
 
@@ -277,7 +202,8 @@ git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
 cd nodedr-restaurant-pos
 cp .env.example .env        # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
-docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts   # optional: demo data + login; upsert-based, safe to re-run
+docker compose exec backend node dist/prisma/seed.js                # plans, permissions, super admin
+docker compose exec -e SEED_DEMO=1 backend node dist/prisma/seed.js  # the same, plus sample restaurants
 ```
 
 ### Local dev (no Docker for the apps)
@@ -336,6 +262,8 @@ apps/web        Next.js — back-office, POS, KDS, public QR menu view
 packages/types  Shared Zod schemas / TS types used by both apps
 casaos/         CasaOS/ZimaOS app store manifest + assets — see casaos/README.md
 docs/           Screenshots and supplementary docs
+editions/       Which files belong to which plan (manifest.json)
+scripts/        build-edition.mjs makes a client's copy of one plan
 ```
 
 ## Documentation
@@ -351,6 +279,7 @@ docs/           Screenshots and supplementary docs
 | [`ACCESSIBILITY.md`](./ACCESSIBILITY.md) | WCAG 2.1 AA target, what's implemented, testing methodology, known gaps |
 | [`COMPLIANCE-INDIA.md`](./COMPLIANCE-INDIA.md) | How the architecture relates to the DPDP Act 2023, IT Rules, GST invoicing, and CCPA dark-patterns guidelines |
 | [`SECURITY-AUDIT-REPORT.md`](./SECURITY-AUDIT-REPORT.md) | Full Critical/High/Medium/Low security audit findings + fixes, and Windows/MSIX Store-readiness status (what's verified vs. not tested) |
+| [`docs/MOBILE_API.md`](./docs/MOBILE_API.md) | Sign-in, live updates and the main endpoints for a mobile app |
 | [`docs/integrations-api.md`](./docs/integrations-api.md) | MCP server (for AI clients) and the public integration REST API (for an external website's backend) — auth, endpoints, examples |
 
 ## Development notes

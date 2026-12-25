@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SampleBill } from "./bill";
+import { SampleBill } from "@/components/kit/sample-bill";
 
 const HOURS = [["12", 38], ["1", 62], ["2", 44], ["3", 14], ["4", 10], ["5", 18], ["6", 34], ["7", 70], ["8", 96]] as const;
 const TABLES = [["1", "paid"], ["2", "on"], ["3", "on"], ["4", "bill"], ["5", "free"], ["6", "on"], ["7", "on"], ["8", "free"], ["9", "on"], ["10", "held"]] as const;
