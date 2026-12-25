@@ -99,6 +99,27 @@ export class OrdersController {
     return this.ordersService.listOpen(branchId, tableId);
   }
 
+  @Auth('sales.view')
+  @Get('history')
+  async history(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('q') search?: string,
+    @Query('status') status?: string,
+    @Query('page') page?: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.ordersService.history(branchId, {
+      from,
+      to,
+      search,
+      status,
+      page,
+    });
+  }
+
   @Auth('orders.create')
   @Get(':id')
   async getOrder(
@@ -243,12 +264,16 @@ export class OrdersController {
         table: order.table
           ? { label: order.table.name ?? `#${order.table.number}` }
           : null,
-        customer: order.customer ? { name: order.customer.name ?? 'Guest' } : null,
+        customer: order.customer
+          ? { name: order.customer.name ?? 'Guest' }
+          : null,
         items: order.items.map((item) => ({
           nameSnapshot: item.nameSnapshot,
           quantity: item.quantity,
           kitchenNote: item.kitchenNote,
-          modifiers: item.modifiers.map((m) => ({ nameSnapshot: m.nameSnapshot })),
+          modifiers: item.modifiers.map((m) => ({
+            nameSnapshot: m.nameSnapshot,
+          })),
         })),
       },
     });

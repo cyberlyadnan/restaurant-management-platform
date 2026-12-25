@@ -1,511 +1,112 @@
 "use client";
 
+import { FEATURE_CATALOG, featuresForTier, PLAN_TIERS, PLAN_TIER_LABELS, type PlanDto } from "@nodedr-restaurant/types";
 import { useState } from "react";
-import { Check, Edit, Layers, Plus, ShieldCheck, X } from "lucide-react";
+import { Field } from "@/components/kit/form";
+import { Async, PageHeader, Panel, Pill } from "@/components/kit/page";
+import { DataTable } from "@/components/kit/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  useCreatePlan,
-  usePlatformPlans,
-  useUpdatePlan,
-} from "@/hooks/use-platform";
-import type { PlanDto } from "@nodedr-restaurant/types";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { usePlatformAction, usePlatformPlans } from "@/hooks/use-platform";
+import { api } from "@/lib/api";
+import { count, money } from "@/lib/format";
 
-const ALL_FEATURES = [
-  { key: "pos", label: "POS Point of Sale" },
-  { key: "kds", label: "Kitchen Display (KDS)" },
-  { key: "tables", label: "Table Floor Management" },
-  { key: "menu", label: "Menu & Modifiers" },
-  { key: "inventory", label: "Inventory & Stock Ledger" },
-  { key: "recipes", label: "Recipe Costing & Ingredients" },
-  { key: "crm", label: "Customer CRM & History" },
-  { key: "loyalty", label: "Loyalty Points & Wallet" },
-  { key: "reservations", label: "Reservations & Waitlist" },
-  { key: "analytics", label: "Advanced Analytics & Trends" },
-  { key: "procurement", label: "Purchase Orders & Quotations" },
-  { key: "multi_branch", label: "Multi-Branch Central Control" },
-  { key: "api_access", label: "Integrations & API Keys" },
-  { key: "audit_log", label: "Audit Logging" },
-  { key: "backup", label: "Automated Cloud Backups" },
-];
+export default function PlansPage() {
+  const query = usePlatformPlans();
+  const [editing, setEditing] = useState<PlanDto | "new" | null>(null);
+  return (
+    <>
+      <PageHeader title="Plans" description="Prices and features go live on the pricing page as soon as you save. Restaurants keep the price they already pay."><Button onClick={() => setEditing("new")}>New plan</Button></PageHeader>
+      <Panel flush>
+        <Async query={query}>
+          {(plans) => (
+            <DataTable<PlanDto>
+              rows={plans}
+              rowKey={(p) => p.id}
+              onRowClick={setEditing}
+              columns={[
+                { key: "name", header: "Plan", cell: (p) => <span className="flex items-center gap-2 font-medium">{p.name}{p.isPopular && <Pill tone="good">Popular</Pill>}{!p.isActive && <Pill>Hidden</Pill>}</span> },
+                { key: "month", header: "Monthly", align: "right", cell: (p) => money(Number(p.monthlyPrice)) },
+                { key: "year", header: "Yearly", from: "sm", align: "right", cell: (p) => money(Number(p.yearlyPrice)) },
+                { key: "limits", header: "Limits", from: "lg", cell: (p) => <span className="text-muted-foreground">{p.maxBranches} outlets, {p.maxUsers} staff, {p.maxTables} tables</span> },
+                { key: "features", header: "Features", from: "md", align: "right", cell: (p) => `${p.features.length} of ${FEATURE_CATALOG.length}` },
+                { key: "subs", header: "Restaurants", align: "right", cell: (p) => count(p._count?.subscriptions ?? 0) },
+              ]}
+            />
+          )}
+        </Async>
+      </Panel>
+      <Sheet open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
+        <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+          {editing && <PlanForm key={editing === "new" ? "new" : editing.id} plan={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
 
-export default function PlatformPlansPage() {
-  const { data: plans, isLoading, isError } = usePlatformPlans();
-  const createPlanMutation = useCreatePlan();
-  const updatePlanMutation = useUpdatePlan();
+const NUMBERS = [
+  { key: "monthlyPrice", label: "Monthly, ₹" },
+  { key: "quarterlyPrice", label: "3 months, ₹" },
+  { key: "halfYearlyPrice", label: "6 months, ₹" },
+  { key: "yearlyPrice", label: "Yearly, ₹" },
+  { key: "maxBranches", label: "Outlets" },
+  { key: "maxUsers", label: "Staff logins" },
+  { key: "maxTables", label: "Tables" },
+  { key: "maxProducts", label: "Dishes" },
+  { key: "trialDays", label: "Free trial, days" },
+  { key: "sortOrder", label: "Position on the page" },
+] as const;
+type NumberKey = (typeof NUMBERS)[number]["key"];
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingPlan, setEditingPlan] = useState<PlanDto | null>(null);
-
-  // Form State
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [description, setDescription] = useState("");
-  const [monthlyPrice, setMonthlyPrice] = useState(2999);
-  const [yearlyPrice, setYearlyPrice] = useState(26999);
-  const [trialDays, setTrialDays] = useState(14);
-  const [maxBranches, setMaxBranches] = useState(1);
-  const [maxUsers, setMaxUsers] = useState(5);
-  const [maxTables, setMaxTables] = useState(20);
-  const [maxProducts, setMaxProducts] = useState(100);
-  const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
-  const [isPopular, setIsPopular] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const handleOpenCreate = () => {
-    setEditingPlan(null);
-    setName("");
-    setSlug("");
-    setDescription("");
-    setMonthlyPrice(2999);
-    setYearlyPrice(26999);
-    setTrialDays(14);
-    setMaxBranches(1);
-    setMaxUsers(5);
-    setMaxTables(20);
-    setMaxProducts(100);
-    setSelectedFeatures(["pos", "kds", "tables", "menu", "reports"]);
-    setIsPopular(false);
-    setFormError(null);
-    setModalOpen(true);
-  };
-
-  const handleOpenEdit = (plan: PlanDto) => {
-    setEditingPlan(plan);
-    setName(plan.name);
-    setSlug(plan.slug);
-    setDescription(plan.description ?? "");
-    setMonthlyPrice(Number(plan.monthlyPrice));
-    setYearlyPrice(Number(plan.yearlyPrice));
-    setTrialDays(plan.trialDays);
-    setMaxBranches(plan.maxBranches);
-    setMaxUsers(plan.maxUsers);
-    setMaxTables(plan.maxTables);
-    setMaxProducts(plan.maxProducts);
-    setSelectedFeatures(plan.features || []);
-    setIsPopular(plan.isPopular);
-    setFormError(null);
-    setModalOpen(true);
-  };
-
-  const toggleFeature = (key: string) => {
-    if (selectedFeatures.includes(key)) {
-      setSelectedFeatures(selectedFeatures.filter((f) => f !== key));
-    } else {
-      setSelectedFeatures([...selectedFeatures, key]);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-
-    try {
-      if (editingPlan) {
-        await updatePlanMutation.mutateAsync({
-          id: editingPlan.id,
-          dto: {
-            name,
-            description,
-            monthlyPrice,
-            yearlyPrice,
-            trialDays,
-            maxBranches,
-            maxUsers,
-            maxTables,
-            maxProducts,
-            features: selectedFeatures,
-            isPopular,
-          },
-        });
-      } else {
-        await createPlanMutation.mutateAsync({
-          name,
-          slug,
-          description,
-          monthlyPrice,
-          yearlyPrice,
-          trialDays,
-          maxBranches,
-          maxUsers,
-          maxTables,
-          maxProducts,
-          features: selectedFeatures,
-          isPopular,
-          currency: "INR",
-          isActive: true,
-          sortOrder: (plans?.length ?? 0) + 1,
-        });
-      }
-      setModalOpen(false);
-    } catch (err: any) {
-      setFormError(err?.message || "Failed to save plan.");
-    }
-  };
+function PlanForm({ plan, onDone }: { plan: PlanDto | null; onDone: () => void }) {
+  const [name, setName] = useState(plan?.name ?? "");
+  const [description, setDescription] = useState(plan?.description ?? "");
+  const [numbers, setNumbers] = useState(() => {
+    const start = { monthlyPrice: "", quarterlyPrice: "", halfYearlyPrice: "", yearlyPrice: "", maxBranches: "1", maxUsers: "5", maxTables: "20", maxProducts: "200", trialDays: "14", sortOrder: "5" } as Record<NumberKey, string>;
+    if (plan) for (const { key } of NUMBERS) start[key] = plan[key] == null ? "" : String(Number(plan[key]));
+    return start;
+  });
+  const [flags, setFlags] = useState({ isActive: plan?.isActive ?? true, isPopular: plan?.isPopular ?? false });
+  const [features, setFeatures] = useState<string[]>(plan?.features ?? featuresForTier("starter"));
+  const save = usePlatformAction(() => {
+    const values = Object.fromEntries(NUMBERS.filter(({ key }) => numbers[key] !== "").map(({ key }) => [key, Number(numbers[key])]));
+    const dto = { name, description, ...values, ...flags, features };
+    return plan ? api.patch(`/platform/plans/${plan.id}`, dto) : api.post("/platform/plans", { ...dto, slug: name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") });
+  }, "Plan saved");
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            Subscription Plans & Tiers
-          </h1>
-          <p className="text-sm text-slate-400">
-            Define pricing, operational quotas, and feature entitlements for the platform
-          </p>
-        </div>
-        <Button
-          onClick={handleOpenCreate}
-          className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
-        >
-          <Plus className="mr-2 h-4 w-4" /> Add Custom Plan
-        </Button>
-      </div>
-
-      {/* Plans Grid */}
-      {isLoading ? (
-        <div className="p-12 text-center text-slate-500">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent mx-auto mb-3" />
-          <span>Loading plans...</span>
-        </div>
-      ) : isError || !plans ? (
-        <div className="p-8 text-center text-rose-400">
-          Failed to load subscription plans.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {plans.map((p) => (
-            <div
-              key={p.id}
-              className={`rounded-xl border p-6 flex flex-col justify-between backdrop-blur-sm transition-all relative ${
-                p.isPopular
-                  ? "border-emerald-500/50 bg-slate-900/80 shadow-lg shadow-emerald-500/5"
-                  : "border-slate-800/80 bg-slate-900/50"
-              }`}
-            >
-              {p.isPopular && (
-                <span className="absolute -top-3 left-6 px-3 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-bold text-[10px] uppercase tracking-wider shadow">
-                  Most Popular
-                </span>
-              )}
-
-              <div className="space-y-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-lg font-bold text-white">{p.name}</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {p.description ?? "Restaurant plan tier"}
-                    </p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleOpenEdit(p)}
-                    className="h-8 w-8 text-slate-400 hover:text-white"
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                </div>
-
-                <div className="py-2">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-2xl font-black text-white">
-                      ₹{Number(p.yearlyPrice).toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-xs text-slate-400 font-medium">
-                      / year
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-emerald-400 font-medium mt-0.5">
-                    or ₹{Number(p.monthlyPrice).toLocaleString("en-IN")}/month
-                  </div>
-                </div>
-
-                {/* Quotas */}
-                <div className="rounded-lg bg-slate-950/80 p-3 border border-slate-800/80 space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Max Branches:</span>
-                    <span className="font-semibold text-white">
-                      {p.maxBranches}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Staff Accounts:</span>
-                    <span className="font-semibold text-white">{p.maxUsers}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Max Tables:</span>
-                    <span className="font-semibold text-white">{p.maxTables}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Menu Items:</span>
-                    <span className="font-semibold text-white">
-                      {p.maxProducts}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Features List */}
-                <div className="space-y-2 pt-2">
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-                    Included Capabilities
-                  </span>
-                  <div className="space-y-1.5 text-xs text-slate-300">
-                    {p.features?.map((feat: string) => (
-                      <div key={feat} className="flex items-center gap-2">
-                        <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                        <span className="capitalize">
-                          {feat.replace(/_/g, " ")}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-6 border-t border-slate-800/80 mt-6 flex justify-between items-center text-xs">
-                <span className="text-slate-500">
-                  {p._count?.subscriptions ?? 0} active subscribers
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleOpenEdit(p)}
-                  className="text-xs border-slate-800 text-slate-300"
-                >
-                  Configure
-                </Button>
-              </div>
-            </div>
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined, { onSuccess: onDone }); }}>
+      <SheetHeader><SheetTitle className="font-heading text-xl">{plan?.name ?? "New plan"}</SheetTitle><SheetDescription>{plan ? `Used by ${plan._count?.subscriptions ?? 0} so far.` : "Restaurants can buy it once it is visible."}</SheetDescription></SheetHeader>
+      <div className="scroll-slim min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-6">
+        <Field label="Name">{(id) => <Input id={id} required minLength={2} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label="One line about it">{(id) => <Input id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
+        <div className="grid grid-cols-2 gap-4">
+          {NUMBERS.map(({ key, label }) => (
+            <Field key={key} label={label}>{(id) => <Input id={id} type="number" min={key.startsWith("max") ? 1 : 0} required={!["quarterlyPrice", "halfYearlyPrice"].includes(key)} value={numbers[key]} onChange={(e) => setNumbers({ ...numbers, [key]: e.target.value })} />}</Field>
           ))}
         </div>
-      )}
-
-      {/* Plan Edit / Create Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="relative w-full max-w-xl rounded-xl border border-slate-800 bg-slate-950 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-lg font-bold text-white">
-                {editingPlan ? `Edit Plan: ${editingPlan.name}` : "Create SaaS Plan"}
-              </h3>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-              {formError && (
-                <div className="rounded-lg bg-rose-500/10 border border-rose-500/20 p-3 text-xs text-rose-300">
-                  {formError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-300">
-                    Plan Name *
-                  </Label>
-                  <Input
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Starter"
-                    className="bg-slate-900 border-slate-800 text-white"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-300">
-                    URL Slug *
-                  </Label>
-                  <Input
-                    required
-                    disabled={Boolean(editingPlan)}
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                    placeholder="starter"
-                    className="bg-slate-900 border-slate-800 text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-300">
-                  Description
-                </Label>
-                <Input
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Target audience and brief summary"
-                  className="bg-slate-900 border-slate-800 text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-300">
-                    Monthly Price (₹) *
-                  </Label>
-                  <Input
-                    type="number"
-                    required
-                    value={monthlyPrice}
-                    onChange={(e) => setMonthlyPrice(Number(e.target.value))}
-                    className="bg-slate-900 border-slate-800 text-white"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-300">
-                    Yearly Price (₹) *
-                  </Label>
-                  <Input
-                    type="number"
-                    required
-                    value={yearlyPrice}
-                    onChange={(e) => setYearlyPrice(Number(e.target.value))}
-                    className="bg-slate-900 border-slate-800 text-white"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-300">
-                    Trial Days
-                  </Label>
-                  <Input
-                    type="number"
-                    required
-                    value={trialDays}
-                    onChange={(e) => setTrialDays(Number(e.target.value))}
-                    className="bg-slate-900 border-slate-800 text-white"
-                  />
-                </div>
-              </div>
-
-              {/* Limits */}
-              <div className="rounded-lg bg-slate-900/60 p-3.5 border border-slate-800/80 space-y-3">
-                <span className="text-xs font-semibold text-white block">
-                  Resource Limits & Quotas
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div>
-                    <Label className="text-[11px] text-slate-400">Branches</Label>
-                    <Input
-                      type="number"
-                      value={maxBranches}
-                      onChange={(e) => setMaxBranches(Number(e.target.value))}
-                      className="bg-slate-950 border-slate-800 text-xs h-8 text-white mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] text-slate-400">Users</Label>
-                    <Input
-                      type="number"
-                      value={maxUsers}
-                      onChange={(e) => setMaxUsers(Number(e.target.value))}
-                      className="bg-slate-950 border-slate-800 text-xs h-8 text-white mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] text-slate-400">Tables</Label>
-                    <Input
-                      type="number"
-                      value={maxTables}
-                      onChange={(e) => setMaxTables(Number(e.target.value))}
-                      className="bg-slate-950 border-slate-800 text-xs h-8 text-white mt-1"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] text-slate-400">Products</Label>
-                    <Input
-                      type="number"
-                      value={maxProducts}
-                      onChange={(e) => setMaxProducts(Number(e.target.value))}
-                      className="bg-slate-950 border-slate-800 text-xs h-8 text-white mt-1"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Feature Toggles */}
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-slate-300">
-                  Feature Entitlements
-                </Label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {ALL_FEATURES.map((feat) => {
-                    const isChecked = selectedFeatures.includes(feat.key);
-                    return (
-                      <button
-                        type="button"
-                        key={feat.key}
-                        onClick={() => toggleFeature(feat.key)}
-                        className={`text-left p-2 rounded border text-xs transition-colors flex items-center gap-2 ${
-                          isChecked
-                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                            : "bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-850"
-                        }`}
-                      >
-                        <div
-                          className={`h-3.5 w-3.5 rounded flex items-center justify-center text-[10px] font-bold ${
-                            isChecked
-                              ? "bg-emerald-500 text-slate-950"
-                              : "border border-slate-700"
-                          }`}
-                        >
-                          {isChecked && "✓"}
-                        </div>
-                        <span className="truncate">{feat.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="isPopular"
-                  checked={isPopular}
-                  onChange={(e) => setIsPopular(e.target.checked)}
-                  className="rounded border-slate-700"
-                />
-                <Label
-                  htmlFor="isPopular"
-                  className="text-xs text-slate-300 cursor-pointer"
-                >
-                  Mark as &quot;Most Popular&quot; plan on public pricing page
-                </Label>
-              </div>
-
-              <div className="pt-4 border-t border-slate-800 flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setModalOpen(false)}
-                  className="border-slate-800 text-slate-300"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={createPlanMutation.isPending || updatePlanMutation.isPending}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
-                >
-                  {createPlanMutation.isPending || updatePlanMutation.isPending
-                    ? "Saving..."
-                    : "Save Plan"}
-                </Button>
-              </div>
-            </form>
-          </div>
+        <div className="flex gap-6 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={flags.isActive} onChange={(e) => setFlags({ ...flags, isActive: e.target.checked })} /> On sale</label>
+          <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={flags.isPopular} onChange={(e) => setFlags({ ...flags, isPopular: e.target.checked })} /> Mark as popular</label>
         </div>
-      )}
-    </div>
+        <div>
+          <p className="font-medium">Features</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">Fill in up to {PLAN_TIERS.map((tier) => <Button key={tier} type="button" size="sm" variant="outline" onClick={() => setFeatures(featuresForTier(tier))}>{PLAN_TIER_LABELS[tier]}</Button>)}</div>
+          {PLAN_TIERS.map((tier) => (
+            <fieldset key={tier} className="mt-4">
+              <legend className="text-sm text-muted-foreground">{PLAN_TIER_LABELS[tier]}</legend>
+              <div className="mt-1.5 grid gap-2 text-sm sm:grid-cols-2">
+                {FEATURE_CATALOG.filter((f) => f.tier === tier).map((f) => (
+                  <label key={f.key} className="flex items-center gap-2" title={f.description}><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={features.includes(f.key)} onChange={(e) => setFeatures(e.target.checked ? [...features, f.key] : features.filter((k) => k !== f.key))} /> {f.label}</label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      </div>
+      <SheetFooter className="border-t"><Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save plan"}</Button></SheetFooter>
+    </form>
   );
 }

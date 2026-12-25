@@ -2,7 +2,6 @@
 
 import { toast } from "sonner";
 import { AddStaffDialog } from "@/components/settings/add-staff-dialog";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,16 +23,9 @@ export default function StaffPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground">Restaurant, branch, and staff configuration</p>
-      </div>
-
-      <SettingsTabs />
-
       <Card className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-[18px] font-medium text-foreground">Staff accounts</h2>
+          <h2 className="font-heading text-base font-semibold">Staff accounts</h2>
           <AddStaffDialog />
         </div>
 

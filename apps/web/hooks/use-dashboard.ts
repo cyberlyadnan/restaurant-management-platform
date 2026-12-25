@@ -1,47 +1,43 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { useBranchQuery } from "./use-branch-api";
 
-export interface DashboardSummary {
-  todayRevenue: number;
-  todayOrders: number;
-  tables: {
-    available: number;
-    occupied: number;
-    reserved: number;
-    cleaning: number;
-    outOfService: number;
-  };
-  kitchenQueue: { new: number; accepted: number; preparing: number; ready: number };
+interface PeriodTotals {
+  sales: number | null;
+  orders: number;
+  averageTicket: number | null;
+  guests: number;
+}
+
+export interface DashboardOverview {
+  asOf: string;
+  today: PeriodTotals;
+  /** Up to the same time of day, so a half-finished day is compared fairly. */
+  yesterday: PeriodTotals;
+  lastWeek: PeriodTotals;
+  discounts: number | null;
+  hours: { hour: number; orders: number; ordersYesterday: number; sales: number | null; salesYesterday: number | null }[];
+  trend: { day: string; orders: number; revenue: number | null }[];
+  types: { type: string; orders: number; sales: number | null }[];
+  payments: { method: string; amount: number }[];
+  topItems: { id: string; name: string; category: string; quantity: number; sales: number | null }[];
+  prep: { minutes: number | null; tickets: number };
+  tables: Record<string, number>;
+  kitchen: Record<string, number>;
+  open: { orders: number; value: number | null };
+  alerts: { late: number; longOpen: number; lowStock: number; noShift: boolean };
   recentOrders: {
     id: string;
     orderNumber: string;
     type: string;
-    totalAmount: string;
-    billedAt: string;
+    status: string;
+    createdAt: string;
+    table: { number: string; name: string | null } | null;
+    items: number;
+    total: number | null;
   }[];
 }
 
-export function useDashboardSummary(branchId: string | null) {
-  return useQuery({
-    queryKey: ["dashboard", "summary", branchId],
-    queryFn: () => api.get<DashboardSummary>(`/dashboard/summary?branchId=${branchId}`),
-    enabled: !!branchId,
-    refetchInterval: 15_000,
-  });
-}
-
-export interface DashboardTrends {
-  revenue: { date: string; amount: number }[];
-  waste: { date: string; cost: number }[];
-}
-
-export function useDashboardTrends(branchId: string | null) {
-  return useQuery({
-    queryKey: ["dashboard", "trends", branchId],
-    queryFn: () => api.get<DashboardTrends>(`/dashboard/trends?branchId=${branchId}`),
-    enabled: !!branchId,
-    refetchInterval: 60_000,
-  });
+export function useDashboard() {
+  return useBranchQuery<DashboardOverview>("dashboard", "/dashboard/overview", { refetchInterval: 20_000 });
 }

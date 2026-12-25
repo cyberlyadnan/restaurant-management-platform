@@ -1,8 +1,12 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { CartItemDto } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
-import { OrdersService } from '../orders/orders.service';
+import { minutesOfDay, withinHours } from '../../common/time';
+import { EntitlementService } from '../../common/services/entitlement.service';
 
 export interface QrTableSessionPayload {
   type: 'table_qr_session';
@@ -16,14 +20,16 @@ export interface QrTableSessionPayload {
 export class PublicMenuService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly ordersService: OrdersService,
+    private readonly entitlement: EntitlementService,
     private readonly jwt: JwtService,
   ) {}
 
-  private async resolveTable(qrToken: string) {
+  async resolveTable(qrToken: string) {
     const table = await this.prisma.table.findUnique({
       where: { qrToken },
-      include: { floor: { include: { branch: true } } },
+      include: {
+        floor: { include: { branch: { include: { restaurant: true } } } },
+      },
     });
     if (!table) throw new NotFoundException('This QR code is not recognized');
     return table;
@@ -50,11 +56,42 @@ export class PublicMenuService {
             isVegan: true,
             spiceLevel: true,
             allergens: true,
+            calories: true,
+            prepTimeMinutes: true,
+            availableFrom: true,
+            availableTo: true,
+            modifierGroups: {
+              orderBy: { sortOrder: 'asc' },
+              select: {
+                modifierGroup: {
+                  select: {
+                    id: true,
+                    name: true,
+                    minSelect: true,
+                    maxSelect: true,
+                    isRequired: true,
+                    modifiers: {
+                      orderBy: { sortOrder: 'asc' },
+                      select: {
+                        id: true,
+                        name: true,
+                        priceAdjustment: true,
+                        isDefault: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
       },
     });
 
+    const now = minutesOfDay(
+      new Date(),
+      branch.restaurant.timezone || 'Asia/Kolkata',
+    );
     const sessionPayload: QrTableSessionPayload = {
       type: 'table_qr_session',
       restaurantId: branch.restaurantId,
@@ -68,13 +105,25 @@ export class PublicMenuService {
     });
 
     return {
+      // Without QR ordering in the plan the page is a browse-only menu.
+      orderingEnabled: await this.entitlement.canUseFeature(
+        branch.restaurantId,
+        'qr_ordering',
+      ),
+      restaurantName: branch.restaurant.name,
+      logoUrl: branch.restaurant.logoUrl,
       branchName: branch.name,
       tableName: table.name ?? `Table ${table.number}`,
       tableId: table.id,
       branchId: branch.id,
       restaurantId: branch.restaurantId,
       tableSessionToken,
-      categories,
+      categories: categories.map((category) => ({
+        ...category,
+        items: category.items.filter((i) =>
+          withinHours(now, i.availableFrom, i.availableTo),
+        ),
+      })),
     };
   }
 
@@ -100,47 +149,5 @@ export class PublicMenuService {
       if (err instanceof ForbiddenException) throw err;
       throw new ForbiddenException('Invalid or expired table session token');
     }
-  }
-
-  async createOrder(
-    qrToken: string,
-    items: CartItemDto[],
-    guestName: string,
-    tableSessionToken?: string,
-  ) {
-    const table = await this.resolveTable(qrToken);
-    const branchId = table.floor.branchId;
-
-    if (tableSessionToken) {
-      this.verifyTableSessionToken(tableSessionToken, branchId, table.id);
-    }
-
-    const openOrder = await this.prisma.order.findFirst({
-      where: { branchId, tableId: table.id, status: 'OPEN' },
-    });
-    if (openOrder) {
-      return this.ordersService.addItems(branchId, openOrder.id, items);
-    }
-
-    const createdById =
-      table.assignedWaiterId ??
-      (
-        await this.prisma.userBranch.findFirst({
-          where: { branchId },
-          orderBy: { userId: 'asc' },
-        })
-      )?.userId;
-    if (!createdById) {
-      throw new NotFoundException(
-        'This branch has no staff to receive the order',
-      );
-    }
-
-    return this.ordersService.createOrder(branchId, createdById, {
-      type: 'QR_ORDER',
-      tableId: table.id,
-      guestName,
-      items,
-    });
   }
 }

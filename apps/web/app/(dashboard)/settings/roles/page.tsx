@@ -5,8 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { CreateRoleDialog } from "@/components/settings/create-role-dialog";
 import { EditRoleDialog } from "@/components/settings/edit-role-dialog";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
+import { FeatureGate } from "@/components/kit/feature-gate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +22,14 @@ import { useDeleteRole, useRoles, type RoleWithPermissions } from "@/hooks/use-r
 import { ApiError } from "@/lib/api";
 
 export default function RolesPage() {
+  return (
+    <FeatureGate feature="custom_roles">
+      <RolesPageContent />
+    </FeatureGate>
+  );
+}
+
+function RolesPageContent() {
   const { data: roles, isLoading } = useRoles();
   const deleteRole = useDeleteRole();
   const [createOpen, setCreateOpen] = useState(false);
@@ -38,17 +46,10 @@ export default function RolesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground">Restaurant, branch, and staff configuration</p>
-      </div>
-
-      <SettingsTabs />
-
       <Card className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-[18px] font-medium text-foreground">Roles &amp; permissions</h2>
+            <h2 className="font-heading text-base font-semibold">Roles &amp; permissions</h2>
             <p className="text-sm text-muted-foreground">
               Seeded roles cover the common staff types. Create a custom role — a display screen,
               a valet, a host — with exactly the permissions it needs.

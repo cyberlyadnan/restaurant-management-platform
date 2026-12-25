@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { CreateIntegrationKeyDialog } from "@/components/settings/create-integration-key-dialog";
 import { CreateStaffKeyDialog } from "@/components/settings/create-staff-key-dialog";
 import { NewApiKeyDialog } from "@/components/settings/new-api-key-dialog";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
+import { FeatureGate } from "@/components/kit/feature-gate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,19 +23,20 @@ import {
 import { ApiError } from "@/lib/api";
 
 export default function ApiKeysPage() {
+  return (
+    <FeatureGate feature="api_access">
+      <ApiKeysPageContent />
+    </FeatureGate>
+  );
+}
+
+function ApiKeysPageContent() {
   const { data } = useCurrentUser();
   const user = data?.user;
   const canManageIntegrations = hasPermission(user, "settings.manage");
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground">Restaurant, branch, and staff configuration</p>
-      </div>
-
-      <SettingsTabs />
-
       <StaffApiKeysCard />
       {canManageIntegrations ? <IntegrationApiKeysCard /> : null}
     </div>
@@ -60,7 +61,7 @@ function StaffApiKeysCard() {
     <Card className="flex flex-col gap-4 p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[18px] font-medium text-foreground">Personal API keys &amp; MCP</h2>
+          <h2 className="font-heading text-base font-semibold">Personal API keys &amp; MCP</h2>
           <p className="text-sm text-muted-foreground">
             Personal access tokens that act as you, with your exact permissions. Use one to connect an MCP client
             (Claude Desktop, etc.) or any script.
@@ -151,9 +152,9 @@ function IntegrationApiKeysCard() {
     <Card className="flex flex-col gap-4 p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[18px] font-medium text-foreground">Integration API keys</h2>
+          <h2 className="font-heading text-base font-semibold">Integration API keys</h2>
           <p className="text-sm text-muted-foreground">
-            Credentials for an external website or system to use OrderRestro as a backend — browse the menu, place
+            Credentials for an external website or system to use RestroPulse as a backend — browse the menu, place
             orders, and book tables for a location. Not tied to any staff account.
           </p>
         </div>

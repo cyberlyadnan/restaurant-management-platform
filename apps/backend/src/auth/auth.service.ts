@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import {
   type SessionUser,
 } from '@nodedr-restaurant/types';
 import * as bcrypt from 'bcrypt';
+import { SELF_HOSTED } from '../editions/edition';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -61,6 +63,12 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
+    // On a client's own server this is the first-run setup, not a sign-up page.
+    if (SELF_HOSTED && (await this.prisma.restaurant.count()) > 0) {
+      throw new ForbiddenException(
+        'This server is already set up. Ask the owner for a login.',
+      );
+    }
     const existing = await this.prisma.user.findFirst({
       where: { email: dto.email },
     });

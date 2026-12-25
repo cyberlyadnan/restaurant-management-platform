@@ -1,212 +1,106 @@
 "use client";
 
+import type { BranchSettingsDto, RestaurantSettingsDto } from "@nodedr-restaurant/types";
 import { useState } from "react";
 import { toast } from "sonner";
-import { PrinterDiagnosticsCard } from "@/components/settings/printer-diagnostics-card";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
+import { Field } from "@/components/kit/form";
+import { Async, Panel } from "@/components/kit/page";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useBranch } from "@/hooks/use-branch";
-import {
-  useSettings,
-  useUpdateBranchSettings,
-  useUpdateRestaurantSettings,
-  type BranchSettings,
-  type RestaurantSettings,
-} from "@/hooks/use-settings";
-import { ApiError } from "@/lib/api";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useSettings, useUpdateBranchSettings, useUpdateRestaurantSettings, type BranchSettings, type RestaurantSettings } from "@/hooks/use-settings";
+
+const saved = { onSuccess: () => toast.success("Saved"), onError: (error: Error) => toast.error(error.message) };
 
 export default function SettingsPage() {
   const { branchId } = useBranch();
-  const { data, isLoading } = useSettings(branchId);
-
+  const query = useSettings(branchId);
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground">Restaurant, branch, and staff configuration</p>
-      </div>
-
-      <SettingsTabs />
-
-      {isLoading || !data ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Skeleton className="h-72 rounded-xl" />
-          <Skeleton className="h-72 rounded-xl" />
+    <Async query={query}>
+      {({ restaurant, branch }) => (
+        <div key={branch.id} className="grid items-start gap-5 xl:grid-cols-2">
+          <BranchForm branch={branch} branchId={branchId} />
+          <RestaurantForm restaurant={restaurant} branchId={branchId} />
         </div>
-      ) : (
-        <GeneralSettingsForm
-          key={`${data.restaurant.id}-${data.branch.id}`}
-          restaurant={data.restaurant}
-          branch={data.branch}
-          branchId={branchId}
-        />
       )}
-
-      <PrinterDiagnosticsCard />
-    </div>
+    </Async>
   );
 }
 
-function GeneralSettingsForm({
-  restaurant,
-  branch,
-  branchId,
-}: {
-  restaurant: RestaurantSettings;
-  branch: BranchSettings;
-  branchId: string | null;
-}) {
-  const [name, setName] = useState(restaurant.name);
-  const [legalName, setLegalName] = useState(restaurant.legalName ?? "");
-  const [currency, setCurrency] = useState(restaurant.currency);
-  const [timezone, setTimezone] = useState(restaurant.timezone);
-  const [loyaltyPointValue, setLoyaltyPointValue] = useState(restaurant.loyaltyPointValue);
-  const [loyaltyEarnPerCurrency, setLoyaltyEarnPerCurrency] = useState(
-    String(restaurant.loyaltyEarnPerCurrency),
-  );
-
-  const [branchName, setBranchName] = useState(branch.name);
-  const [address, setAddress] = useState(branch.address ?? "");
-  const [phone, setPhone] = useState(branch.phone ?? "");
-  const [gstNumber, setGstNumber] = useState(branch.gstNumber ?? "");
-
-  const updateRestaurant = useUpdateRestaurantSettings(branchId);
-  const updateBranch = useUpdateBranchSettings(branchId);
-
-  const onSubmitRestaurant = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateRestaurant.mutate(
-      {
-        name,
-        legalName: legalName || undefined,
-        currency,
-        timezone,
-        loyaltyPointValue: Number(loyaltyPointValue) || 0,
-        loyaltyEarnPerCurrency: Number(loyaltyEarnPerCurrency) || 1,
-      },
-      {
-        onSuccess: () => toast.success("Restaurant details saved"),
-        onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not save"),
-      },
-    );
-  };
-
-  const onSubmitBranch = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateBranch.mutate(
-      { name: branchName, address: address || undefined, phone: phone || undefined, gstNumber: gstNumber || undefined },
-      {
-        onSuccess: () => toast.success("Branch details saved"),
-        onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not save"),
-      },
-    );
-  };
-
+function BranchForm({ branch, branchId }: { branch: BranchSettings; branchId: string | null }) {
+  const save = useUpdateBranchSettings(branchId);
+  const [form, setForm] = useState<Required<BranchSettingsDto>>({
+    name: branch.name,
+    address: branch.address ?? "",
+    phone: branch.phone ?? "",
+    gstNumber: branch.gstNumber ?? "",
+    upiVpa: branch.upiVpa ?? "",
+    googleReviewUrl: branch.googleReviewUrl ?? "",
+    receiptFooter: branch.receiptFooter ?? "",
+  });
+  const text = (key: keyof typeof form) => ({ value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }) });
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <Card className="flex flex-col gap-4 p-6">
-        <h2 className="text-[18px] font-medium text-foreground">Restaurant</h2>
-        <form onSubmit={onSubmitRestaurant} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="r-name">Name</Label>
-            <Input id="r-name" value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="r-legal">Legal name</Label>
-            <Input id="r-legal" value={legalName} onChange={(e) => setLegalName(e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="r-currency">Currency</Label>
-              <Input
-                id="r-currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-                maxLength={3}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="r-timezone">Timezone</Label>
-              <Input id="r-timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} required />
-            </div>
-          </div>
+    <Panel title="This outlet" description="Printed on every bill from here.">
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(form, saved); }}>
+        <Field label="Outlet name">{(id) => <Input id={id} required {...text("name")} />}</Field>
+        <Field label="Address">{(id) => <Input id={id} {...text("address")} />}</Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Phone">{(id) => <Input id={id} type="tel" {...text("phone")} />}</Field>
+          <Field label="GSTIN">{(id) => <Input id={id} className="uppercase" maxLength={15} {...text("gstNumber")} />}</Field>
+        </div>
+        <Field label="UPI ID" hint="Puts a scan-to-pay code with the exact amount on every bill.">{(id) => <Input id={id} placeholder="yourname@bank" autoCapitalize="none" {...text("upiVpa")} />}</Field>
+        <Field label="Google review link" hint="Shown on the digital bill after a guest leaves feedback.">{(id) => <Input id={id} type="url" placeholder="https://g.page/r/…" {...text("googleReviewUrl")} />}</Field>
+        <Field label="Last line on the bill">{(id) => <Input id={id} maxLength={160} placeholder="Thank you! See you again soon." {...text("receiptFooter")} />}</Field>
+        <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save outlet"}</Button>
+      </form>
+    </Panel>
+  );
+}
 
-          <div className="flex flex-col gap-2 border-t border-border pt-4">
-            <h3 className="text-sm font-medium text-foreground">Loyalty program</h3>
-            <p className="text-xs text-muted-foreground">
-              How customers earn and redeem points at checkout.
+function RestaurantForm({ restaurant, branchId }: { restaurant: RestaurantSettings; branchId: string | null }) {
+  const save = useUpdateRestaurantSettings(branchId);
+  const { has } = useEntitlements();
+  const [form, setForm] = useState({
+    name: restaurant.name,
+    legalName: restaurant.legalName ?? "",
+    currency: restaurant.currency,
+    timezone: restaurant.timezone,
+    loyaltyEarnPerCurrency: String(restaurant.loyaltyEarnPerCurrency),
+    loyaltyPointValue: String(Number(restaurant.loyaltyPointValue)),
+  });
+  const text = (key: keyof typeof form) => ({ value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }) });
+  return (
+    <Panel title="Restaurant" description="Shared by all your outlets.">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const dto: RestaurantSettingsDto = { ...form, currency: form.currency.toUpperCase(), loyaltyEarnPerCurrency: Number(form.loyaltyEarnPerCurrency), loyaltyPointValue: Number(form.loyaltyPointValue) };
+          save.mutate(dto, saved);
+        }}
+      >
+        <Field label="Name guests know">{(id) => <Input id={id} required {...text("name")} />}</Field>
+        <Field label="Legal name">{(id) => <Input id={id} {...text("legalName")} />}</Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Currency">{(id) => <Input id={id} required maxLength={3} className="uppercase" {...text("currency")} />}</Field>
+          <Field label="Time zone" hint="Decides when a day starts in reports.">{(id) => <Input id={id} required {...text("timezone")} />}</Field>
+        </div>
+        {has("loyalty") && (
+          <fieldset className="border-t pt-4">
+            <legend className="sr-only">Loyalty points</legend>
+            <p className="font-medium">Loyalty points</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              A guest who spends ₹1,000 earns {Math.floor(1000 / (Number(form.loyaltyEarnPerCurrency) || 1))} points, worth ₹{(Math.floor(1000 / (Number(form.loyaltyEarnPerCurrency) || 1)) * (Number(form.loyaltyPointValue) || 0)).toFixed(0)} off a later bill.
             </p>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="r-loyalty-earn">Earn 1 point per</Label>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">{currency}</span>
-                <Input
-                  id="r-loyalty-earn"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={loyaltyEarnPerCurrency}
-                  onChange={(e) => setLoyaltyEarnPerCurrency(e.target.value)}
-                  required
-                />
-              </div>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <Field label="Rupees spent per point">{(id) => <Input id={id} type="number" min="1" step="1" required {...text("loyaltyEarnPerCurrency")} />}</Field>
+              <Field label="One point is worth, ₹">{(id) => <Input id={id} type="number" min="0" step="0.01" required {...text("loyaltyPointValue")} />}</Field>
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="r-loyalty-value">1 point redeems for</Label>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">{currency}</span>
-                <Input
-                  id="r-loyalty-value"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={loyaltyPointValue}
-                  onChange={(e) => setLoyaltyPointValue(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-          </div>
-
-          <Button type="submit" disabled={updateRestaurant.isPending} className="self-start">
-            {updateRestaurant.isPending ? "Saving…" : "Save restaurant"}
-          </Button>
-        </form>
-      </Card>
-
-      <Card className="flex flex-col gap-4 p-6">
-        <h2 className="text-[18px] font-medium text-foreground">This branch</h2>
-        <form onSubmit={onSubmitBranch} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="b-name">Branch name</Label>
-            <Input id="b-name" value={branchName} onChange={(e) => setBranchName(e.target.value)} required />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="b-address">Address</Label>
-            <Input id="b-address" value={address} onChange={(e) => setAddress(e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="b-phone">Phone</Label>
-              <Input id="b-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="b-gst">GST number</Label>
-              <Input id="b-gst" value={gstNumber} onChange={(e) => setGstNumber(e.target.value)} />
-            </div>
-          </div>
-          <Button type="submit" disabled={updateBranch.isPending} className="self-start">
-            {updateBranch.isPending ? "Saving…" : "Save branch"}
-          </Button>
-        </form>
-      </Card>
-    </div>
+          </fieldset>
+        )}
+        <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save restaurant"}</Button>
+      </form>
+    </Panel>
   );
 }

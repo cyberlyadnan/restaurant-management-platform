@@ -12,11 +12,14 @@ import { PlatformPlansController } from './platform-plans.controller';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller';
 import { PlatformPaymentsController } from './platform-payments.controller';
 import { PlatformInvoicesController } from './platform-invoices.controller';
+import { PlatformSupportController } from './platform-support.controller';
+import { SupportModule } from '../modules/support/support.module';
 
 @Module({
   imports: [
     PrismaModule,
     PassportModule,
+    SupportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -33,6 +36,7 @@ import { PlatformInvoicesController } from './platform-invoices.controller';
     PlatformSubscriptionsController,
     PlatformPaymentsController,
     PlatformInvoicesController,
+    PlatformSupportController,
   ],
   providers: [PlatformJwtStrategy, PlatformAuthGuard],
   exports: [PlatformAuthGuard],

@@ -1,0 +1,211 @@
+{
+  "about": "Which files belong to which plan. scripts/build-edition.mjs removes every plan above the one being built. To drop a single feature by hand, delete its files and its line in apps/backend/src/editions and apps/web/editions.",
+  "professional": {
+    "nav, module list": [
+      "apps/web/editions/nav/professional.ts",
+      "apps/web/editions/slots/professional.tsx",
+      "apps/backend/src/editions/professional.modules.ts"
+    ],
+    "crm, loyalty": [
+      "apps/backend/src/modules/customers",
+      "apps/web/app/(dashboard)/customers",
+      "apps/web/components/customers",
+      "apps/web/components/crm",
+      "apps/web/components/pos/customer-picker.tsx",
+      "apps/web/hooks/use-customers.ts"
+    ],
+    "gift_cards": [
+      "apps/backend/src/modules/gift-cards",
+      "apps/web/hooks/use-gift-cards.ts"
+    ],
+    "digital_bill": [
+      "apps/backend/src/modules/digital-bill",
+      "apps/web/app/bill",
+      "apps/web/components/billing/bill-actions.tsx"
+    ],
+    "offers": [
+      "apps/backend/src/modules/offers",
+      "apps/web/app/(dashboard)/offers"
+    ],
+    "expenses": [
+      "apps/backend/src/modules/expenses",
+      "apps/web/app/(dashboard)/expenses"
+    ],
+    "inventory, recipes": [
+      "apps/backend/src/modules/inventory",
+      "apps/web/app/(dashboard)/inventory",
+      "apps/web/components/inventory",
+      "apps/web/hooks/use-inventory.ts"
+    ],
+    "printing": [
+      "apps/backend/src/modules/printing",
+      "apps/web/app/(dashboard)/printers",
+      "apps/web/public/downloads/print-agent.mjs"
+    ],
+    "qr_ordering": [
+      "apps/backend/src/modules/qr-ordering",
+      "apps/web/components/qr",
+      "apps/web/hooks/use-service-requests.ts"
+    ],
+    "qr_studio": [
+      "apps/web/app/(dashboard)/qr-studio",
+      "apps/web/components/qr-studio",
+      "apps/web/components/kit/print-sheet.tsx"
+    ],
+    "reservations": [
+      "apps/backend/src/modules/reservations",
+      "apps/web/app/(dashboard)/reservations",
+      "apps/web/components/reservations",
+      "apps/web/hooks/use-reservations.ts"
+    ],
+    "waitlist": [
+      "apps/backend/src/modules/waitlist",
+      "apps/web/components/tables/waitlist-panel.tsx",
+      "apps/web/hooks/use-waitlist.ts"
+    ]
+  },
+  "premium": {
+    "nav, module list": [
+      "apps/web/editions/nav/premium.ts",
+      "apps/web/editions/slots/premium.tsx",
+      "apps/backend/src/editions/premium.modules.ts"
+    ],
+    "analytics, menu_engineering, forecast, leak_guard": [
+      "apps/backend/src/modules/insights",
+      "apps/web/app/(dashboard)/insights",
+      "apps/web/components/insights"
+    ],
+    "feedback": [
+      "apps/backend/src/modules/feedback",
+      "apps/web/app/(dashboard)/feedback",
+      "apps/web/components/feedback"
+    ],
+    "engagement": [
+      "apps/backend/src/modules/engagement",
+      "apps/web/app/(dashboard)/engagement"
+    ],
+    "delivery": [
+      "apps/backend/src/modules/delivery",
+      "apps/web/app/(dashboard)/delivery",
+      "apps/web/components/delivery"
+    ],
+    "order_display": [
+      "apps/backend/src/modules/order-display",
+      "apps/web/app/display",
+      "apps/web/lib/celebrate.ts"
+    ],
+    "attendance": [
+      "apps/backend/src/modules/attendance",
+      "apps/web/app/(dashboard)/attendance"
+    ]
+  },
+  "enterprise": {
+    "nav, module list": [
+      "apps/web/editions/nav/enterprise.ts",
+      "apps/backend/src/editions/enterprise.modules.ts"
+    ],
+    "multi_branch": [
+      "apps/backend/src/modules/multi-branch",
+      "apps/web/app/(dashboard)/outlets"
+    ],
+    "procurement": [
+      "apps/backend/src/modules/procurement",
+      "apps/web/app/(dashboard)/inventory/procurement",
+      "apps/web/hooks/use-procurement.ts",
+      "apps/web/components/inventory/create-invoice-dialog.tsx",
+      "apps/web/components/inventory/create-purchase-request-dialog.tsx",
+      "apps/web/components/inventory/create-quotation-dialog.tsx",
+      "apps/web/components/inventory/record-payment-dialog.tsx"
+    ],
+    "custom_roles": [
+      "apps/web/app/(dashboard)/settings/roles",
+      "apps/web/hooks/use-roles.ts",
+      "apps/web/components/settings/create-role-dialog.tsx",
+      "apps/web/components/settings/edit-role-dialog.tsx",
+      "apps/web/components/settings/permission-checklist.tsx"
+    ],
+    "audit_log": [
+      "apps/web/app/(dashboard)/settings/audit-log",
+      "apps/web/hooks/use-audit-log.ts"
+    ],
+    "api_access": [
+      "apps/backend/src/mcp",
+      "apps/backend/src/integrations",
+      "apps/web/app/(dashboard)/settings/api-keys",
+      "apps/web/hooks/use-api-keys.ts",
+      "apps/web/components/settings/create-integration-key-dialog.tsx",
+      "apps/web/components/settings/create-staff-key-dialog.tsx",
+      "apps/web/components/settings/new-api-key-dialog.tsx"
+    ]
+  },
+  "saas": {
+    "nav, module list": [
+      "apps/web/editions/nav/saas.ts",
+      "apps/web/editions/slots/saas.tsx",
+      "apps/backend/src/editions/saas.modules.ts"
+    ],
+    "super admin": [
+      "apps/backend/src/platform",
+      "apps/web/app/admin",
+      "apps/web/components/admin",
+      "apps/web/hooks/use-platform.ts"
+    ],
+    "subscriptions, support": [
+      "apps/backend/src/modules/billing",
+      "apps/backend/src/modules/support",
+      "apps/web/app/(dashboard)/settings/billing",
+      "apps/web/app/(dashboard)/support",
+      "apps/web/components/billing/subscription-invoice.tsx",
+      "apps/web/components/kit/ticket-thread.tsx",
+      "apps/web/components/layout/announcement-bar.tsx",
+      "apps/web/components/layout/subscription-banner.tsx",
+      "apps/web/hooks/use-restaurant-billing.ts",
+      "apps/web/hooks/use-public-plans.ts",
+      "apps/web/lib/plans.ts"
+    ],
+    "website": [
+      "apps/web/app/features",
+      "apps/web/app/pricing",
+      "apps/web/app/signup",
+      "apps/web/app/docs",
+      "apps/web/lib/downloads.ts",
+      "apps/web/components/auth/demo-logins.tsx",
+      "apps/web/components/marketing"
+    ],
+    "sample data": [
+      "apps/backend/prisma/seed.ts",
+      "apps/backend/prisma/demo-data.ts"
+    ],
+    "tests that cover several plans": [
+      "apps/backend/src/modules/plan-logic.spec.ts",
+      "apps/backend/test"
+    ]
+  },
+  "neverShip": [
+    "editions",
+    "scripts",
+    "docs",
+    "casaos",
+    "windows",
+    ".github",
+    "install.sh",
+    "README.md",
+    "ACCESSIBILITY.md",
+    "ARCHITECTURE.md",
+    "CODE_OF_CONDUCT.md",
+    "COMPLIANCE-INDIA.md",
+    "CONTRIBUTING.md",
+    "DESIGN_SYSTEM.md",
+    "FEATURE-CHECKLIST.md",
+    "MAINTAINERS.md",
+    "PROJECT.md",
+    "ROADMAP.md",
+    "SECURITY-AUDIT-REPORT.md",
+    "apps/mobile",
+    "apps/web/public/orderrestro-user-manual.pdf"
+  ],
+  "replace": {
+    "apps/web/editions/self-hosted/home.tsx": "apps/web/app/page.tsx",
+    "apps/web/editions/self-hosted/register.tsx": "apps/web/app/register/page.tsx"
+  }
+}

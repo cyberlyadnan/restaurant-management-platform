@@ -15,26 +15,18 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { KdsModule } from './modules/kds/kds.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { RestaurantsModule } from './modules/restaurants/restaurants.module';
-import { ReservationsModule } from './modules/reservations/reservations.module';
-import { WaitlistModule } from './modules/waitlist/waitlist.module';
 import { PublicModule } from './modules/public/public.module';
 import { DownloadsModule } from './modules/downloads/downloads.module';
-import { CustomersModule } from './modules/customers/customers.module';
-import { GiftCardsModule } from './modules/gift-cards/gift-cards.module';
-import { InventoryModule } from './modules/inventory/inventory.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { UsersModule } from './modules/users/users.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { AuditModule } from './audit/audit.module';
 import { RolesModule } from './roles/roles.module';
 import { NotificationsModule } from './notifications/notifications.module';
-import { IntegrationsModule } from './integrations/integrations.module';
-import { McpModule } from './mcp/mcp.module';
-import { PlatformModule } from './platform/platform.module';
-import { BillingModule } from './modules/billing/billing.module';
+import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { ShiftsModule } from './modules/shifts/shifts.module';
-import { EntitlementService } from './common/services/entitlement.service';
-import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { EDITION_MODULES } from './editions';
 
 @Module({
   imports: [
@@ -50,24 +42,18 @@ import { SubscriptionGuard } from './common/guards/subscription.guard';
     KdsModule,
     DashboardModule,
     RestaurantsModule,
-    ReservationsModule,
-    WaitlistModule,
     PublicModule,
     DownloadsModule,
-    CustomersModule,
-    GiftCardsModule,
-    InventoryModule,
     SettingsModule,
     UsersModule,
     PermissionsModule,
     AuditModule,
     RolesModule,
     NotificationsModule,
-    IntegrationsModule,
-    McpModule,
-    PlatformModule,
-    BillingModule,
     ShiftsModule,
+    EntitlementsModule,
+    ReportsModule,
+    ...EDITION_MODULES,
   ],
   controllers: [AppController],
   providers: [

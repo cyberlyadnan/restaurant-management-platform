@@ -1,83 +1,53 @@
-"use client";
-
-import { ArrowRight, Github } from "lucide-react";
-import { motion } from "motion/react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { downloadHref } from "@/lib/downloads";
-import { PosMockup } from "@/components/marketing/pos-mockup";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SampleBill } from "@/components/kit/sample-bill";
 
-const words = ["Run", "your", "entire", "restaurant", "from", "one", "platform."];
+const HOURS = [["12", 38], ["1", 62], ["2", 44], ["3", 14], ["4", 10], ["5", 18], ["6", 34], ["7", 70], ["8", 96]] as const;
+const TABLES = [["1", "paid"], ["2", "on"], ["3", "on"], ["4", "bill"], ["5", "free"], ["6", "on"], ["7", "on"], ["8", "free"], ["9", "on"], ["10", "held"]] as const;
+const TABLE_STYLE = { on: "bg-brand-600 text-white", bill: "bg-marigold-400 text-[#1c1203]", held: "ring-1 ring-inset ring-brand-400 text-brand-300", free: "bg-white/6 text-sidebar-foreground", paid: "bg-white/6 text-sidebar-foreground" };
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden px-4 pt-20 pb-20 sm:px-6 sm:pt-24">
-      {/* Ambient gradient glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklch,var(--primary),transparent_88%),transparent)]"
-      />
+    <section className="overflow-hidden bg-sidebar text-sidebar-foreground">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-14 pb-20 sm:px-8 lg:grid-cols-[1.08fr_1fr] lg:gap-10 lg:pt-20 lg:pb-28">
+        <div>
+          <h1 className="font-heading text-[clamp(2.75rem,6.4vw,5rem)] leading-[0.98] font-semibold tracking-[-0.035em] text-white">
+            Run a full house. Know the profit by closing.
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed">
+            Billing, kitchen, table QR, stock and reports on the tablet, phone or computer you already have. Built for Indian restaurants, cafes and cloud kitchens.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-12 bg-marigold-400 px-7 text-base text-[#1c1203] hover:bg-marigold-300")}>Start free for 14 days</Link>
+            <Link href="#evening" className="font-medium text-white underline decoration-marigold-400 decoration-2 underline-offset-8 hover:decoration-white">Watch one table&apos;s evening</Link>
+          </div>
+          <p className="mt-5 text-sm">No card needed. Your menu can be in by this evening.</p>
+        </div>
 
-      <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-400"
-        >
-          <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-          The Modern Restaurant Operating System SaaS
-        </motion.div>
-
-        <h1 className="flex flex-wrap justify-center gap-x-2.5 text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl">
-          {words.map((word, i) => (
-            <motion.span
-              key={word}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
-              className={word === "platform." ? "text-emerald-500" : undefined}
-            >
-              {word}
-            </motion.span>
-          ))}
-        </h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-6 max-w-2xl text-balance text-base sm:text-lg text-muted-foreground"
-        >
-          Everything you need to operate at peak speed: lightning POS, real-time Kitchen Display (KDS), interactive dining room floor plans, recipe-costed inventory, guest loyalty, and multi-branch central analytics.
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-8 flex flex-col items-center gap-3.5 sm:flex-row"
-        >
-          <Link href="/register">
-            <Button size="lg" className="h-11 px-7 text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/10">
-              Start 14-Day Free Trial
-              <ArrowRight className="size-4 ml-2" />
-            </Button>
-          </Link>
-          <Link href="/pricing">
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-11 px-6 text-sm font-semibold border-border hover:bg-muted"
-            >
-              View Plans & Pricing
-            </Button>
-          </Link>
-        </motion.div>
-      </div>
-
-      <div className="mt-14 sm:mt-16">
-        <PosMockup />
+        <div className="relative mx-auto w-full max-w-lg pb-10 lg:max-w-none" role="img" aria-label="Tonight's sales and tables on a screen, with a bill for table 4 printing in front">
+          <div className="rounded-2xl bg-sidebar-accent p-5 sm:p-6">
+            <div className="flex items-baseline justify-between"><p className="text-sm">Friday, so far</p><p className="text-sm text-brand-300">18% up on last Friday</p></div>
+            <p className="mt-1 font-heading text-4xl font-semibold tracking-tight text-white">₹84,260</p>
+            <div className="mt-6 flex h-28 items-end gap-1.5 sm:pr-[13.5rem] lg:pr-[14rem]">
+              {HOURS.map(([hour, value], index) => (
+                <div key={hour} className="flex h-full flex-1 flex-col justify-end gap-1.5 text-center text-[0.65rem]">
+                  <div className={index === HOURS.length - 1 ? "rounded-t bg-marigold-400" : "rounded-t bg-brand-600"} style={{ height: `${value}%` }} />{hour}
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 grid grid-cols-5 gap-2 sm:w-[calc(100%-13.5rem)] lg:w-[calc(100%-14rem)]">
+              {TABLES.map(([n, state]) => <span key={n} className={`flex aspect-square items-center justify-center rounded-lg font-heading text-sm font-semibold ${TABLE_STYLE[state]}`}>{n}</span>)}
+            </div>
+            <p className="mt-3 text-xs">5 tables eating, 1 asking for the bill</p>
+          </div>
+          <div className="relative mx-auto mt-6 w-60 sm:absolute sm:top-20 sm:-right-2 sm:mt-0 lg:-right-4">
+            <div className="relative z-10 h-3 rounded-full bg-[#050a08] ring-1 ring-white/10" />
+            <div className="mx-2 -mt-1.5 overflow-hidden pb-6">
+              <div className="animate-print-out"><SampleBill /><div className="h-2 bg-[linear-gradient(135deg,#fff_50%,transparent_50%),linear-gradient(225deg,#fff_50%,transparent_50%)] bg-[length:10px_10px]" /></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

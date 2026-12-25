@@ -4,11 +4,13 @@ import {
   auditLogListQuerySchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { Auth } from '../common/decorators/auth.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuditService } from './audit.service';
 
 @ApiTags('audit-logs')
+@RequireFeature('audit_log')
 @Controller('v1/audit-logs')
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}

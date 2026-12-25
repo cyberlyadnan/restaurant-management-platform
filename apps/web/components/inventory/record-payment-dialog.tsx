@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useRecordSupplierPayment, type SupplierInvoice } from "@/hooks/use-inventory";
+import { useRecordSupplierPayment, type SupplierInvoice } from "@/hooks/use-procurement";
 import { ApiError } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 

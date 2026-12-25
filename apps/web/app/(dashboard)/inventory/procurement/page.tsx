@@ -4,8 +4,8 @@ import { MoreHorizontal } from "lucide-react";
 import { CreateInvoiceDialog } from "@/components/inventory/create-invoice-dialog";
 import { CreatePurchaseRequestDialog } from "@/components/inventory/create-purchase-request-dialog";
 import { CreateQuotationDialog } from "@/components/inventory/create-quotation-dialog";
-import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { RecordPaymentDialog } from "@/components/inventory/record-payment-dialog";
+import { FeatureGate } from "@/components/kit/feature-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,16 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBranch } from "@/hooks/use-branch";
-import {
-  usePurchaseRequests,
-  useQuotations,
-  useSupplierInvoices,
-  useUpdatePurchaseRequestStatus,
-  useUpdateQuotationStatus,
-  type PurchaseRequest,
-  type SupplierInvoice,
-  type SupplierQuotation,
-} from "@/hooks/use-inventory";
+import { usePurchaseRequests, useQuotations, useSupplierInvoices, useUpdatePurchaseRequestStatus, useUpdateQuotationStatus, type PurchaseRequest, type SupplierInvoice, type SupplierQuotation } from "@/hooks/use-procurement";
 import { formatCurrency } from "@/lib/format";
 
 const REQUEST_NEXT: Record<PurchaseRequest["status"], PurchaseRequest["status"][]> = {
@@ -290,19 +281,18 @@ function SupplierInvoicesSection({ branchId }: { branchId: string | null }) {
 }
 
 export default function ProcurementPage() {
+  return (
+    <FeatureGate feature="procurement">
+      <ProcurementPageContent />
+    </FeatureGate>
+  );
+}
+
+function ProcurementPageContent() {
   const { branchId } = useBranch();
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-        <p className="text-sm text-muted-foreground">
-          Ingredients, recipe costing, purchase orders, and waste
-        </p>
-      </div>
-
-      <InventoryTabs />
-
       <div className="flex flex-col gap-6">
         <PurchaseRequestsSection branchId={branchId} />
         <QuotationsSection branchId={branchId} />

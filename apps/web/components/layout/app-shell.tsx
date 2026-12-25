@@ -1,102 +1,129 @@
 "use client";
 
 import type { SessionUser } from "@nodedr-restaurant/types";
-import { ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { useState } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { AnnouncementBar, SubscriptionBanner } from "@/editions/slots/saas";
 import { cn } from "@/lib/utils";
-import { BrandFooter } from "./brand-footer";
 import { BranchSwitcher } from "./branch-switcher";
 import { Logo } from "./logo";
+import { PlanCard } from "./plan-card";
 import { SidebarNav } from "./sidebar-nav";
-import { SubscriptionBanner } from "./subscription-banner";
 import { TopHeader } from "./top-header";
 
-export function AppShell({
-  user,
-  children,
-}: {
-  user?: SessionUser;
-  children: React.ReactNode;
-}) {
+const COLLAPSED_KEY = "restropulse_sidebar";
+const listeners = new Set<() => void>();
+const readCollapsed = () => localStorage.getItem(COLLAPSED_KEY) === "1";
+
+function useCollapsed() {
+  const collapsed = useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+    readCollapsed,
+    () => false,
+  );
+  const toggle = () => {
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? "0" : "1");
+    listeners.forEach((notify) => notify());
+  };
+  return { collapsed, toggle };
+}
+
+export function AppShell({ user, children }: { user?: SessionUser; children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const { collapsed, toggle } = useCollapsed();
+  const pathname = usePathname();
+  const canManage = user?.permissions.includes("settings.manage") ?? false;
+  // Billing and the kitchen screen are worked at arm's length: give them the full width.
+  const edgeToEdge = pathname?.startsWith("/pos") || pathname?.startsWith("/kds");
 
   return (
-    <div className="flex h-dvh max-h-dvh overflow-hidden bg-background">
-      {/* Desktop sidebar - smooth collapse/expand animation */}
+    <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground focus:not-sr-only focus:absolute focus:left-3 focus:top-3"
+      >
+        Skip to content
+      </a>
       <aside
         className={cn(
-          "hidden shrink-0 flex-col border-r border-sidebar-border/70 bg-sidebar/95 backdrop-blur-xl lg:flex h-dvh max-h-dvh select-none transition-all duration-300 ease-in-out shadow-xs",
-          collapsed ? "w-20" : "w-64"
+          "hidden h-dvh shrink-0 flex-col bg-sidebar transition-[width] duration-200 lg:flex print:hidden",
+          collapsed ? "w-[4.25rem]" : "w-60",
         )}
       >
-        {/* Header Branding & Toggle Button */}
-        <div
-          className={cn(
-            "flex h-16 shrink-0 items-center border-b border-sidebar-border/40 px-3.5",
-            collapsed ? "justify-center gap-0" : "justify-between"
-          )}
-        >
-          <Logo collapsed={collapsed} />
-
-          <button
-            type="button"
-            onClick={() => setCollapsed(!collapsed)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-sidebar-border/80 bg-sidebar hover:bg-sidebar-accent text-sidebar-foreground/70 hover:text-sidebar-foreground transition-all shadow-2xs hover:scale-105 active:scale-95"
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4 text-indigo-500" />
-            ) : (
-              <ChevronLeft className="h-4 w-4 text-muted-foreground" />
-            )}
-          </button>
+        <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
+          <Link href="/dashboard" aria-label="RestroPulse, today">
+            <Logo collapsed={collapsed} tone="light" size={32} />
+          </Link>
+          {!collapsed && <CollapseButton collapsed={collapsed} onClick={toggle} />}
         </div>
-
-        {/* Branch Switcher */}
-        <div className={cn("shrink-0 py-3", collapsed ? "px-2" : "px-3")}>
+        <div className="shrink-0 px-3 pb-4">
           <BranchSwitcher collapsed={collapsed} />
         </div>
-
-        {/* Main Navigation Items */}
-        <div className="flex-1 min-h-0 overflow-y-auto py-1 overscroll-contain">
+        <div className="scroll-slim min-h-0 flex-1 overflow-y-auto text-sidebar-foreground">
           <SidebarNav user={user} collapsed={collapsed} />
         </div>
-
-        {/* Brand Footer */}
-        <div className="shrink-0 mt-auto">
-          <BrandFooter collapsed={collapsed} />
-        </div>
+        {collapsed ? (
+          <div className="flex justify-center border-t border-sidebar-border py-3">
+            <CollapseButton collapsed={collapsed} onClick={toggle} />
+          </div>
+        ) : (
+          <PlanCard canManage={canManage} />
+        )}
       </aside>
 
-      {/* Mobile drawer */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="flex h-full w-72 flex-col bg-sidebar p-0">
+        <SheetContent
+          side="left"
+          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent"
+        >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border/40 px-5">
-            <Logo />
+          <div className="flex h-16 shrink-0 items-center px-4">
+            <Logo tone="light" size={32} />
           </div>
-          <div className="shrink-0 px-3 py-3">
+          <div className="shrink-0 px-3 pb-4">
             <BranchSwitcher />
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto py-2 overscroll-contain">
+          <div className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <SidebarNav user={user} onNavigate={() => setMobileOpen(false)} />
           </div>
-          <div className="shrink-0 mt-auto">
-            <BrandFooter />
-          </div>
+          <PlanCard canManage={canManage} onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
 
-      {/* Main page content area - scrolls independently */}
-      <div className="flex min-w-0 flex-1 flex-col h-dvh max-h-dvh overflow-hidden">
+      <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
         <TopHeader user={user} onOpenMobileMenu={() => setMobileOpen(true)} />
         <SubscriptionBanner />
-        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 overscroll-contain">
-          {children}
+        <AnnouncementBar />
+        <main
+          id="main"
+          className={cn(
+            "scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain print:overflow-visible print:p-0",
+            edgeToEdge ? "p-3 sm:p-4" : "px-4 py-5 sm:px-6 sm:py-7 xl:px-8",
+          )}
+        >
+          <div className={edgeToEdge ? "h-full" : "mx-auto max-w-[88rem]"}>{children}</div>
         </main>
       </div>
     </div>
+  );
+}
+
+function CollapseButton({ collapsed, onClick }: { collapsed: boolean; onClick: () => void }) {
+  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/70 outline-none hover:bg-sidebar-accent hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+    >
+      <Icon className="size-4" />
+    </button>
   );
 }

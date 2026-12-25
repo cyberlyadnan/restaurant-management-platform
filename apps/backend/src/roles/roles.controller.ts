@@ -14,6 +14,7 @@ import {
   updateRoleSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { Auth } from '../common/decorators/auth.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
@@ -31,6 +32,7 @@ export class RolesController {
   }
 
   @Auth('roles.manage')
+  @RequireFeature('custom_roles')
   @Post()
   @UsePipes(new ZodValidationPipe(createRoleSchema))
   create(@CurrentUser() user: SessionUser, @Body() body: unknown) {
@@ -38,6 +40,7 @@ export class RolesController {
   }
 
   @Auth('roles.manage')
+  @RequireFeature('custom_roles')
   @Patch(':id')
   @UsePipes(new ZodValidationPipe(updateRoleSchema))
   update(
@@ -54,6 +57,7 @@ export class RolesController {
   }
 
   @Auth('roles.manage')
+  @RequireFeature('custom_roles')
   @Delete(':id')
   remove(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.rolesService.remove(user.restaurantId, user.id, id);

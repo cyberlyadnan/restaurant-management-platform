@@ -1,6 +1,18 @@
-import { Body, Controller, Delete, Get, Param, Post, UsePipes } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  UsePipes,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { createStaffApiKeySchema, type SessionUser } from '@nodedr-restaurant/types';
+import {
+  createStaffApiKeySchema,
+  type SessionUser,
+} from '@nodedr-restaurant/types';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { Auth } from '../common/decorators/auth.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
@@ -10,6 +22,7 @@ import { StaffApiKeysService } from './staff-api-keys.service';
 // permission required beyond being authenticated, same as Zulivio's
 // equivalent: this is "give myself a key," not a restaurant-wide grant.
 @ApiTags('integrations')
+@RequireFeature('api_access')
 @Controller('v1/staff-api-keys')
 export class StaffApiKeysController {
   constructor(private readonly staffApiKeys: StaffApiKeysService) {}

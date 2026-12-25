@@ -1,126 +1,79 @@
 "use client";
 
-import { ArrowLeft, CreditCard, Gift, Star } from "lucide-react";
+import { ArrowLeft, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { use } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FeatureGate } from "@/components/kit/feature-gate";
+import { Async, PageHeader, Panel, Stat, StatStrip } from "@/components/kit/page";
+import { DataTable } from "@/components/kit/table";
+import { buttonVariants } from "@/components/ui/button";
 import { useBranch } from "@/hooks/use-branch";
-import { useCustomer } from "@/hooks/use-customers";
-import { formatCurrency } from "@/lib/format";
+import { useCustomer, type CustomerDetail } from "@/hooks/use-customers";
+import { count, formatCurrency, formatDateTime, money, timeAgo } from "@/lib/format";
+import { whatsappLink } from "@/lib/whatsapp";
 
-export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+const day = (value: string | null) => (value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "long" }) : null);
+
+export default function GuestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { branchId } = useBranch();
-  const { data: customer, isLoading } = useCustomer(branchId, id);
-
-  if (isLoading || !customer) {
-    return <Skeleton className="h-96 rounded-2xl" />;
-  }
-
+  const query = useCustomer(branchId, id);
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <Link
-          href="/customers"
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Customers
-        </Link>
-        <h1 className="mt-2 text-[32px] font-semibold tracking-tight text-foreground">
-          {customer.name ?? "Unnamed customer"}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {[customer.phone, customer.email, customer.address].filter(Boolean).join(" · ") ||
-            "No contact info on file"}
-        </p>
+    <FeatureGate feature="crm">
+      <Link href="/customers" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Guests</Link>
+      <Async query={query}>{(guest) => <Guest guest={guest} />}</Async>
+    </FeatureGate>
+  );
+}
+
+function Guest({ guest }: { guest: CustomerDetail }) {
+  const spent = guest.orders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
+  const facts = [
+    ["Allergies", guest.allergies],
+    ["Birthday", day(guest.birthday)],
+    ["Anniversary", day(guest.anniversary)],
+    ["Address", guest.address],
+    ["Notes", guest.notes],
+  ].filter(([, value]) => value);
+  return (
+    <>
+      <PageHeader title={guest.name ?? "Guest"} description={[guest.phone, guest.email].filter(Boolean).join(", ") || "No contact details"}>
+        {guest.phone && <a href={whatsappLink(guest.phone, `Hello ${guest.name ?? ""}`.trim())} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}><MessageCircle /> WhatsApp</a>}
+      </PageHeader>
+      <div className="space-y-5">
+        <StatStrip>
+          <Stat label="Recent spend" value={money(spent)}>over {guest.orders.length} {guest.orders.length === 1 ? "bill" : "bills"}</Stat>
+          <Stat label="Last visit" value={guest.orders[0] ? timeAgo(guest.orders[0].billedAt) : "—"} />
+          <Stat label="Points" value={count(guest.loyaltyPoints)} />
+          <Stat label="Store credit" value={money(Number(guest.walletBalance))} />
+        </StatStrip>
+        <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+          <Panel flush title="Bills">
+            <DataTable
+              rows={guest.orders}
+              rowKey={(o) => o.id}
+              empty="No paid bills yet."
+              columns={[
+                { key: "number", header: "Bill", cell: (o) => <span className="font-medium">#{o.orderNumber.split("-").pop()}</span> },
+                { key: "date", header: "When", cell: (o) => formatDateTime(o.billedAt) },
+                { key: "total", header: "Total", align: "right", cell: (o) => formatCurrency(o.totalAmount) },
+              ]}
+            />
+          </Panel>
+          <div className="space-y-5">
+            {facts.length > 0 && (
+              <Panel title="Good to know">
+                <dl className="space-y-3 text-sm">{facts.map(([label, value]) => <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className={label === "Allergies" ? "font-medium text-destructive" : ""}>{value}</dd></div>)}</dl>
+              </Panel>
+            )}
+            {guest.giftCards.length > 0 && (
+              <Panel title="Gift cards">
+                <ul className="space-y-2 text-sm">{guest.giftCards.map((card) => <li key={card.id} className="flex justify-between gap-3"><span className="font-mono">{card.code}</span><span className="tabular-nums">{formatCurrency(card.balance)} left</span></li>)}</ul>
+              </Panel>
+            )}
+          </div>
+        </div>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="flex items-center gap-3 p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/10 text-warning">
-            <Star className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Loyalty points</p>
-            <p className="text-xl font-semibold tabular-nums text-foreground">
-              {customer.loyaltyPoints}
-            </p>
-          </div>
-        </Card>
-        <Card className="flex items-center gap-3 p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-success/10 text-success">
-            <Gift className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Store credit</p>
-            <p className="text-xl font-semibold tabular-nums text-foreground">
-              {formatCurrency(customer.walletBalance)}
-            </p>
-          </div>
-        </Card>
-        <Card className="flex items-center gap-3 p-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <CreditCard className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Gift cards</p>
-            <p className="text-xl font-semibold tabular-nums text-foreground">
-              {customer.giftCards.length}
-            </p>
-          </div>
-        </Card>
-      </div>
-
-      {customer.allergies && (
-        <Card className="p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Allergies
-          </p>
-          <p className="mt-1 text-sm text-destructive">{customer.allergies}</p>
-        </Card>
-      )}
-
-      {customer.giftCards.length > 0 && (
-        <Card className="flex flex-col gap-3 p-5">
-          <h2 className="text-[18px] font-medium text-foreground">Gift cards</h2>
-          <div className="flex flex-col divide-y divide-border">
-            {customer.giftCards.map((gc) => (
-              <div key={gc.id} className="flex items-center justify-between py-2 text-sm">
-                <span className="font-mono text-muted-foreground">{gc.code}</span>
-                <span className="font-medium tabular-nums text-foreground">
-                  {formatCurrency(gc.balance)} / {formatCurrency(gc.initialValue)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      <Card className="flex flex-col gap-3 p-5">
-        <h2 className="text-[18px] font-medium text-foreground">Order history</h2>
-        {customer.orders.length > 0 ? (
-          <div className="flex flex-col divide-y divide-border">
-            {customer.orders.map((o) => (
-              <div key={o.id} className="flex items-center justify-between py-2.5 text-sm">
-                <div className="flex flex-col">
-                  <span className="font-medium text-foreground">#{o.orderNumber}</span>
-                  <Badge variant="secondary" className="mt-0.5 w-fit text-[11px] font-normal">
-                    {new Date(o.billedAt).toLocaleDateString()}
-                  </Badge>
-                </div>
-                <span className="font-medium tabular-nums text-foreground">
-                  {formatCurrency(o.totalAmount)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="py-4 text-sm text-muted-foreground">No paid orders yet.</p>
-        )}
-      </Card>
-    </div>
+    </>
   );
 }

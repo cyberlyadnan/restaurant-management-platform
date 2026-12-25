@@ -1,29 +1,28 @@
 "use client";
 
-import { ArrowRight, ShoppingBag } from "lucide-react";
+import type { OrderTypeDto } from "@nodedr-restaurant/types";
+import { ListOrdered } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CartPanel } from "@/components/pos/cart-panel";
 import { cartLineKey, type CartLine } from "@/components/pos/cart-line";
+import { CartPanel, type CartPanelProps } from "@/components/pos/cart-panel";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
-import { FullCartDialog } from "@/components/pos/full-cart-dialog";
-import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
+import { useHeldOrders, type PosOrderType } from "@/components/pos/held-orders";
 import { ModifierPickerDialog } from "@/components/pos/modifier-picker-dialog";
+import { OpenOrdersSheet } from "@/components/pos/open-orders-sheet";
 import { PosTablePicker } from "@/components/pos/pos-table-picker";
 import { ProductGrid } from "@/components/pos/product-grid";
 import { ShiftStatusWidget } from "@/components/pos/shift-status-widget";
-import { Card } from "@/components/ui/card";
+import { tableName } from "@/components/tables/table-status";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { DeliveryDialog } from "@/editions/slots/premium";
 import { useBranch } from "@/hooks/use-branch";
+import { useEntitlements } from "@/hooks/use-entitlements";
 import type { MenuItem } from "@/hooks/use-menu";
-import {
-  useAddOrderItems,
-  useCreateOrder,
-  useOpenOrdersForTable,
-  type CreatedOrder,
-} from "@/hooks/use-orders";
-import { useFloors, type RestaurantTable } from "@/hooks/use-tables";
-import { ApiError } from "@/lib/api";
+import { useAddOrderItems, useCreateOrder, useOpenOrders, type OrderCustomer } from "@/hooks/use-orders";
+import { useFloors } from "@/hooks/use-tables";
 import { formatCurrency } from "@/lib/format";
 import { subtotalOf } from "@/lib/pricing-preview";
 import { cn } from "@/lib/utils";
@@ -31,321 +30,231 @@ import { cn } from "@/lib/utils";
 export default function PosPage() {
   return (
     <Suspense fallback={null}>
-      <PosPageInner />
+      <Pos />
     </Suspense>
   );
 }
 
-function PosPageInner() {
+function Pos() {
   const { branchId } = useBranch();
+  const { has } = useEntitlements();
   const { data: floors } = useFloors(branchId);
-  const tables = floors?.flatMap((f) => f.tables) ?? [];
-  const preselectedTableId = useSearchParams().get("tableId") ?? "";
+  const { data: openOrders } = useOpenOrders(branchId);
+  const { held, hold, drop } = useHeldOrders(branchId);
+  const createOrder = useCreateOrder(branchId);
+  const addItems = useAddOrderItems(branchId);
 
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [orderType, setOrderType] = useState<"DINE_IN" | "TAKEAWAY">("DINE_IN");
-  const [tableId, setTableId] = useState(preselectedTableId);
-  const [pickerItem, setPickerItem] = useState<MenuItem | null>(null);
-  const [activeOrder, setActiveOrder] = useState<CreatedOrder | null>(null);
-  const [fullCartOpen, setFullCartOpen] = useState(false);
+  const [orderType, setOrderType] = useState<PosOrderType>("DINE_IN");
+  const [tableId, setTableId] = useState(useSearchParams().get("tableId") ?? "");
+  const [guestName, setGuestName] = useState("");
+  const [choosing, setChoosing] = useState<MenuItem | null>(null);
+  const [billing, setBilling] = useState<{ id: string; customer: OrderCustomer | null } | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [delivering, setDelivering] = useState(false);
 
-  const createOrder = useCreateOrder(branchId);
-  const addOrderItems = useAddOrderItems(branchId);
-  const { data: existingOrders } = useOpenOrdersForTable(
-    branchId,
-    orderType === "DINE_IN" ? tableId || null : null,
-  );
-  const existingOrder = existingOrders?.[0];
+  const tables = floors?.flatMap((f) => f.tables) ?? [];
+  const table = tables.find((t) => t.id === tableId);
+  const existing = orderType === "DINE_IN" && tableId ? openOrders?.find((o) => o.table?.id === tableId) : undefined;
+  const orderTypes: { value: PosOrderType; label: string }[] = [
+    { value: "DINE_IN", label: "Dine in" },
+    { value: "TAKEAWAY", label: "Takeaway" },
+    ...(DeliveryDialog && has("delivery") ? [{ value: "DELIVERY" as const, label: "Delivery" }] : []),
+  ];
 
-  const addLine = (
-    menuItemId: string,
-    name: string,
-    unitPrice: number,
-    modifierIds: string[],
-    modifierLabel: string,
-    isVeg?: boolean,
-  ) => {
-    const key = cartLineKey(menuItemId, modifierIds);
-    setLines((prev) => {
-      const existing = prev.find((l) => l.key === key);
-      if (existing) {
-        return prev.map((l) =>
-          l.key === key ? { ...l, quantity: l.quantity + 1 } : l,
-        );
-      }
-      return [
-        ...prev,
-        {
-          key,
-          menuItemId,
-          name,
-          unitPrice,
-          quantity: 1,
-          modifierIds,
-          modifierLabel,
-          isVeg,
-        },
-      ];
-    });
-  };
+  const quantities = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const line of lines) map.set(line.menuItemId, (map.get(line.menuItemId) ?? 0) + line.quantity);
+    return map;
+  }, [lines]);
 
-  const handleSelect = (item: MenuItem) => {
-    if (item.modifierGroups.length > 0) {
-      setPickerItem(item);
-      return;
-    }
-    addLine(item.id, item.name, Number(item.price), [], "", item.isVeg);
-  };
-
-  const handleModifierConfirm = (
-    modifierIds: string[],
-    modifierLabel: string,
-  ) => {
-    if (!pickerItem) return;
-    const modifierTotal = modifierIds.reduce((sum, id) => {
-      const mod = pickerItem.modifierGroups
-        .flatMap((g) => g.modifierGroup.modifiers)
-        .find((m) => m.id === id);
-      return sum + (mod ? Number(mod.priceAdjustment) : 0);
-    }, 0);
-    addLine(
-      pickerItem.id,
-      pickerItem.name,
-      Number(pickerItem.price) + modifierTotal,
-      modifierIds,
-      modifierLabel,
-      pickerItem.isVeg,
+  const add = (item: MenuItem, modifierIds: string[] = [], modifierLabel = "") => {
+    const extra = item.modifierGroups
+      .flatMap((g) => g.modifierGroup.modifiers)
+      .filter((m) => modifierIds.includes(m.id))
+      .reduce((sum, m) => sum + Number(m.priceAdjustment), 0);
+    const key = cartLineKey(item.id, modifierIds);
+    setLines((was) =>
+      was.some((l) => l.key === key)
+        ? was.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l))
+        : [...was, { key, menuItemId: item.id, name: item.name, unitPrice: Number(item.price) + extra, quantity: 1, modifierIds, modifierLabel, isVeg: item.isVeg }],
     );
   };
 
-  const updateQuantity = (key: string, delta: number) => {
-    setLines((prev) =>
-      prev
-        .map((l) =>
-          l.key === key ? { ...l, quantity: l.quantity + delta } : l,
-        )
-        .filter((l) => l.quantity > 0),
-    );
-  };
-
-  const handleItemIncrement = (item: MenuItem) => {
-    const line = lines.find((l) => l.menuItemId === item.id);
-    if (line) {
-      updateQuantity(line.key, 1);
-    } else {
-      handleSelect(item);
-    }
-  };
-
-  const handleItemDecrement = (item: MenuItem) => {
-    const line = [...lines].reverse().find((l) => l.menuItemId === item.id);
-    if (line) {
-      updateQuantity(line.key, -1);
-    }
-  };
-
-  const removeLine = (key: string) =>
-    setLines((prev) => prev.filter((l) => l.key !== key));
-
-  const clearCart = () => setLines([]);
-
-  const handleSubmit = (kitchenNote?: string) => {
-    const items = lines.map((l) => ({
-      menuItemId: l.menuItemId,
-      quantity: l.quantity,
-      modifierIds: l.modifierIds,
-    }));
-
-    if (existingOrder) {
-      addOrderItems.mutate(
-        { orderId: existingOrder.id, dto: { items } },
-        {
-          onSuccess: (order) => {
-            setActiveOrder(order);
-            setLines([]);
-            toast.success(`Added to order #${order.orderNumber} — sent to kitchen`);
-          },
-          onError: (err) =>
-            toast.error(
-              err instanceof ApiError ? err.message : "Could not add items",
-            ),
-        },
-      );
-      return;
-    }
-
-    createOrder.mutate(
-      {
-        type: orderType,
-        tableId: orderType === "DINE_IN" ? tableId : undefined,
-        notes: kitchenNote,
-        items,
-      },
-      {
-        onSuccess: (order) => {
-          setActiveOrder(order);
-          setLines([]);
-          toast.success(`Order #${order.orderNumber} sent to kitchen`);
-        },
-        onError: (err) =>
-          toast.error(
-            err instanceof ApiError ? err.message : "Could not create order",
-          ),
-      },
-    );
-  };
-
-  const viewExistingOrder = () => {
-    if (existingOrder) setActiveOrder(existingOrder);
-  };
-
-  const resetForNewOrder = () => {
-    setActiveOrder(null);
+  const reset = () => {
     setLines([]);
+    setBilling(null);
     setTableId("");
+    setGuestName("");
+    setCartOpen(false);
+    setDelivering(false);
   };
 
-  const handleTablePick = (table: RestaurantTable) => setTableId(table.id);
+  const items = lines.map(({ menuItemId, quantity, modifierIds, kitchenNote }) => ({
+    menuItemId,
+    quantity,
+    modifierIds,
+    kitchenNote: kitchenNote || undefined,
+  }));
 
-  const showTablePicker =
-    orderType === "DINE_IN" && !tableId && !activeOrder;
+  const submit = () => {
+    if (orderType === "DELIVERY") {
+      setCartOpen(false);
+      setDelivering(true);
+      return;
+    }
+    const onSuccess = (order: { id: string; orderNumber: string }) => {
+      toast.success(`Order #${order.orderNumber.split("-").pop()} sent to the kitchen`);
+      setLines([]);
+      setCartOpen(false);
+      // Takeaway is usually paid at the counter; a table orders again before it asks for the bill.
+      if (orderType === "TAKEAWAY") setBilling({ id: order.id, customer: null });
+      else reset();
+    };
+    const onError = (err: Error) => toast.error(err.message);
+    if (existing) addItems.mutate({ orderId: existing.id, dto: { items } }, { onSuccess, onError });
+    else
+      createOrder.mutate(
+        {
+          type: orderType as OrderTypeDto,
+          tableId: orderType === "DINE_IN" ? tableId : undefined,
+          guestName: orderType === "TAKEAWAY" ? guestName.trim() || undefined : undefined,
+          items,
+        },
+        { onSuccess, onError },
+      );
+  };
 
-  const totalCartCount = lines.reduce((acc, l) => acc + l.quantity, 0);
-  const cartSubtotal = subtotalOf(lines.map((l) => l.unitPrice * l.quantity));
+  const cart: CartPanelProps = {
+    lines,
+    orderTypes,
+    orderType,
+    onOrderTypeChange: setOrderType,
+    tables,
+    tableId,
+    onTableChange: setTableId,
+    guestName,
+    onGuestNameChange: setGuestName,
+    onQuantity: (key, delta) => setLines((was) => was.map((l) => (l.key === key ? { ...l, quantity: l.quantity + delta } : l)).filter((l) => l.quantity > 0)),
+    onNote: (key, kitchenNote) => setLines((was) => was.map((l) => (l.key === key ? { ...l, kitchenNote } : l))),
+    onRemove: (key) => setLines((was) => was.filter((l) => l.key !== key)),
+    onHold: () => {
+      hold({ label: orderType === "DINE_IN" && table ? tableName(table) : guestName.trim() || `${lines[0].name}${lines.length > 1 ? ` and ${lines.length - 1} more` : ""}`, orderType, tableId, lines });
+      toast.success("Order on hold. Find it under Running orders.");
+      reset();
+    },
+    onSubmit: submit,
+    isSubmitting: createOrder.isPending || addItems.isPending,
+    existingOrder: existing,
+    onViewExistingOrder: () => {
+      if (!existing) return;
+      setCartOpen(false);
+      setBilling({ id: existing.id, customer: existing.customer });
+    },
+  };
+
+  const pickingTable = orderType === "DINE_IN" && !tableId && !billing && lines.length === 0;
+  const count = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const running = (openOrders?.length ?? 0) + held.length;
 
   return (
-    <div className="relative flex h-[calc(100vh-7.5rem)] flex-col gap-3">
-      <ShiftStatusWidget branchId={branchId} />
-      <KitchenProgressWidget branchId={branchId} />
+    <div className="flex h-full min-h-[34rem] flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <ShiftStatusWidget branchId={branchId} />
+        <Button variant="outline" className="ml-auto" onClick={() => setListOpen(true)}>
+          <ListOrdered /> Running orders {running > 0 && <span className="font-semibold tabular-nums">{running}</span>}
+        </Button>
+      </div>
 
-      {showTablePicker ? (
-        <Card className="flex-1 overflow-hidden p-5 rounded-2xl border-border/80 shadow-xs">
-          <PosTablePicker floors={floors ?? []} onSelect={handleTablePick} />
-        </Card>
-      ) : (
-        <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-[1fr_390px] xl:grid-cols-[1fr_420px]">
-          {/* Main Surface: ProductGrid (Desktop) or hidden on mobile when activeOrder is being checked out */}
-          <Card
-            className={cn(
-              "overflow-hidden rounded-2xl border-border/80 shadow-xs flex-col flex-1",
-              activeOrder ? "hidden lg:flex p-4 sm:p-5" : "flex p-4 sm:p-5",
-            )}
-          >
-            <ProductGrid
-              branchId={branchId}
-              onSelect={handleSelect}
-              cartLines={lines}
-              onIncrement={handleItemIncrement}
-              onDecrement={handleItemDecrement}
-            />
-          </Card>
-
-          {/* Mobile Full-Screen Checkout (if activeOrder on screens < lg) */}
-          {activeOrder && (
-            <Card className="flex lg:hidden flex-col overflow-hidden p-0 rounded-2xl border-border/80 shadow-xs flex-1">
-              <CheckoutPanel
-                order={activeOrder}
-                branchId={branchId}
-                initialCustomer={existingOrder?.customer}
-                onDone={resetForNewOrder}
-              />
-            </Card>
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1fr_23rem] xl:grid-cols-[1fr_26rem]">
+        <section className={cn("min-h-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border", billing && "hidden lg:block")}>
+          {pickingTable ? (
+            <div className="flex h-full min-h-0 flex-col p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h1 className="font-heading text-xl font-semibold tracking-tight">Which table?</h1>
+                <div className="flex flex-wrap gap-2">
+                  {orderTypes.slice(1).map((type) => (
+                    <Button key={type.value} variant="outline" onClick={() => setOrderType(type.value)}>
+                      {type.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div className="min-h-0 flex-1">
+                <PosTablePicker floors={floors ?? []} onSelect={(t) => setTableId(t.id)} />
+              </div>
+            </div>
+          ) : (
+            <ProductGrid branchId={branchId} quantities={quantities} onSelect={(item) => (item.modifierGroups.length > 0 ? setChoosing(item) : add(item))} />
           )}
+        </section>
 
-          {/* Desktop Right Panel: Cart or Checkout */}
-          <Card
-            className={cn(
-              "hidden lg:flex flex-col overflow-hidden rounded-2xl border-border/80 shadow-xs",
-              activeOrder ? "p-0" : "p-4 sm:p-5",
-            )}
-          >
-            {activeOrder ? (
-              <CheckoutPanel
-                order={activeOrder}
-                branchId={branchId}
-                initialCustomer={existingOrder?.customer}
-                onDone={resetForNewOrder}
-              />
-            ) : (
-              <CartPanel
-                lines={lines}
-                orderType={orderType}
-                onOrderTypeChange={setOrderType}
-                tables={tables}
-                tableId={tableId}
-                onTableChange={setTableId}
-                onIncrement={(key) => updateQuantity(key, 1)}
-                onDecrement={(key) => updateQuantity(key, -1)}
-                onRemove={removeLine}
-                onOpenFullCart={() => setFullCartOpen(true)}
-                onSubmit={() => handleSubmit()}
-                isSubmitting={createOrder.isPending || addOrderItems.isPending}
-                existingOrderNumber={existingOrder?.orderNumber}
-                onViewExistingOrder={
-                  existingOrder ? viewExistingOrder : undefined
-                }
-              />
-            )}
-          </Card>
-        </div>
+        <aside className={cn("min-h-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border", !billing && "hidden lg:block")}>
+          {billing ? (
+            <CheckoutPanel
+              key={billing.id}
+              orderId={billing.id}
+              branchId={branchId}
+              initialCustomer={billing.customer}
+              onBack={() => setBilling(null)}
+              onDone={reset}
+            />
+          ) : (
+            <CartPanel {...cart} />
+          )}
+        </aside>
+      </div>
+
+      {!billing && !pickingTable && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="fixed inset-x-3 bottom-3 z-30 flex h-14 items-center justify-between rounded-2xl bg-primary px-5 text-primary-foreground shadow-lg lg:hidden"
+        >
+          <span className="text-sm">
+            {table ? tableName(table) : orderTypes.find((t) => t.value === orderType)?.label}, {count} {count === 1 ? "item" : "items"}
+          </span>
+          <span className="font-heading text-lg font-semibold">
+            {count > 0 ? formatCurrency(subtotalOf(lines.map((l) => l.unitPrice * l.quantity))) : existing ? "Open bill" : "View cart"}
+          </span>
+        </button>
       )}
+      <Sheet open={cartOpen} onOpenChange={setCartOpen}>
+        <SheetContent side="bottom" className="gap-0 rounded-t-2xl p-0 pt-8 data-[side=bottom]:h-[88dvh] lg:hidden">
+          <SheetTitle className="sr-only">Cart</SheetTitle>
+          <CartPanel {...cart} />
+        </SheetContent>
+      </Sheet>
 
-      {/* Zomato-Style Mobile / Tablet Sticky Cart Bar */}
-      {!activeOrder && totalCartCount > 0 && (
-        <div className="fixed bottom-4 left-4 right-4 z-40 lg:hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
-          <button
-            type="button"
-            onClick={() => setFullCartOpen(true)}
-            className="flex w-full items-center justify-between rounded-2xl bg-emerald-600 px-4 py-3 text-white shadow-xl hover:bg-emerald-700 active:scale-[0.99] transition-all"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">
-                <ShoppingBag className="h-5 w-5 text-white" />
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-semibold leading-none text-emerald-100">
-                  {totalCartCount} {totalCartCount === 1 ? "item" : "items"} added
-                </p>
-                <p className="text-base font-black tabular-nums leading-tight mt-0.5">
-                  {formatCurrency(cartSubtotal)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/15 px-3.5 py-2 rounded-xl">
-              <span>View Full Cart</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </div>
-          </button>
-        </div>
-      )}
-
-      {/* Full Cart Review Dialog */}
-      <FullCartDialog
-        open={fullCartOpen}
-        onOpenChange={setFullCartOpen}
-        lines={lines}
-        orderType={orderType}
-        onOrderTypeChange={setOrderType}
-        tables={tables}
-        tableId={tableId}
-        onTableChange={setTableId}
-        onIncrement={(key) => updateQuantity(key, 1)}
-        onDecrement={(key) => updateQuantity(key, -1)}
-        onRemove={removeLine}
-        onClearCart={clearCart}
-        onSubmit={(note) => handleSubmit(note)}
-        isSubmitting={createOrder.isPending || addOrderItems.isPending}
-        existingOrderNumber={existingOrder?.orderNumber}
-        onViewExistingOrder={existingOrder ? viewExistingOrder : undefined}
+      <OpenOrdersSheet
+        open={listOpen}
+        onOpenChange={setListOpen}
+        orders={openOrders ?? []}
+        held={held}
+        onPick={(order) => {
+          setListOpen(false);
+          setBilling({ id: order.id, customer: order.customer });
+        }}
+        onResume={(order) => {
+          if (lines.length > 0 && !confirm("Replace the dishes in the cart with this held order?")) return;
+          setLines(order.lines);
+          setOrderType(order.orderType);
+          setTableId(order.tableId);
+          setBilling(null);
+          drop(order.id);
+          setListOpen(false);
+        }}
+        onDrop={drop}
       />
-
-      {/* Modifier Picker Dialog */}
+      {DeliveryDialog && delivering && (
+        <DeliveryDialog items={items} onOpenChange={setDelivering} onPlaced={reset} />
+      )}
       <ModifierPickerDialog
-        item={pickerItem}
-        open={!!pickerItem}
-        onOpenChange={(open) => !open && setPickerItem(null)}
-        onConfirm={handleModifierConfirm}
+        item={choosing}
+        open={!!choosing}
+        onOpenChange={(open) => !open && setChoosing(null)}
+        onConfirm={(ids, label) => choosing && add(choosing, ids, label)}
       />
     </div>
   );

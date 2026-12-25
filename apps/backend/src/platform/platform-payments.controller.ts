@@ -16,6 +16,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { PlatformAuthGuard } from './auth/platform-auth.guard';
+import { nextInvoiceNumber } from '../modules/billing/plan-pricing';
+import { AlsoAllow } from './auth/platform-roles.decorator';
 import { CurrentPlatformUser } from './auth/current-platform-user.decorator';
 
 @ApiTags('platform-payments')
@@ -61,10 +63,11 @@ export class PlatformPaymentsController {
     });
   }
 
+  @AlsoAllow('PLATFORM_FINANCE')
   @Post()
   @UsePipes(new ZodValidationPipe(recordPaymentSchema))
   async recordPayment(
-    @Body() dto: RecordPaymentDto & { restaurantId: string },
+    @Body() dto: RecordPaymentDto,
     @CurrentPlatformUser() platformUser: PlatformSessionUser,
   ) {
     const payment = await this.prisma.$transaction(async (tx) => {
@@ -83,10 +86,9 @@ export class PlatformPaymentsController {
         },
       });
 
-      const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
       await tx.subscriptionInvoice.create({
         data: {
-          invoiceNumber,
+          invoiceNumber: await nextInvoiceNumber(tx),
           restaurantId: dto.restaurantId,
           subscriptionId: dto.subscriptionId,
           paymentId: p.id,

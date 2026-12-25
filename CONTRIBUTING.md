@@ -75,7 +75,7 @@ git clone https://github.com/Raktim94/nodedr-restaurant-pos.git
 cd nodedr-restaurant-pos
 cp .env.example .env                 # edit JWT_SECRET / POSTGRES_PASSWORD for anything beyond local dev
 docker compose up -d --build
-docker exec nodedr-restaurant-backend npx ts-node prisma/seed.ts   # first run only — demo data + login
+docker compose exec -e SEED_DEMO=1 backend node dist/prisma/seed.js   # first run only: plans, sample restaurants and logins
 ```
 
 Open <http://localhost:1995> and sign in with `owner@demo.local` /

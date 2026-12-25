@@ -5,6 +5,7 @@ import {
   restaurantUpgradeSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
+import { AllowInactiveSubscription } from '../../common/decorators/allow-inactive.decorator';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
@@ -22,6 +23,7 @@ export class BillingController {
   }
 
   @Auth('settings.manage')
+  @AllowInactiveSubscription()
   @Post('upgrade')
   @UsePipes(new ZodValidationPipe(restaurantUpgradeSchema))
   async upgradePlan(

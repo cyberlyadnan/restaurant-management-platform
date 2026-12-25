@@ -1,303 +1,140 @@
 "use client";
 
-import { CheckCircle2, Leaf, Minus, Plus, UtensilsCrossed } from "lucide-react";
-import { use, useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { PopBurst } from "@/components/order/pop-burst";
+import { useQuery } from "@tanstack/react-query";
+import { Flame, Search, UtensilsCrossed } from "lucide-react";
+import Image from "next/image";
+import { use, useState } from "react";
+import { Segmented } from "@/components/kit/form";
+import { EmptyState } from "@/components/kit/page";
+import { DietaryBadge } from "@/components/pos/dietary-badge";
+import { ModifierPickerDialog } from "@/components/pos/modifier-picker-dialog";
+import { Quantity } from "@/components/pos/quantity";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, ApiError } from "@/lib/api";
-import { playSuccessChime, vibrateSuccess } from "@/lib/celebrate";
-import { formatCurrency } from "@/lib/format";
+import { GuestOrdering } from "@/editions/slots/professional";
+import { api } from "@/lib/api";
+import { money } from "@/lib/format";
+import type { GuestCartLine, GuestDish, GuestMenu } from "@/lib/guest-menu";
 
-interface PublicMenuItem {
-  id: string;
-  name: string;
-  description: string | null;
-  price: string;
-  isVeg: boolean;
-}
+const CHILLIES: Record<string, number> = { MILD: 1, MEDIUM: 2, HOT: 3, EXTRA_HOT: 3 };
 
-interface PublicMenuCategory {
-  id: string;
-  name: string;
-  items: PublicMenuItem[];
-}
-
-interface PublicMenuResponse {
-  branchName: string;
-  tableName: string;
-  categories: PublicMenuCategory[];
-}
-
-export default function PublicMenuPage({
-  params,
-}: {
-  params: Promise<{ qrToken: string }>;
-}) {
+export default function GuestMenuPage({ params }: { params: Promise<{ qrToken: string }> }) {
   const { qrToken } = use(params);
-  const nameStorageKey = `qr-guest-name:${qrToken}`;
-  const [cart, setCart] = useState<Record<string, number>>({});
-  const [placed, setPlaced] = useState<{ orderNumber: string } | null>(null);
-  const [guestName, setGuestName] = useState("");
-  const [nameDraft, setNameDraft] = useState("");
-
-  // Read any name saved earlier this session after mount, not in the state
-  // initializer — sessionStorage isn't available during server rendering,
-  // so reading it there would make the client's first render disagree with
-  // the server-rendered HTML. This is the legitimate exception the
-  // set-state-in-effect rule carves out for genuine external-system reads
-  // (a browser storage API unavailable until after hydration), not the
-  // derive-state-from-already-available-data anti-pattern it otherwise
-  // flags.
-  useEffect(() => {
-    const saved = sessionStorage.getItem(nameStorageKey);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved) setGuestName(saved);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (placed) {
-      vibrateSuccess();
-      playSuccessChime();
-    }
-  }, [placed]);
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["public-menu", qrToken],
-    queryFn: () => api.get<PublicMenuResponse>(`/public/menu/${qrToken}`),
-    retry: false,
-  });
-
-  const placeOrder = useMutation({
-    mutationFn: () =>
-      api.post<{ orderNumber: string }>(`/public/menu/${qrToken}/order`, {
-        guestName,
-        items: Object.entries(cart).map(([menuItemId, quantity]) => ({
-          menuItemId,
-          quantity,
-          modifierIds: [],
-        })),
-      }),
-    onSuccess: (order) => {
-      setPlaced(order);
-      setCart({});
-    },
-  });
-
-  const confirmName = () => {
-    const trimmed = nameDraft.trim();
-    if (!trimmed) return;
-    sessionStorage.setItem(nameStorageKey, trimmed);
-    setGuestName(trimmed);
-  };
-
-  const allItems = data?.categories.flatMap((c) => c.items) ?? [];
-  const cartCount = Object.values(cart).reduce((sum, q) => sum + q, 0);
-  const cartTotal = Object.entries(cart).reduce((sum, [itemId, qty]) => {
-    const item = allItems.find((i) => i.id === itemId);
-    return sum + (item ? Number(item.price) * qty : 0);
-  }, 0);
-
-  const addToCart = (itemId: string) =>
-    setCart((prev) => ({ ...prev, [itemId]: (prev[itemId] ?? 0) + 1 }));
-  const removeFromCart = (itemId: string) =>
-    setCart((prev) => {
-      const next = { ...prev, [itemId]: (prev[itemId] ?? 0) - 1 };
-      if (next[itemId] <= 0) delete next[itemId];
-      return next;
-    });
+  const { data: menu, error } = useQuery({ queryKey: ["guest-menu", qrToken], queryFn: () => api.get<GuestMenu>(`/public/menu/${qrToken}`), retry: false });
+  const [cart, setCart] = useState<GuestCartLine[]>([]);
+  const [choosing, setChoosing] = useState<GuestDish | null>(null);
+  const [search, setSearch] = useState("");
+  const [diet, setDiet] = useState<"ALL" | "VEG">("ALL");
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">
-        <UtensilsCrossed className="h-10 w-10 text-muted-foreground" />
-        <p className="text-lg font-medium text-foreground">This QR code isn&apos;t recognized</p>
-        <p className="text-sm text-muted-foreground">
-          {error instanceof ApiError ? error.message : "Please ask a staff member for help."}
-        </p>
-      </div>
+      <main className="flex min-h-dvh items-center justify-center bg-background">
+        <EmptyState icon={UtensilsCrossed} title="This code does not work any more">Ask someone on the team for the menu.</EmptyState>
+      </main>
     );
   }
 
-  if (placed) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <div className="relative flex h-10 w-10 items-center justify-center">
-          <PopBurst />
-          <CheckCircle2 className="h-10 w-10 text-success" />
-        </div>
-        <p className="text-lg font-medium text-foreground">Thank you, {guestName}!</p>
-        <p className="text-sm text-muted-foreground">
-          {data?.branchName ?? "The kitchen"} says thanks for your order 🎉
-        </p>
-        <p className="text-xs text-muted-foreground">Order #{placed.orderNumber} · sent to the kitchen</p>
-        <Button variant="outline" className="mt-2" onClick={() => setPlaced(null)}>
-          Order more
-        </Button>
-      </div>
+  const add = (dish: GuestDish, modifierIds: string[] = [], modifierLabel = "") => {
+    const key = [dish.id, ...[...modifierIds].sort()].join("|");
+    const extra = dish.modifierGroups.flatMap((g) => g.modifierGroup.modifiers).filter((m) => modifierIds.includes(m.id)).reduce((sum, m) => sum + Number(m.priceAdjustment), 0);
+    setCart(
+      cart.some((l) => l.key === key)
+        ? cart.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l))
+        : [...cart, { key, dish, quantity: 1, modifierIds, modifierLabel, unitPrice: Number(dish.price) + extra }],
     );
-  }
+  };
+  const remove = (dish: GuestDish) => {
+    const line = cart.findLast((l) => l.dish.id === dish.id);
+    if (line) setCart(cart.map((l) => (l === line ? { ...l, quantity: l.quantity - 1 } : l)).filter((l) => l.quantity > 0));
+  };
 
-  if (!guestName) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-        <UtensilsCrossed className="h-8 w-8 text-primary" />
-        {isLoading ? (
-          <Skeleton className="h-7 w-40" />
-        ) : (
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {data?.branchName}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{data?.tableName}</p>
-          </div>
-        )}
-        <form
-          className="flex w-full max-w-xs flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            confirmName();
-          }}
-        >
-          <div className="flex flex-col gap-2 text-left">
-            <Label htmlFor="guest-name">What&apos;s your name?</Label>
-            <Input
-              id="guest-name"
-              value={nameDraft}
-              onChange={(e) => setNameDraft(e.target.value)}
-              placeholder="e.g. Priya"
-              autoFocus
-              maxLength={60}
-            />
-          </div>
-          <Button type="submit" className="h-11" disabled={!nameDraft.trim()}>
-            Continue to menu
-          </Button>
-        </form>
-      </div>
-    );
-  }
+  const word = search.trim().toLowerCase();
+  const categories = (menu?.categories ?? [])
+    .map((c) => ({ ...c, items: c.items.filter((i) => (diet === "ALL" || i.isVeg) && (!word || i.name.toLowerCase().includes(word))) }))
+    .filter((c) => c.items.length > 0);
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="border-b border-border px-5 py-6 text-center">
-        {isLoading ? (
-          <Skeleton className="mx-auto h-7 w-40" />
-        ) : (
-          <>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {data?.branchName}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{data?.tableName}</p>
-          </>
-        )}
-      </header>
-
-      <main className="mx-auto max-w-lg px-5 py-6">
-        {isLoading ? (
-          <div className="flex flex-col gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 rounded-2xl" />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-8">
-            {data?.categories.map((category) => (
-              <section key={category.id} className="flex flex-col gap-3">
-                <h2 className="text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {category.name}
-                </h2>
-                <div className="flex flex-col divide-y divide-border">
-                  {category.items.map((item) => {
-                    const quantity = cart[item.id] ?? 0;
-                    return (
-                      <div key={item.id} className="flex items-start justify-between gap-4 py-3">
-                        <div className="flex items-start gap-2">
-                          <Leaf
-                            className={`mt-1 h-3.5 w-3.5 shrink-0 ${item.isVeg ? "text-success" : "text-destructive"}`}
-                          />
-                          <div>
-                            <p className="text-sm font-medium text-foreground">{item.name}</p>
-                            {item.description && (
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                {item.description}
-                              </p>
-                            )}
-                            <span className="mt-1 block text-sm font-medium tabular-nums text-foreground">
-                              {formatCurrency(item.price)}
-                            </span>
-                          </div>
-                        </div>
-                        {quantity > 0 ? (
-                          <div className="flex shrink-0 items-center gap-1">
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="h-7 w-7"
-                              onClick={() => removeFromCart(item.id)}
-                            >
-                              <Minus className="h-3 w-3" />
-                            </Button>
-                            <span className="w-5 text-center text-sm tabular-nums">{quantity}</span>
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="h-7 w-7"
-                              onClick={() => addToCart(item.id)}
-                            >
-                              <Plus className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="shrink-0"
-                            onClick={() => addToCart(item.id)}
-                          >
-                            Add
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-      </main>
-
-      <footer className="border-t border-border px-5 py-6 text-center text-xs text-muted-foreground">
-        Prices include tax. A staff member will confirm your order shortly.
-      </footer>
-
-      {cartCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background px-5 py-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
-          <div className="mx-auto flex max-w-lg items-center gap-3">
-            <Button
-              className="h-12 flex-1"
-              disabled={placeOrder.isPending}
-              onClick={() => placeOrder.mutate()}
-            >
-              {placeOrder.isPending
-                ? "Placing order…"
-                : `Place order — ${cartCount} item${cartCount > 1 ? "s" : ""} · ${formatCurrency(cartTotal)}`}
-            </Button>
-          </div>
-          {placeOrder.isError && (
-            <p className="mx-auto mt-2 max-w-lg text-center text-xs text-destructive">
-              {placeOrder.error instanceof ApiError
-                ? placeOrder.error.message
-                : "Could not place order — please ask a staff member for help."}
-            </p>
+    <div className="min-h-dvh bg-background pb-36">
+      <header className="bg-sidebar px-5 pt-8 pb-7 text-sidebar-foreground">
+        <div className="mx-auto max-w-2xl">
+          {menu ? (
+            <>
+              <h1 className="font-heading text-3xl font-semibold tracking-tight text-white">{menu.restaurantName}</h1>
+              <p className="mt-1.5 text-sm">{menu.branchName}, <span className="font-medium text-sidebar-primary">{menu.tableName}</span></p>
+            </>
+          ) : (
+            <><Skeleton className="h-9 w-56 bg-white/10" /><Skeleton className="mt-2 h-5 w-36 bg-white/10" /></>
           )}
         </div>
-      )}
+      </header>
+
+      <div className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+        <div className="mx-auto max-w-2xl px-4 pt-3 sm:px-5">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input type="search" aria-label="Search the menu" placeholder="Search the menu" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 w-full rounded-lg bg-muted pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
+            </div>
+            <Segmented label="Diet" value={diet} onChange={setDiet} options={[{ value: "ALL", label: "All" }, { value: "VEG", label: "Veg" }]} />
+          </div>
+          <nav aria-label="Menu sections" className="scroll-slim -mx-1 flex gap-1 overflow-x-auto px-1 py-2">
+            {categories.map((c) => (
+              <a key={c.id} href={`#section-${c.id}`} className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">{c.name}</a>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-2xl px-4 sm:px-5">
+        {!menu && Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="mt-4 h-28 rounded-2xl" />)}
+        {categories.map((category) => (
+          <section key={category.id} id={`section-${category.id}`} className="scroll-mt-28 pt-7">
+            <h2 className="font-heading text-xl font-semibold tracking-tight">{category.name}</h2>
+            <ul className="mt-1 divide-y">
+              {category.items.map((dish) => {
+                const quantity = cart.filter((l) => l.dish.id === dish.id).reduce((sum, l) => sum + l.quantity, 0);
+                return (
+                  <li key={dish.id} className="flex gap-4 py-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-start gap-2">
+                        <DietaryBadge isVeg={dish.isVeg} size="sm" className="mt-1" />
+                        <span className="font-medium">{dish.name}</span>
+                        {CHILLIES[dish.spiceLevel] && (
+                          <span className="mt-0.5 flex shrink-0 text-destructive" role="img" aria-label={`${dish.spiceLevel.replace("_", " ").toLowerCase()} spice`}>
+                            {Array.from({ length: CHILLIES[dish.spiceLevel] }, (_, i) => <Flame key={i} className="size-4" />)}
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 font-semibold tabular-nums">{money(Number(dish.price))}</p>
+                      {dish.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{dish.description}</p>}
+                      {(dish.calories || dish.allergens.length > 0) && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {[dish.calories && `${dish.calories} kcal`, dish.allergens.length > 0 && `Contains ${dish.allergens.join(", ").toLowerCase()}`].filter(Boolean).join(". ")}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex w-28 shrink-0 flex-col items-center justify-start gap-2">
+                      {dish.imageUrl && <Image src={dish.imageUrl} alt="" width={224} height={176} unoptimized className="h-22 w-28 rounded-xl object-cover" />}
+                      {menu?.orderingEnabled &&
+                        (quantity > 0 && dish.modifierGroups.length === 0 ? (
+                          <Quantity label={dish.name} value={quantity} onChange={(delta) => (delta > 0 ? add(dish) : remove(dish))} />
+                        ) : (
+                          <Button variant="outline" className="w-full font-semibold text-primary" onClick={() => (dish.modifierGroups.length ? setChoosing(dish) : add(dish))}>
+                            {quantity > 0 ? `Add another (${quantity})` : "Add"}
+                          </Button>
+                        ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+        {menu && categories.length === 0 && <p className="py-20 text-center text-sm text-muted-foreground">Nothing on the menu matches that.</p>}
+      </main>
+
+      {menu?.orderingEnabled && <GuestOrdering qrToken={qrToken} menu={menu} cart={cart} onCartChange={setCart} />}
+      <ModifierPickerDialog item={choosing} open={!!choosing} onOpenChange={(open) => !open && setChoosing(null)} onConfirm={(ids, label) => choosing && add(choosing, ids, label)} />
     </div>
   );
 }

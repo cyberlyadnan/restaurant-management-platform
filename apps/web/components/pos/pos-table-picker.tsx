@@ -1,29 +1,14 @@
 "use client";
 
-import type { TableStatusDto } from "@nodedr-restaurant/types";
 import { Users } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ElapsedTimer } from "@/components/tables/elapsed-timer";
 import { TableShapeIcon } from "@/components/tables/table-shape-icon";
+import { TABLE_STATUS, tableName } from "@/components/tables/table-status";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Floor, RestaurantTable } from "@/hooks/use-tables";
 import { cn } from "@/lib/utils";
-
-const STATUS_STYLES: Record<TableStatusDto, string> = {
-  AVAILABLE: "bg-success/10 border-success/30 text-success hover:bg-success/15",
-  OCCUPIED: "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15",
-  RESERVED: "bg-warning/10 border-warning/30 text-warning hover:bg-warning/15",
-  CLEANING: "bg-muted border-border text-muted-foreground",
-  OUT_OF_SERVICE: "bg-muted border-border text-muted-foreground opacity-50",
-};
-
-const STATUS_LABEL: Record<TableStatusDto, string> = {
-  AVAILABLE: "Available",
-  OCCUPIED: "Occupied — tap to add items or bill",
-  RESERVED: "Reserved",
-  CLEANING: "Cleaning",
-  OUT_OF_SERVICE: "Out of service",
-};
 
 // A click-to-order table grid, purpose-built for POS: pick a table, land
 // straight in the menu. Deliberately a separate, simpler component from
@@ -41,7 +26,7 @@ export function PosTablePicker({
   const activeFloor = floors.find((f) => f.id === (activeFloorId ?? floors[0]?.id));
 
   if (floors.length === 0) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">No tables set up yet.</p>;
+    return <p className="py-10 text-center text-sm text-muted-foreground">No tables set up yet. <Link href="/tables" className="font-medium text-primary underline-offset-4 hover:underline">Add your tables</Link>, or bill a takeaway.</p>;
   }
 
   return (
@@ -66,23 +51,23 @@ export function PosTablePicker({
               key={table.id}
               type="button"
               disabled={!clickable}
-              title={STATUS_LABEL[table.status]}
+              title={TABLE_STATUS[table.status].label}
               onClick={() => onSelect(table)}
               className={cn(
-                "flex h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-xs font-medium shadow-sm transition-transform",
-                clickable && "cursor-pointer hover:scale-[1.03]",
+                "flex h-28 flex-col items-center justify-center gap-1 rounded-2xl border p-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                clickable && "cursor-pointer",
                 !clickable && "cursor-not-allowed",
-                STATUS_STYLES[table.status],
+                TABLE_STATUS[table.status].tile,
               )}
             >
               <TableShapeIcon shape={table.shape} capacity={table.capacity} className="h-6 w-6" />
-              <span className="text-sm font-semibold">{table.name ?? `T${table.number}`}</span>
+              <span className="text-sm font-semibold">{tableName(table)}</span>
               <span className="flex items-center gap-1 text-[11px] opacity-80">
                 <Users className="h-3 w-3" />
                 {table.capacity}
               </span>
               {(table.status === "OCCUPIED" || table.status === "RESERVED") && (
-                <ElapsedTimer since={table.statusSince} className="flex items-center gap-1 text-[10px] opacity-70" />
+                <ElapsedTimer since={table.statusSince} className="flex items-center gap-1 text-xs opacity-80 tabular-nums" />
               )}
             </button>
           );
@@ -95,10 +80,9 @@ export function PosTablePicker({
       </div>
 
       <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-        <Legend color="bg-success" label="Available" />
-        <Legend color="bg-primary" label="Occupied" />
-        <Legend color="bg-warning" label="Reserved" />
-        <Legend color="bg-muted-foreground" label="Cleaning / out of service" />
+        {(["AVAILABLE", "OCCUPIED", "RESERVED", "CLEANING"] as const).map((key) => (
+          <Legend key={key} color={TABLE_STATUS[key].dot} label={TABLE_STATUS[key].label} />
+        ))}
       </div>
     </div>
   );

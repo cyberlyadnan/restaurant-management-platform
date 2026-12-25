@@ -4,13 +4,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
-  BillingPeriod,
   RestaurantBillingOverview,
   RestaurantUpgradeDto,
 } from '@nodedr-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { EntitlementService } from '../../common/services/entitlement.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  nextInvoiceNumber,
+  periodEnd,
+  priceFor,
+  withdrawPending,
+} from './plan-pricing';
 
 @Injectable()
 export class BillingService {
@@ -26,7 +31,6 @@ export class BillingService {
       include: {
         subscriptions: {
           orderBy: { endDate: 'desc' },
-          take: 1,
           include: { plan: true },
         },
       },
@@ -36,8 +40,20 @@ export class BillingService {
       throw new NotFoundException('Restaurant not found');
     }
 
-    const latestSub = restaurant.subscriptions[0] ?? null;
     const now = new Date();
+    const pending =
+      restaurant.subscriptions.find((s) => s.status === 'PENDING_PAYMENT') ??
+      null;
+    const started = restaurant.subscriptions.filter(
+      (s) => s.status !== 'PENDING_PAYMENT',
+    );
+    const latestSub =
+      started.find(
+        (s) =>
+          (s.status === 'ACTIVE' || s.status === 'TRIAL') && s.endDate >= now,
+      ) ??
+      started[0] ??
+      null;
     const daysRemaining = latestSub
       ? Math.max(
           0,
@@ -56,6 +72,7 @@ export class BillingService {
       invoices,
       payments,
       availablePlans,
+      entitlements,
     ] = await Promise.all([
       this.prisma.branch.count({ where: { restaurantId, isActive: true } }),
       this.prisma.user.count({ where: { restaurantId, isActive: true } }),
@@ -79,6 +96,7 @@ export class BillingService {
         where: { isActive: true },
         orderBy: { sortOrder: 'asc' },
       }),
+      this.entitlement.getEntitlements(restaurantId),
     ]);
 
     const activePlan = latestSub?.plan ?? null;
@@ -148,7 +166,15 @@ export class BillingService {
             maxTables: 15,
             maxProducts: 150,
           },
-      features: activePlan ? activePlan.features : [],
+      features: entitlements.features,
+      pendingUpgrade: pending
+        ? {
+            id: pending.id,
+            planName: pending.plan.name,
+            amount: Number(pending.amount),
+            requestedAt: pending.createdAt.toISOString(),
+          }
+        : null,
       invoices: invoices.map((inv) => ({
         id: inv.id,
         invoiceNumber: inv.invoiceNumber,
@@ -165,7 +191,9 @@ export class BillingService {
         periodEnd: inv.billingPeriodEnd
           ? inv.billingPeriodEnd.toISOString()
           : inv.createdAt.toISOString(),
-        dueDate: inv.dueDate ? inv.dueDate.toISOString() : inv.createdAt.toISOString(),
+        dueDate: inv.dueDate
+          ? inv.dueDate.toISOString()
+          : inv.createdAt.toISOString(),
         paidAt: inv.paidAt ? inv.paidAt.toISOString() : null,
         notes: inv.notes,
         createdAt: inv.createdAt.toISOString(),
@@ -207,105 +235,71 @@ export class BillingService {
     };
   }
 
+  // A plan change is a request, not a switch: nothing is unlocked until the
+  // platform team confirms the payment (PlatformSubscriptionsController).
   async upgradePlan(
     restaurantId: string,
     actorId: string,
     dto: RestaurantUpgradeDto,
   ) {
-    const targetPlan = await this.prisma.plan.findUnique({
+    const plan = await this.prisma.plan.findUnique({
       where: { slug: dto.planSlug },
     });
-
-    if (!targetPlan || !targetPlan.isActive) {
+    if (!plan || !plan.isActive) {
       throw new BadRequestException(
         'Selected plan is invalid or no longer active',
       );
     }
 
-    const monthlyNum = Number(targetPlan.monthlyPrice);
-    const priceMap: Record<BillingPeriod, number> = {
-      MONTHLY: monthlyNum,
-      QUARTERLY: Number(targetPlan.quarterlyPrice ?? monthlyNum * 3),
-      HALF_YEARLY: Number(targetPlan.halfYearlyPrice ?? monthlyNum * 6),
-      YEARLY: Number(targetPlan.yearlyPrice),
-      CUSTOM: monthlyNum,
-    };
-    const amount = priceMap[dto.billingPeriod] ?? monthlyNum;
-
+    const amount = priceFor(plan, dto.billingPeriod);
     const startDate = new Date();
-    const endDate = new Date(startDate);
-    if (dto.billingPeriod === 'YEARLY') {
-      endDate.setFullYear(endDate.getFullYear() + 1);
-    } else if (dto.billingPeriod === 'HALF_YEARLY') {
-      endDate.setMonth(endDate.getMonth() + 6);
-    } else if (dto.billingPeriod === 'QUARTERLY') {
-      endDate.setMonth(endDate.getMonth() + 3);
-    } else {
-      endDate.setMonth(endDate.getMonth() + 1);
-    }
+    const endDate = periodEnd(startDate, dto.billingPeriod);
 
-    const yearMonth = new Date().toISOString().slice(0, 7).replace('-', '');
-    const countThisMonth = await this.prisma.subscriptionInvoice.count({
-      where: {
-        createdAt: {
-          gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-        },
+    const { subscription, invoice } = await this.prisma.$transaction(
+      async (tx) => {
+        await withdrawPending(tx, restaurantId);
+        const subscription = await tx.subscription.create({
+          data: {
+            restaurantId,
+            planId: plan.id,
+            status: 'PENDING_PAYMENT',
+            billingPeriod: dto.billingPeriod,
+            amount,
+            currency: plan.currency,
+            startDate,
+            endDate,
+            isAutoRenew: true,
+          },
+        });
+        const invoice = await tx.subscriptionInvoice.create({
+          data: {
+            invoiceNumber: await nextInvoiceNumber(tx),
+            subscriptionId: subscription.id,
+            restaurantId,
+            subtotal: amount,
+            totalAmount: amount,
+            currency: plan.currency,
+            status: 'ISSUED',
+            billingPeriodStart: startDate,
+            billingPeriodEnd: endDate,
+            dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            notes: `${plan.name} plan (${dto.billingPeriod.toLowerCase().replace('_', '-')})`,
+          },
+        });
+        return { subscription, invoice };
       },
-    });
-    const invoiceNumber = `INV-${yearMonth}-${String(countThisMonth + 1).padStart(4, '0')}`;
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      const subscription = await tx.subscription.create({
-        data: {
-          restaurantId,
-          planId: targetPlan.id,
-          status: 'ACTIVE',
-          billingPeriod: dto.billingPeriod,
-          amount,
-          currency: targetPlan.currency,
-          startDate,
-          endDate,
-          isAutoRenew: true,
-        },
-      });
-
-      await tx.restaurant.update({
-        where: { id: restaurantId },
-        data: { status: 'ACTIVE' },
-      });
-
-      const invoice = await tx.subscriptionInvoice.create({
-        data: {
-          invoiceNumber,
-          subscriptionId: subscription.id,
-          restaurantId,
-          subtotal: amount,
-          taxAmount: 0,
-          discountAmount: 0,
-          totalAmount: amount,
-          currency: targetPlan.currency,
-          status: 'ISSUED',
-          billingPeriodStart: startDate,
-          billingPeriodEnd: endDate,
-          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          notes: `${targetPlan.name} Plan (${dto.billingPeriod}) renewal`,
-        },
-      });
-
-      return { subscription, invoice };
-    });
+    );
 
     await this.audit.record({
       userId: actorId,
-      action: 'SUBSCRIPTION_UPGRADED',
+      action: 'subscription.upgrade_requested',
       entity: 'Subscription',
-      entityId: result.subscription.id,
+      entityId: subscription.id,
       metadata: {
-        planName: targetPlan.name,
-        planSlug: targetPlan.slug,
+        planName: plan.name,
         billingPeriod: dto.billingPeriod,
         amount,
-        invoiceNumber: result.invoice.invoiceNumber,
+        invoiceNumber: invoice.invoiceNumber,
       },
     });
 

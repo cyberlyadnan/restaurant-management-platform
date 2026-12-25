@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { CreatePoDialog } from "@/components/inventory/create-po-dialog";
-import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,17 +31,7 @@ export default function PurchaseOrdersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">
-            Ingredients, recipe costing, purchase orders, and waste
-          </p>
-        </div>
-        <CreatePoDialog branchId={branchId} />
-      </div>
-
-      <InventoryTabs />
+      <div className="flex justify-end"><CreatePoDialog branchId={branchId} /></div>
 
       <Card className="overflow-hidden p-0">
         {isLoading ? (

@@ -1,10 +1,24 @@
 "use client";
 
+import type { SessionUser } from "@nodedr-restaurant/types";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { SessionUser } from "@nodedr-restaurant/types";
+import { NAV_ITEMS } from "@/editions/nav";
+import { NAV_GROUPS, type NavItem } from "@/editions/nav/types";
+import { planFor, useEntitlements } from "@/hooks/use-entitlements";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
+
+/** The longest matching href wins, so /settings/staff does not also light up /settings. */
+export function activeNavItem(pathname: string | null): NavItem | undefined {
+  return NAV_ITEMS.filter((item) => pathname === item.href || pathname?.startsWith(`${item.href}/`)).sort(
+    (a, b) => b.href.length - a.href.length,
+  )[0];
+}
+
+export function visibleNav(user?: SessionUser): NavItem[] {
+  return NAV_ITEMS.filter((item) => !item.permission || user?.permissions.includes(item.permission));
+}
 
 export function SidebarNav({
   user,
@@ -15,48 +29,62 @@ export function SidebarNav({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
-
-  const filteredItems = NAV_ITEMS.filter(
-    (item) => !item.permission || user?.permissions.includes(item.permission)
-  );
+  const active = activeNavItem(usePathname());
+  const { data: entitlements } = useEntitlements();
+  const items = visibleNav(user);
 
   return (
-    <nav className={cn("flex flex-col gap-1.5", collapsed ? "px-2" : "px-3")}>
-      {filteredItems.map((item) => {
-        const isActive = pathname?.startsWith(item.href);
-        const Icon = item.icon;
+    <nav aria-label="Main" className={cn("flex flex-col gap-5 pb-4", collapsed ? "px-3" : "px-3")}>
+      {NAV_GROUPS.map((group) => {
+        const groupItems = items.filter((item) => item.group === group).sort((a, b) => a.order - b.order);
+        if (groupItems.length === 0) return null;
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            title={collapsed ? item.label : undefined}
-            className={cn(
-              "group relative flex items-center rounded-xl text-xs font-semibold transition-all duration-200 select-none",
-              collapsed ? "h-10 w-10 justify-center mx-auto" : "gap-3 px-3 py-2.5",
-              isActive
-                ? "bg-indigo-500/15 text-indigo-400 font-bold shadow-2xs border-l-2 border-indigo-500 dark:bg-indigo-500/20 dark:text-indigo-300"
-                : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground hover:translate-x-0.5"
+          <div key={group}>
+            {collapsed ? (
+              <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border first:hidden" />
+            ) : (
+              <p className="mb-1 px-2.5 text-xs text-sidebar-foreground/55">{group}</p>
             )}
-          >
-            <Icon
-              className={cn(
-                "h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110",
-                isActive ? "text-indigo-500 dark:text-indigo-400" : "text-muted-foreground group-hover:text-foreground"
-              )}
-              strokeWidth={isActive ? 2.3 : 1.9}
-            />
-
-            {!collapsed && (
-              <span className="flex-1 truncate tracking-tight text-[13px]">{item.label}</span>
-            )}
-
-            {/* Active Pill Indicator for Collapsed Mode */}
-            {collapsed && isActive && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-indigo-500 shadow-xs" />
-            )}
-          </Link>
+            <ul className="flex flex-col gap-0.5">
+              {groupItems.map((item) => {
+                const isActive = active?.href === item.href;
+                const locked = !!item.feature && !!entitlements && !entitlements.features.includes(item.feature);
+                const Icon = item.icon;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={isActive ? "page" : undefined}
+                      title={
+                        locked ? `${item.label}: included in ${planFor(item.feature!)}` : collapsed ? item.label : undefined
+                      }
+                      className={cn(
+                        "group relative flex h-9 items-center rounded-lg text-[0.84rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                        collapsed ? "justify-center" : "gap-2.5 px-2.5",
+                        isActive
+                          ? "bg-sidebar-accent text-white"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white",
+                        locked && !isActive && "text-sidebar-foreground/50",
+                      )}
+                    >
+                      {isActive && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />}
+                      <Icon
+                        className={cn("size-[1.05rem] shrink-0", isActive && "text-sidebar-primary")}
+                        strokeWidth={1.9}
+                      />
+                      {collapsed ? (
+                        <span className="sr-only">{item.label}</span>
+                      ) : (
+                        <span className="flex-1 truncate">{item.label}</span>
+                      )}
+                      {locked && !collapsed && <Lock className="size-3.5 shrink-0 opacity-70" aria-label="Locked" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         );
       })}
     </nav>

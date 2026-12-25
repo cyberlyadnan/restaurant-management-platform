@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FEATURE_CATALOG, type FeatureKey } from "./features";
 
 export const PLATFORM_ROLES = [
   "SUPER_ADMIN",
@@ -21,28 +22,8 @@ export interface PlatformSessionUser {
   role: PlatformRole;
 }
 
-export const planFeaturesList = [
-  "pos",
-  "kds",
-  "tables",
-  "menu",
-  "reports",
-  "receipt_print",
-  "inventory",
-  "recipes",
-  "crm",
-  "loyalty",
-  "reservations",
-  "waitlist",
-  "analytics",
-  "procurement",
-  "multi_branch",
-  "api_access",
-  "audit_log",
-  "backup",
-  "custom_roles",
-] as const;
-export type PlanFeatureKey = (typeof planFeaturesList)[number];
+export const planFeaturesList: FeatureKey[] = FEATURE_CATALOG.map((f) => f.key);
+export type PlanFeatureKey = FeatureKey;
 
 export const createPlanSchema = z.object({
   name: z.string().min(2),
@@ -97,6 +78,7 @@ export interface PlanDto {
 export const SUBSCRIPTION_STATUSES = [
   "TRIAL",
   "ACTIVE",
+  "PENDING_PAYMENT",
   "PAST_DUE",
   "EXPIRED",
   "SUSPENDED",
@@ -147,7 +129,13 @@ export const SUBSCRIPTION_PAYMENT_METHODS = [
 ] as const;
 export type SubscriptionPaymentMethod = (typeof SUBSCRIPTION_PAYMENT_METHODS)[number];
 
+export const approveSubscriptionSchema = z.object({
+  method: z.enum(SUBSCRIPTION_PAYMENT_METHODS),
+  reference: z.string().trim().max(120).optional(),
+});
+
 export const recordPaymentSchema = z.object({
+  restaurantId: z.string().min(1),
   subscriptionId: z.string().optional(),
   amount: z.number().positive(),
   currency: z.string().default("INR"),
@@ -175,7 +163,7 @@ export const createRestaurantEnrollmentSchema = z.object({
   ownerName: z.string().min(2),
   ownerEmail: z.string().email(),
   ownerPhone: z.string().optional(),
-  initialPassword: z.string().min(6).default("Password123!"),
+  initialPassword: z.string().min(8),
   branchName: z.string().min(2).default("Main Branch"),
   planId: z.string().min(1),
   billingPeriod: z.enum(BILLING_PERIODS).default("MONTHLY"),
@@ -217,6 +205,8 @@ export interface PlatformDashboardStats {
   totalRevenue: number;
   activeSubscriptions: number;
   expiringIn7Days: number;
+  pendingUpgrades: number;
+  openTickets: number;
   planDistribution: {
     planName: string;
     count: number;
@@ -303,6 +293,8 @@ export interface RestaurantBillingOverview {
     maxProducts: number;
   };
   features: string[];
+  /** Upgrade the tenant asked for that the platform team has not confirmed yet. */
+  pendingUpgrade: { id: string; planName: string; amount: number; requestedAt: string } | null;
   invoices: SubscriptionInvoiceDto[];
   payments: SubscriptionPaymentDto[];
   availablePlans: PlanDto[];

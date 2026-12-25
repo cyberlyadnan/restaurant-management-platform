@@ -37,7 +37,7 @@ export function AddCustomerDialog({
       { name: name || undefined, phone: phone || undefined, email: email || undefined },
       {
         onSuccess: (customer) => {
-          toast.success(`${name || "Customer"} added`);
+          toast.success(`${name || "Guest"} added`);
           setOpen(false);
           setName("");
           setPhone("");
@@ -45,7 +45,7 @@ export function AddCustomerDialog({
           onCreated?.(customer);
         },
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Could not add customer"),
+          toast.error(err instanceof ApiError ? err.message : "Could not add the guest"),
       },
     );
   };
@@ -57,14 +57,14 @@ export function AddCustomerDialog({
           trigger ? (
             (trigger as React.ReactElement)
           ) : (
-            <Button size="sm">New customer</Button>
+            <Button>New guest</Button>
           )
         }
       />
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>New customer</DialogTitle>
+            <DialogTitle>New guest</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <Label htmlFor="c-name">Name</Label>
@@ -85,7 +85,7 @@ export function AddCustomerDialog({
           </div>
           <DialogFooter>
             <Button type="submit" disabled={createCustomer.isPending}>
-              {createCustomer.isPending ? "Adding…" : "Add customer"}
+              {createCustomer.isPending ? "Adding…" : "Add guest"}
             </Button>
           </DialogFooter>
         </form>

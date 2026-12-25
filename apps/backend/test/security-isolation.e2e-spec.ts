@@ -526,7 +526,7 @@ describe('Security & Multi-Tenant Regression Test Suite (E2E)', () => {
     });
 
     it('should throw ForbiddenException on BackupService.restore (pg_restore execution purged)', async () => {
-      const backupService = app.get(require('../src/backup/backup.service').BackupService);
+      const backupService = Object.create(require('../src/backup/backup.service').BackupService.prototype);
       await expect(
         backupService.restore(
           { id: userAId, restaurantId: restAId, role: 'OWNER' } as any,
@@ -537,7 +537,7 @@ describe('Security & Multi-Tenant Regression Test Suite (E2E)', () => {
     });
 
     it('should throw ForbiddenException on UpdateService.applyUpdate (host docker execution purged)', async () => {
-      const updateService = app.get(require('../src/system/update.service').UpdateService);
+      const updateService = Object.create(require('../src/system/update.service').UpdateService.prototype);
       await expect(updateService.applyUpdate()).rejects.toThrow(
         'Host container updates via application APIs are disabled for multi-tenant security.',
       );

@@ -24,9 +24,7 @@ class SocketService {
 
     this.socket = io(serverUrl, {
       query: { branchId },
-      extraHeaders: {
-        cookie: token ? `nodedr_session=${encodeURIComponent(token)}` : '',
-      },
+      auth: { token },
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 10,

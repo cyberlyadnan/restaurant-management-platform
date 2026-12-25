@@ -9,8 +9,15 @@ import type {
   SplitReceiptDto,
 } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Customer } from "@/hooks/use-customers";
 import { api } from "@/lib/api";
+
+/** The part of a guest profile a bill needs; the full profile lives with the CRM. */
+export interface OrderCustomer {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  loyaltyPoints: number;
+}
 
 export interface CreatedOrder {
   id: string;
@@ -31,8 +38,9 @@ export function useCreateOrder(branchId: string | null) {
   return useMutation({
     mutationFn: (dto: CreateOrderDto) => api.post<CreatedOrder>(`/orders?branchId=${branchId}`, dto),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "summary", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -43,8 +51,9 @@ export function useCheckoutOrder(branchId: string | null) {
     mutationFn: ({ orderId, dto }: { orderId: string; dto: CheckoutDto }) =>
       api.post<CreatedOrder>(`/orders/${orderId}/checkout?branchId=${branchId}`, dto),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "summary", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["shifts", "current", branchId] });
     },
   });
@@ -64,7 +73,7 @@ export function useRecordPartialPayment(branchId: string | null) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
       queryClient.invalidateQueries({ queryKey: ["orders", branchId] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard", "summary", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["shifts", "current", branchId] });
     },
   });
@@ -100,7 +109,42 @@ export interface OpenOrder {
   loyaltyDiscountAmount: string;
   totalAmount: string;
   status: string;
-  customer: Customer | null;
+  guestName: string | null;
+  createdAt: string;
+  customer: OrderCustomer | null;
+  table: { id: string; number: string; name: string | null } | null;
+  items: { id: string; nameSnapshot: string; quantity: number; lineTotal: string }[];
+  payments: { id: string; method: string; amount: number }[];
+}
+
+export interface OrderDetail extends CreatedOrder {
+  customer: OrderCustomer | null;
+  payments: { id: string; method: string; amount: number }[];
+  type: string;
+  guestName: string | null;
+  createdAt: string;
+  billedAt: string | null;
+  tipAmount: string;
+  refunds: { id: string; amount: string; reason: string | null; method: string; createdAt: string }[];
+  table: { id: string; number: string; name: string | null } | null;
+  items: {
+    id: string;
+    nameSnapshot: string;
+    quantity: number;
+    unitPriceSnapshot: string;
+    lineTotal: string;
+    kitchenNote: string | null;
+    status: string;
+    modifiers: { id: string; nameSnapshot: string }[];
+  }[];
+}
+
+export function useOrder(branchId: string | null, orderId: string | null) {
+  return useQuery({
+    queryKey: ["orders", "detail", branchId, orderId],
+    queryFn: () => api.get<OrderDetail>(`/orders/${orderId}?branchId=${branchId}`),
+    enabled: !!branchId && !!orderId,
+  });
 }
 
 export function useOpenOrders(branchId: string | null) {
@@ -126,7 +170,7 @@ export function useAddOrderItems(branchId: string | null) {
     mutationFn: ({ orderId, dto }: { orderId: string; dto: AddOrderItemsDto }) =>
       api.post<CreatedOrder>(`/orders/${orderId}/items?branchId=${branchId}`, dto),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders", "open", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
     },
   });
@@ -139,7 +183,7 @@ export function useMergeOrder(branchId: string | null) {
       api.post(`/orders/${targetOrderId}/merge?branchId=${branchId}`, { sourceOrderId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
-      queryClient.invalidateQueries({ queryKey: ["orders", "open", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }
@@ -150,7 +194,7 @@ export function useCancelOrder(branchId: string | null) {
     mutationFn: (orderId: string) =>
       api.post<CreatedOrder>(`/orders/${orderId}/cancel?branchId=${branchId}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders", "open", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
       queryClient.invalidateQueries({ queryKey: ["kds", "tickets", branchId] });
     },
@@ -162,6 +206,9 @@ export function useRefundOrder(branchId: string | null) {
   return useMutation({
     mutationFn: ({ orderId, dto }: { orderId: string; dto: RefundDto }) =>
       api.post(`/orders/${orderId}/refund?branchId=${branchId}`, dto),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["dashboard", "summary", branchId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }

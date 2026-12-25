@@ -16,5 +16,7 @@ export * from "./roles";
 export * from "./notifications";
 export * from "./backup";
 export * from "./integrations";
+export * from "./features";
 export * from "./platform";
+export * from "./growth";
 export * from "./shifts";

@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import type {
   CartItemDto,
   CheckoutDto,
@@ -16,12 +16,29 @@ import type {
 } from '@nodedr-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { NotificationsService } from '../../notifications/notifications.service';
-import { GiftCardsService } from '../gift-cards/gift-cards.service';
-import { InventoryService } from '../inventory/inventory.service';
+import { BranchContextService } from '../../common/services/branch-context.service';
+import { dayKey, dayRange } from '../../common/time';
+import { OrderExtensionsService } from '../../common/extensions/order-extensions.service';
 import { ShiftsService } from '../shifts/shifts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
-import { computeOrderTotals, priceLine, round2 } from './pricing';
+import {
+  computeOrderTotals,
+  priceLine,
+  round2,
+  taxAfterDiscount,
+} from './pricing';
+
+const sumPaid = (order: {
+  payments: { amount: Prisma.Decimal }[];
+  giftCardRedemptions: { amount: Prisma.Decimal }[];
+}) =>
+  round2(
+    [...order.payments, ...order.giftCardRedemptions].reduce(
+      (sum, p) => sum + Number(p.amount),
+      0,
+    ),
+  );
 
 @Injectable()
 export class OrdersService {
@@ -30,11 +47,11 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeGateway,
-    private readonly giftCards: GiftCardsService,
-    private readonly inventory: InventoryService,
+    private readonly extensions: OrderExtensionsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly shifts: ShiftsService,
+    private readonly context: BranchContextService,
   ) {}
 
   async listOpen(branchId: string, tableId?: string) {
@@ -49,6 +66,82 @@ export class OrdersService {
     });
   }
 
+  /** Past bills, newest first, by the outlet's own calendar days. */
+  async history(
+    branchId: string,
+    q: {
+      from?: string;
+      to?: string;
+      search?: string;
+      status?: string;
+      page?: string;
+    },
+  ) {
+    const branch = await this.prisma.branch.findUniqueOrThrow({
+      where: { id: branchId },
+      include: { restaurant: true },
+    });
+    const range = dayRange(branch.restaurant.timezone, q.from, q.to, 1);
+    const page = Math.max(1, Math.floor(Number(q.page)) || 1);
+    const take = 50;
+    const search = q.search?.trim();
+    const status = Object.values(OrderStatus).find((s) => s === q.status);
+    const where: Prisma.OrderWhereInput = {
+      branchId,
+      createdAt: { gte: range.start, lt: range.end },
+      ...(status ? { status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { orderNumber: { contains: search, mode: 'insensitive' } },
+              { guestName: { contains: search, mode: 'insensitive' } },
+              {
+                customer: {
+                  is: {
+                    OR: [
+                      { name: { contains: search, mode: 'insensitive' } },
+                      { phone: { contains: search } },
+                    ],
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const [total, orders] = await Promise.all([
+      this.prisma.order.count({ where }),
+      this.prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * take,
+        take,
+        select: {
+          id: true,
+          orderNumber: true,
+          type: true,
+          status: true,
+          guestName: true,
+          totalAmount: true,
+          createdAt: true,
+          billedAt: true,
+          table: { select: { number: true, name: true } },
+          customer: { select: { name: true, phone: true } },
+          payments: { select: { method: true, amount: true } },
+          _count: { select: { items: true } },
+        },
+      }),
+    ]);
+    return {
+      from: range.from,
+      to: range.to,
+      page,
+      pages: Math.max(1, Math.ceil(total / take)),
+      total,
+      orders,
+    };
+  }
+
   async getOrder(branchId: string, id: string) {
     const order = await this.prisma.order.findFirst({
       where: { id, branchId },
@@ -57,6 +150,8 @@ export class OrdersService {
         items: { include: { modifiers: true, menuItem: true } },
         kots: { include: { items: true, station: true } },
         payments: true,
+        refunds: true,
+        customer: true,
       },
     });
     if (!order) throw new NotFoundException('Order not found');
@@ -92,7 +187,7 @@ export class OrdersService {
 
     const modifierIds = [...new Set(dto.items.flatMap((i) => i.modifierIds))];
     const modifiers = await this.prisma.modifier.findMany({
-      where: { id: { in: modifierIds } },
+      where: { id: { in: modifierIds }, group: { branchId } },
     });
     const modifierById = new Map(modifiers.map((m) => [m.id, m]));
     if (modifiers.length !== modifierIds.length) {
@@ -129,9 +224,11 @@ export class OrdersService {
     );
     const totals = computeOrderTotals(lineInputs.map((l) => l.priced));
 
-    const orderNumber = await this.nextOrderNumber(branchId);
+    const timeZone = await this.context.timeZone(branchId);
 
+    let kotIds: string[] = [];
     const order = await this.prisma.$transaction(async (tx) => {
+      const orderNumber = await this.nextOrderNumber(tx, branchId, timeZone);
       const created = await tx.order.create({
         data: {
           branchId,
@@ -176,12 +273,13 @@ export class OrdersService {
         });
       }
 
-      await this.generateKots(tx, created.id, branchId, created.items);
+      kotIds = await this.generateKots(tx, created.id, branchId, created.items);
 
       return created;
     });
 
     this.realtime.emitToBranch(branchId, 'order.created', { id: order.id });
+    this.extensions.kotsCreated(branchId, kotIds);
 
     const full = await this.getOrder(branchId, order.id);
 
@@ -233,7 +331,7 @@ export class OrdersService {
 
     const modifierIds = [...new Set(items.flatMap((i) => i.modifierIds))];
     const modifiers = await this.prisma.modifier.findMany({
-      where: { id: { in: modifierIds } },
+      where: { id: { in: modifierIds }, group: { branchId } },
     });
     const modifierById = new Map(modifiers.map((m) => [m.id, m]));
     if (modifiers.length !== modifierIds.length) {
@@ -244,6 +342,7 @@ export class OrdersService {
       this.buildLine(cartItem, menuItemById, modifierById),
     );
 
+    let kotIds: string[] = [];
     const updated = await this.prisma.$transaction(async (tx) => {
       const newItems = await Promise.all(
         lineInputs.map((line) =>
@@ -287,12 +386,13 @@ export class OrdersService {
         },
       });
 
-      await this.generateKots(tx, orderId, branchId, newItems);
+      kotIds = await this.generateKots(tx, orderId, branchId, newItems);
 
       return result;
     });
 
     this.realtime.emitToBranch(branchId, 'order.updated', { id: orderId });
+    this.extensions.kotsCreated(branchId, kotIds);
     return this.getOrder(branchId, updated.id);
   }
 
@@ -379,16 +479,19 @@ export class OrdersService {
   ) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },
-      include: { items: true, customer: true, payments: true },
+      include: {
+        items: true,
+        customer: true,
+        payments: true,
+        giftCardRedemptions: true,
+      },
     });
     if (!order) throw new NotFoundException('Order not found');
     if (order.status !== 'OPEN' && order.status !== 'PARTIALLY_PAID') {
       throw new BadRequestException('Order is not open for checkout');
     }
 
-    const previouslyPaid = round2(
-      order.payments.reduce((sum, p) => sum + Number(p.amount), 0),
-    );
+    const previouslyPaid = sumPaid(order);
 
     const branch = await this.prisma.branch.findUniqueOrThrow({
       where: { id: branchId },
@@ -417,10 +520,20 @@ export class OrdersService {
         taxRatePercent: Number(item.taxRateSnapshot),
       }),
     );
+    const orderSubtotal = round2(
+      lines.reduce((sum, line) => sum + line.lineTotal, 0),
+    );
+    const offer = dto.offerCode
+      ? await this.extensions.resolveOffer(
+          branchId,
+          dto.offerCode,
+          orderSubtotal,
+        )
+      : null;
     const totals = computeOrderTotals(
       lines,
       dto.discountPercent ?? 0,
-      dto.discountFlat ?? 0,
+      (dto.discountFlat ?? 0) + (offer?.amount ?? 0),
     );
 
     // Loyalty redemption is a further flat discount on top of
@@ -485,7 +598,7 @@ export class OrdersService {
       if (dto.giftCardCode) {
         const remainingAfterManual = round2(totalDue - manualPaymentsTotal);
         if (remainingAfterManual > 0) {
-          const result = await this.giftCards.debit(
+          const result = await this.extensions.debitGiftCard(
             tx,
             branchId,
             dto.giftCardCode,
@@ -509,20 +622,25 @@ export class OrdersService {
       const finalStatus = isFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
 
       if (totalCovered <= 0 && remainingToPay > 0) {
-        throw new BadRequestException('At least one payment amount is required');
+        throw new BadRequestException(
+          'At least one payment amount is required',
+        );
+      }
+
+      if (offer) {
+        await this.extensions.redeemOffer(tx, { ...offer, orderId });
       }
 
       // Deduct recipe stock once when order is first paid/checked out
       if (order.status === 'OPEN') {
-        await this.inventory.deductForOrderItems(
-          tx,
+        await this.extensions.onFirstPayment(tx, {
           branchId,
           userId,
-          order.items.map((item) => ({
+          items: order.items.map((item) => ({
             menuItemId: item.menuItemId,
             quantity: item.quantity,
           })),
-        );
+        });
       }
 
       if (isFullyPaid && order.tableId) {
@@ -563,6 +681,12 @@ export class OrdersService {
               ? { customerId: effectiveCustomerId }
               : {}),
             discountAmount: totals.discountAmount,
+            // GST is due on what the guest is charged for the food, so a
+            // discount shrinks the tax inside the bill by the same share.
+            taxAmount: taxAfterDiscount(
+              totals,
+              totals.discountAmount + loyaltyDiscountAmount,
+            ),
             loyaltyPointsRedeemed: actualPointsRedeemed,
             loyaltyDiscountAmount,
             tipAmount,
@@ -596,8 +720,9 @@ export class OrdersService {
 
     this.realtime.emitToBranch(branchId, 'order.updated', {
       id: updated.id,
-      status: 'PAID',
+      status: updated.status,
     });
+    if (updated.status === 'PAID') this.extensions.orderPaid(branchId, orderId);
     return updated;
   }
 
@@ -802,16 +927,21 @@ export class OrdersService {
     };
   }
 
-  private async nextOrderNumber(branchId: string): Promise<string> {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const countToday = await this.prisma.order.count({
-      where: { branchId, createdAt: { gte: startOfDay } },
-    });
-
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    return `${datePart}-${String(countToday + 1).padStart(4, '0')}`;
+  // yyyymmdd-0001, restarting each day on the restaurant's own calendar. The
+  // lock makes two tills (or a till and a guest's phone) take turns, so they
+  // never pick the same number.
+  private async nextOrderNumber(
+    tx: Prisma.TransactionClient,
+    branchId: string,
+    timeZone: string,
+  ): Promise<string> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`order-number:${branchId}`}))`;
+    const prefix = `${dayKey(new Date(), timeZone).replace(/-/g, '')}-`;
+    const [{ last }] = await tx.$queryRaw<{ last: number | null }[]>`
+      SELECT max(substring("orderNumber" FROM ${prefix.length + 1}::int)::int) AS last
+      FROM orders
+      WHERE "branchId" = ${branchId} AND "orderNumber" ~ ${`^${prefix}[0-9]+$`}`;
+    return prefix + String((last ?? 0) + 1).padStart(4, '0');
   }
 
   private async generateKots(
@@ -840,6 +970,7 @@ export class OrdersService {
     // a second time for a later round, and ticket numbers must stay unique
     // per order for kitchen staff to tell rounds apart.
     let ticketSeq = (await tx.kot.count({ where: { orderId } })) + 1;
+    const kotIds: string[] = [];
     for (const [stationId, items] of itemsByStation) {
       const kot = await tx.kot.create({
         data: {
@@ -849,11 +980,13 @@ export class OrdersService {
           items: { create: items.map((item) => ({ orderItemId: item.id })) },
         },
       });
+      kotIds.push(kot.id);
       this.realtime.emitToBranch(branchId, 'kot.created', {
         id: kot.id,
         stationId,
       });
     }
+    return kotIds;
   }
 
   async updateKotStatus(branchId: string, kotId: string, status: string) {
@@ -955,23 +1088,26 @@ export class OrdersService {
   ) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },
-      include: { payments: true, items: true, table: true },
+      include: {
+        payments: true,
+        giftCardRedemptions: true,
+        items: true,
+        table: true,
+      },
     });
     if (!order) throw new NotFoundException('Order not found');
     if (order.status !== 'OPEN' && order.status !== 'PARTIALLY_PAID') {
       throw new BadRequestException('Order is not open for payment');
     }
 
-    const alreadyPaid = round2(
-      order.payments.reduce((sum, p) => sum + Number(p.amount), 0),
-    );
+    const alreadyPaid = sumPaid(order);
     const paymentAmount = round2(dto.payment.amount);
     const totalDue = round2(Number(order.totalAmount));
     const newTotalPaid = round2(alreadyPaid + paymentAmount);
     const isFullyPaid = totalDue > 0 ? newTotalPaid >= totalDue : false;
     const nextStatus = isFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
 
-    return await this.prisma.$transaction(async (tx) => {
+    const settled = await this.prisma.$transaction(async (tx) => {
       const createdPayment = await tx.payment.create({
         data: {
           orderId,
@@ -982,6 +1118,19 @@ export class OrdersService {
           notes: dto.payment.notes,
         },
       });
+
+      // A bill settled through split payments never passes through
+      // checkout(), so its stock has to be deducted on the first split.
+      if (order.status === 'OPEN') {
+        await this.extensions.onFirstPayment(tx, {
+          branchId,
+          userId,
+          items: order.items.map((item) => ({
+            menuItemId: item.menuItemId,
+            quantity: item.quantity,
+          })),
+        });
+      }
 
       // Update active shift drawer if payment has CASH
       await this.shifts.recordOrderPayment(tx, branchId, [dto.payment]);
@@ -1026,6 +1175,8 @@ export class OrdersService {
         remainingDue: Math.max(0, round2(totalDue - newTotalPaid)),
       };
     });
+    if (isFullyPaid) this.extensions.orderPaid(branchId, orderId);
+    return settled;
   }
 
   async getSplitReceiptData(
@@ -1069,7 +1220,7 @@ export class OrdersService {
       taxAmount: Number(order.taxAmount),
       discountAmount: Number(order.discountAmount),
       totalAmount: Number(order.totalAmount),
-      paymentMethod: payment.method as any,
+      paymentMethod: payment.method,
       paymentAmount: Number(payment.amount),
       paymentDate: payment.createdAt.toISOString(),
       cashierName: order.customer?.name ?? 'Counter',

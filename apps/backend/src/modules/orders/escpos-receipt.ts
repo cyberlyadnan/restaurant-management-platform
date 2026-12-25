@@ -14,10 +14,14 @@
 const ESC = 0x1b;
 const GS = 0x1d;
 
-const CMD = {
+export const CMD = {
   init: Buffer.from([ESC, 0x40]),
   codepagePc437: Buffer.from([ESC, 0x74, 0x00]),
   alignLeft: Buffer.from([ESC, 0x61, 0x00]),
+  alignCenter: Buffer.from([ESC, 0x61, 0x01]),
+  doubleOn: Buffer.from([GS, 0x21, 0x11]),
+  doubleOff: Buffer.from([GS, 0x21, 0x00]),
+  openDrawer: Buffer.from([ESC, 0x70, 0x00, 0x19, 0xfa]),
   boldOn: Buffer.from([ESC, 0x45, 0x01]),
   boldOff: Buffer.from([ESC, 0x45, 0x00]),
   feedAndCut: Buffer.concat([
@@ -26,6 +30,20 @@ const CMD = {
   ]),
 };
 
+// GS ( k — the printer draws the QR itself, so it stays sharp at any width.
+export function qrCode(data: string, moduleSize = 6): Buffer {
+  const body = Buffer.from(data, 'ascii');
+  const len = body.length + 3;
+  return Buffer.concat([
+    Buffer.from([GS, 0x28, 0x6b, 4, 0, 0x31, 0x41, 0x32, 0x00]), // model 2
+    Buffer.from([GS, 0x28, 0x6b, 3, 0, 0x31, 0x43, moduleSize]),
+    Buffer.from([GS, 0x28, 0x6b, 3, 0, 0x31, 0x45, 0x31]), // error correction M
+    Buffer.from([GS, 0x28, 0x6b, len & 0xff, len >> 8, 0x31, 0x50, 0x30]),
+    body,
+    Buffer.from([GS, 0x28, 0x6b, 3, 0, 0x31, 0x51, 0x30]), // print
+  ]);
+}
+
 const CURRENCY_SYMBOLS: Record<string, string> = {
   INR: 'Rs.',
   USD: '$',
@@ -33,21 +51,21 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   GBP: 'GBP',
 };
 
-function toPrinterText(value: string | null | undefined): string {
+export function toPrinterText(value: string | null | undefined): string {
   return String(value ?? '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7e]/g, '?');
 }
 
-function center(s: string, width: number): string {
+export function center(s: string, width: number): string {
   s = s.slice(0, width);
   const total = width - s.length;
   const left = Math.floor(total / 2);
   return ' '.repeat(left) + s + ' '.repeat(total - left);
 }
 
-function row(label: string, value: string, width: number): string {
+export function row(label: string, value: string, width: number): string {
   label = String(label);
   value = String(value);
   const space = width - label.length - value.length;
@@ -62,11 +80,11 @@ function row(label: string, value: string, width: number): string {
   return label + ' '.repeat(space) + value;
 }
 
-function rule(width: number): string {
+export function rule(width: number): string {
   return '-'.repeat(width);
 }
 
-function wrap(text: string, width: number): string[] {
+export function wrap(text: string, width: number): string[] {
   const lines: string[] = [];
   for (const paragraph of toPrinterText(text).split('\n')) {
     let line = '';
@@ -119,6 +137,9 @@ export function buildReceiptEscPos({
   currency,
   order,
   width = 42,
+  upi,
+  footer,
+  openDrawer = false,
 }: {
   restaurantName: string;
   branch: {
@@ -130,6 +151,10 @@ export function buildReceiptEscPos({
   currency: string;
   order: EscposReceiptOrder;
   width?: number;
+  /** upi:// link printed as a scan-to-pay QR while money is still due. */
+  upi?: string | null;
+  footer?: string | null;
+  openDrawer?: boolean;
 }): Buffer {
   const sym = CURRENCY_SYMBOLS[currency] ?? `${currency} `;
   const money = (n: number) => `${sym}${Number(n).toFixed(2)}`;
@@ -212,16 +237,23 @@ export function buildReceiptEscPos({
   }
 
   push(rule(width));
-  push(center('Thank you! Visit again.', width));
 
-  const segments = [CMD.init, CMD.codepagePc437, CMD.alignLeft];
+  const segments: Buffer[] = [CMD.init, CMD.codepagePc437, CMD.alignLeft];
   for (const { text, bold } of lines) {
     const lineBuffer = Buffer.from(`${text}\n`, 'latin1');
     segments.push(
       bold ? Buffer.concat([CMD.boldOn, lineBuffer, CMD.boldOff]) : lineBuffer,
     );
   }
+  segments.push(CMD.alignCenter);
+  if (upi) {
+    segments.push(qrCode(upi), Buffer.from('\nScan to pay with any UPI app\n'));
+  }
+  for (const line of wrap(footer || 'Thank you! Visit again.', width)) {
+    segments.push(Buffer.from(`${line}\n`, 'latin1'));
+  }
   segments.push(CMD.feedAndCut);
+  if (openDrawer) segments.push(CMD.openDrawer);
   return Buffer.concat(segments);
 }
 
@@ -230,7 +262,7 @@ export function buildTestSlip(): Buffer {
     Buffer.from([ESC, 0x40]),
     Buffer.from([ESC, 0x61, 0x01]),
     Buffer.from([ESC, 0x45, 0x01]),
-    Buffer.from('Nodedr OrderRestro\n'),
+    Buffer.from('RestroPulse\n'),
     Buffer.from([ESC, 0x45, 0x00]),
     Buffer.from('Printer test OK\n'),
     Buffer.from([ESC, 0x61, 0x00]),
