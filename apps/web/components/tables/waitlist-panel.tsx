@@ -62,7 +62,7 @@ function AddWaitlistDialog({ branchId }: { branchId: string | null }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="outline">Add to waitlist</Button>} />
+      <DialogTrigger render={<Button size="sm" variant="outline">Add guests</Button>} />
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
@@ -128,9 +128,9 @@ export function WaitlistPanel({
   const cancel = useCancelWaitlistEntry(branchId);
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card className="h-fit gap-2 p-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-[18px] font-medium text-foreground">Waitlist</h2>
+        <h2 className="font-heading text-base font-semibold">Waitlist</h2>
         <AddWaitlistDialog branchId={branchId} />
       </div>
 
@@ -179,7 +179,7 @@ export function WaitlistPanel({
           ))}
         </div>
       ) : (
-        <p className="py-4 text-sm text-muted-foreground">No one waiting.</p>
+        <p className="py-3 text-sm text-muted-foreground">Nobody is waiting. When the floor is full, add guests here and seat them in one tap.</p>
       )}
     </Card>
   );

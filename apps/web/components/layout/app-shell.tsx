@@ -108,7 +108,7 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
             edgeToEdge ? "p-3 sm:p-4" : "px-4 py-5 sm:px-6 sm:py-7 xl:px-8",
           )}
         >
-          <div className={cn(!edgeToEdge && "mx-auto max-w-[88rem]")}>{children}</div>
+          <div className={edgeToEdge ? "h-full" : "mx-auto max-w-[88rem]"}>{children}</div>
         </main>
       </div>
     </div>

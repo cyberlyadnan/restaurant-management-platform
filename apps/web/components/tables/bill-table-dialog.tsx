@@ -1,16 +1,12 @@
 "use client";
 
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useOpenOrdersForTable } from "@/hooks/use-orders";
 import type { RestaurantTable } from "@/hooks/use-tables";
+import { tableName } from "./table-status";
 
+/** The billing screen's checkout, opened straight from the floor. */
 export function BillTableDialog({
   branchId,
   table,
@@ -22,29 +18,17 @@ export function BillTableDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { data: orders, isLoading } = useOpenOrdersForTable(branchId, open ? table.id : null);
+  const { data: orders } = useOpenOrdersForTable(branchId, open ? table.id : null);
   const order = orders?.[0];
-
+  const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Bill {table.name ?? `Table ${table.number}`}</DialogTitle>
-        </DialogHeader>
-
-        {isLoading ? (
-          <Skeleton className="h-64 rounded-xl" />
-        ) : !order ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            No open order found for this table.
-          </p>
+      <DialogContent showCloseButton={false} className="flex h-[min(46rem,92dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+        <DialogTitle className="sr-only">Bill for {tableName(table)}</DialogTitle>
+        {order ? (
+          <CheckoutPanel orderId={order.id} branchId={branchId} initialCustomer={order.customer} onBack={close} onDone={close} />
         ) : (
-          <CheckoutPanel
-            order={order}
-            branchId={branchId}
-            initialCustomer={order.customer}
-            onDone={() => onOpenChange(false)}
-          />
+          <p className="m-auto px-8 text-center text-sm text-muted-foreground">{orders ? "There is no open order on this table." : "Loading the bill…"}</p>
         )}
       </DialogContent>
     </Dialog>

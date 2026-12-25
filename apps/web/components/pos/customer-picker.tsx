@@ -4,7 +4,8 @@ import { Search, UserPlus, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { AddCustomerDialog } from "@/components/customers/add-customer-dialog";
 import { Button } from "@/components/ui/button";
-import { useCustomers, type Customer } from "@/hooks/use-customers";
+import { useCustomers } from "@/hooks/use-customers";
+import type { OrderCustomer } from "@/hooks/use-orders";
 
 export function CustomerPicker({
   branchId,
@@ -12,41 +13,24 @@ export function CustomerPicker({
   onSelect,
 }: {
   branchId: string | null;
-  customer: Customer | null;
-  onSelect: (customer: Customer | null) => void;
+  customer: OrderCustomer | null;
+  onSelect: (customer: OrderCustomer | null) => void;
 }) {
   const [search, setSearch] = useState("");
-  const { data: matches } = useCustomers(
-    branchId,
-    search.length >= 2 ? search : undefined,
-  );
+  const { data: matches } = useCustomers(branchId, search.length >= 2 ? search : undefined);
 
   if (customer) {
     return (
-      <div className="flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 px-3 py-2">
-        <div className="flex items-center gap-2 text-xs">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
-            <UserRound className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-bold text-foreground">
-              {customer.name ?? customer.phone}
-            </p>
-            <p className="text-[10px] text-muted-foreground">
-              {customer.phone} •{" "}
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                {customer.loyaltyPoints} pts
-              </span>
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => onSelect(null)}
-          className="rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-          title="Remove attached customer"
-        >
-          <X className="h-4 w-4" />
+      <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+        <UserRound className="size-4 shrink-0 text-muted-foreground" />
+        <p className="min-w-0 flex-1 text-sm">
+          <span className="block truncate font-medium">{customer.name ?? customer.phone}</span>
+          <span className="block text-xs text-muted-foreground">
+            {customer.phone}, {customer.loyaltyPoints} points
+          </span>
+        </p>
+        <button type="button" onClick={() => onSelect(null)} aria-label="Remove guest from the bill" className="rounded-md p-1.5 text-muted-foreground hover:text-foreground">
+          <X className="size-4" />
         </button>
       </div>
     );
@@ -55,65 +39,47 @@ export function CustomerPicker({
   return (
     <div className="relative flex items-center gap-1.5">
       <div className="relative flex-1">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
-          type="text"
-          placeholder="Attach customer (name/phone)..."
+          type="search"
+          aria-label="Add a guest by name or phone"
+          placeholder="Guest name or phone"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="h-9 w-full rounded-xl border border-border/70 bg-muted/20 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:bg-background focus:outline-hidden"
+          className="h-9 w-full rounded-lg border border-input bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch("")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        )}
       </div>
-
       <AddCustomerDialog
         branchId={branchId}
-        onCreated={(c) => onSelect(c)}
+        onCreated={onSelect}
         trigger={
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-9 shrink-0 gap-1 text-xs font-semibold px-2.5 rounded-xl border-border/80"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>New</span>
+          <Button type="button" variant="outline">
+            <UserPlus /> New
           </Button>
         }
       />
-
-      {search.length >= 2 && matches && matches.length > 0 && (
-        <div className="absolute top-full left-0 right-0 z-20 mt-1 max-h-44 overflow-y-auto rounded-xl border border-border/80 bg-popover shadow-xl p-1">
-          {matches.slice(0, 5).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-muted transition-colors"
-              onClick={() => {
-                onSelect(m);
-                setSearch("");
-              }}
-            >
-              <div>
-                <p className="font-semibold text-foreground">
-                  {m.name ?? "Unnamed Customer"}
-                </p>
-                <p className="text-[10px] text-muted-foreground">{m.phone}</p>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                {m.loyaltyPoints} pts
-              </span>
-            </button>
+      {search.length >= 2 && matches && (
+        <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg bg-popover p-1 shadow-lg ring-1 ring-border">
+          {matches.slice(0, 6).map((m) => (
+            <li key={m.id}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left text-sm hover:bg-muted"
+                onClick={() => {
+                  onSelect(m);
+                  setSearch("");
+                }}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{m.name ?? "No name"}</span>
+                  <span className="block text-xs text-muted-foreground">{m.phone}</span>
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{m.loyaltyPoints} points</span>
+              </button>
+            </li>
           ))}
-        </div>
+          {matches.length === 0 && <li className="px-2.5 py-3 text-sm text-muted-foreground">No guest found. Choose New to add one.</li>}
+        </ul>
       )}
     </div>
   );

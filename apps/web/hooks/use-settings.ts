@@ -12,6 +12,7 @@ export interface RestaurantSettings {
   timezone: string;
   loyaltyPointValue: string;
   loyaltyEarnPerCurrency: number;
+  logoUrl: string | null;
 }
 
 export interface BranchSettings {
@@ -20,6 +21,9 @@ export interface BranchSettings {
   address: string | null;
   phone: string | null;
   gstNumber: string | null;
+  upiVpa: string | null;
+  googleReviewUrl: string | null;
+  receiptFooter: string | null;
 }
 
 export function useSettings(branchId: string | null) {

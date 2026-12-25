@@ -1,298 +1,151 @@
 "use client";
 
-import {
-  Flame,
-  Minus,
-  Plus,
-  Search,
-  Sparkles,
-  UtensilsCrossed,
-  X,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Segmented } from "@/components/kit/form";
 import { DietaryBadge } from "@/components/pos/dietary-badge";
-import type { CartLine } from "@/components/pos/cart-line";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories, useMenuItems, type MenuItem } from "@/hooks/use-menu";
-import { formatCurrency } from "@/lib/format";
+import { money } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-interface ProductGridProps {
-  branchId: string | null;
-  onSelect: (item: MenuItem) => void;
-  cartLines?: CartLine[];
-  onIncrement?: (item: MenuItem) => void;
-  onDecrement?: (item: MenuItem) => void;
-}
+type Diet = "ALL" | "VEG" | "NON_VEG";
 
+/** One tap adds a dish. The count on the tile says how many are already in the cart. */
 export function ProductGrid({
   branchId,
   onSelect,
-  cartLines = [],
-  onIncrement,
-  onDecrement,
-}: ProductGridProps) {
+  quantities,
+}: {
+  branchId: string | null;
+  onSelect: (item: MenuItem) => void;
+  quantities: Map<string, number>;
+}) {
   const { data: categories } = useCategories(branchId);
-  const [activeCategoryId, setActiveCategoryId] = useState<string | undefined>(undefined);
+  // The whole menu is loaded once and filtered here, so switching category at the counter is instant.
+  const { data: items } = useMenuItems(branchId);
+  const [category, setCategory] = useState("ALL");
   const [search, setSearch] = useState("");
-  const [dietaryFilter, setDietaryFilter] = useState<"ALL" | "VEG" | "NON_VEG" | "COMBOS">("ALL");
+  const [diet, setDiet] = useState<Diet>("ALL");
+  const input = useRef<HTMLInputElement>(null);
 
-  const { data: items, isLoading } = useMenuItems(branchId, activeCategoryId);
-
-  // Map item IDs to their total count currently in cart
-  const cartQuantities = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const line of cartLines) {
-      map.set(line.menuItemId, (map.get(line.menuItemId) ?? 0) + line.quantity);
-    }
-    return map;
-  }, [cartLines]);
-
-  // Filter items based on search and dietary filter
-  const filtered = useMemo(() => {
-    if (!items) return [];
-    return items.filter((item) => {
-      // Search
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchesName = item.name.toLowerCase().includes(q);
-        const matchesCat = item.category?.name?.toLowerCase().includes(q);
-        if (!matchesName && !matchesCat) return false;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(target.tagName)) {
+        event.preventDefault();
+        input.current?.focus();
       }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-      // Dietary filter
-      if (dietaryFilter === "VEG" && !item.isVeg) return false;
-      if (dietaryFilter === "NON_VEG" && item.isVeg) return false;
-      if (dietaryFilter === "COMBOS" && !item.isCombo) return false;
-
-      return true;
-    });
-  }, [items, search, dietaryFilter]);
+  const visible = useMemo(() => {
+    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (items ?? []).filter(
+      (item) =>
+        item.isActive &&
+        // A search looks through the whole menu, whichever category is open.
+        (words.length ? words.every((w) => item.name.toLowerCase().includes(w)) : category === "ALL" || item.categoryId === category) &&
+        (diet === "ALL" || item.isVeg === (diet === "VEG")),
+    );
+  }, [items, search, category, diet]);
 
   return (
-    <div className="flex h-full flex-col gap-3">
-      {/* Top Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-        {/* Search Input with Clear Button */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex flex-wrap items-center gap-2 p-3 pb-2 sm:p-4 sm:pb-2">
+        <div className="relative min-w-48 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
-            type="text"
-            placeholder="Search dishes, drinks, appetizers..."
+            ref={input}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-10 w-full rounded-xl border border-border/70 bg-muted/20 pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground/60 transition-all focus:border-primary/50 focus:bg-background focus:outline-hidden"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && visible.length > 0) {
+                onSelect(visible[0]);
+                setSearch("");
+              }
+              if (e.key === "Escape") setSearch("");
+            }}
+            placeholder="Find a dish, press Enter to add"
+            aria-label="Find a dish"
+            className="h-10 w-full rounded-lg bg-muted pr-9 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
           {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Clear search"
-            >
-              <X className="h-3.5 w-3.5" />
+            <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground">
+              <X className="size-4" />
             </button>
           )}
         </div>
-
-        {/* Dietary Quick Filter Pills (Zomato Style) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <button
-            type="button"
-            onClick={() => setDietaryFilter("ALL")}
-            className={`flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
-              dietaryFilter === "ALL"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "border border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-            }`}
-          >
-            <span>All</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDietaryFilter(dietaryFilter === "VEG" ? "ALL" : "VEG")}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
-              dietaryFilter === "VEG"
-                ? "border-emerald-500 bg-emerald-600 text-white shadow-xs"
-                : "border border-emerald-500/40 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
-            }`}
-          >
-            <DietaryBadge isVeg={true} size="sm" />
-            <span>Veg</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDietaryFilter(dietaryFilter === "NON_VEG" ? "ALL" : "NON_VEG")}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
-              dietaryFilter === "NON_VEG"
-                ? "border-rose-500 bg-rose-600 text-white shadow-xs"
-                : "border border-rose-500/40 bg-rose-50/50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40"
-            }`}
-          >
-            <DietaryBadge isVeg={false} size="sm" />
-            <span>Non-Veg</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDietaryFilter(dietaryFilter === "COMBOS" ? "ALL" : "COMBOS")}
-            className={`flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
-              dietaryFilter === "COMBOS"
-                ? "border-amber-500 bg-amber-500 text-white shadow-xs"
-                : "border border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-            <span>Combos</span>
-          </button>
-        </div>
+        <Segmented
+          label="Diet"
+          value={diet}
+          onChange={setDiet}
+          options={[
+            { value: "ALL", label: "All" },
+            { value: "VEG", label: "Veg" },
+            { value: "NON_VEG", label: "Non-veg" },
+          ]}
+        />
       </div>
-
-      {/* Category Scroll Bar */}
-      {categories && categories.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <div className="scroll-slim flex shrink-0 gap-1.5 overflow-x-auto px-3 pb-3 sm:px-4" role="tablist" aria-label="Menu categories">
+        {[{ id: "ALL", name: "Everything" }, ...(categories ?? [])].map((c) => (
           <button
+            key={c.id}
             type="button"
-            onClick={() => setActiveCategoryId(undefined)}
-            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
-              activeCategoryId === undefined
-                ? "bg-foreground text-background font-semibold shadow-xs"
-                : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-            }`}
+            role="tab"
+            aria-selected={category === c.id && !search}
+            onClick={() => {
+              setCategory(c.id);
+              setSearch("");
+            }}
+            className={cn(
+              "h-9 shrink-0 rounded-lg px-3.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              category === c.id && !search ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground",
+            )}
           >
-            All Categories
+            {c.name}
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setActiveCategoryId(cat.id)}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
-                activeCategoryId === cat.id
-                  ? "bg-foreground text-background font-semibold shadow-xs"
-                  : "bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Dishes Grid */}
-      <div className="grid flex-1 auto-rows-min grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 overflow-y-auto pb-4 overscroll-contain">
-        {isLoading &&
-          Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 rounded-2xl" />
-          ))}
-
-        {filtered?.map((item) => {
-          const qty = cartQuantities.get(item.id) ?? 0;
-          const hasModifiers = item.modifierGroups && item.modifierGroups.length > 0;
-
-          return (
-            <div
-              key={item.id}
-              className={`group relative flex flex-col justify-between rounded-2xl border p-3.5 shadow-xs transition-all hover:shadow-md ${
-                qty > 0
-                  ? "border-primary/50 bg-primary/5 dark:bg-primary/10 ring-1 ring-primary/30"
-                  : "border-border/70 bg-card hover:border-border"
-              }`}
-            >
-              {/* Card Header: Dietary Badge & Tags */}
-              <div>
-                <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <DietaryBadge isVeg={item.isVeg} size="sm" />
-                    {item.category?.name && (
-                      <span className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider truncate max-w-[120px]">
-                        {item.category.name}
-                      </span>
-                    )}
-                  </div>
-                  {item.isCombo && (
-                    <span className="flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      COMBO
-                    </span>
-                  )}
-                </div>
-
-                {/* Dish Name */}
-                <h4 className="text-sm font-semibold text-foreground line-clamp-2 leading-snug group-hover:text-primary transition-colors">
-                  {item.name}
-                </h4>
-              </div>
-
-              {/* Card Bottom Row: Price & Zomato-Style ADD / Stepper Button */}
-              <div className="flex items-center justify-between gap-2 pt-3 mt-2 border-t border-border/40">
-                <div>
-                  <span className="text-base font-bold tabular-nums text-foreground">
-                    {formatCurrency(item.price)}
-                  </span>
-                  {hasModifiers && (
-                    <p className="text-[10px] font-medium text-muted-foreground">
-                      Customisable
-                    </p>
-                  )}
-                </div>
-
-                {/* Zomato-Style ADD Button or In-Place Stepper */}
-                {qty === 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => onSelect(item)}
-                    className="relative flex items-center justify-center rounded-xl border-2 border-emerald-600/40 bg-emerald-50 px-4 py-1.5 text-xs font-extrabold text-emerald-700 shadow-xs transition-all hover:bg-emerald-600 hover:text-white active:scale-95 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-500/40 dark:hover:bg-emerald-600 dark:hover:text-white"
-                  >
-                    <span>+ ADD</span>
-                  </button>
-                ) : (
-                  <div className="flex items-center rounded-xl border-2 border-primary bg-primary text-primary-foreground shadow-xs overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (onDecrement) onDecrement(item);
-                      }}
-                      className="flex h-7 w-7 items-center justify-center hover:bg-black/15 active:scale-90 transition-all text-primary-foreground"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="min-w-6 text-center text-xs font-black tabular-nums">
-                      {qty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (onIncrement) onIncrement(item);
-                        else onSelect(item);
-                      }}
-                      className="flex h-7 w-7 items-center justify-center hover:bg-black/15 active:scale-90 transition-all text-primary-foreground"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+        ))}
+      </div>
+      <div className="scroll-slim min-h-0 flex-1 overflow-y-auto px-3 pb-24 sm:px-4 lg:pb-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+          {!items && Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+          {visible.map((item) => {
+            const quantity = quantities.get(item.id) ?? 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelect(item)}
+                className={cn(
+                  "relative flex min-h-24 flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left outline-none transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent",
+                  quantity > 0 ? "border-primary bg-accent/60" : "bg-card",
                 )}
-              </div>
-            </div>
-          );
-        })}
-
-        {filtered?.length === 0 && !isLoading && (
-          <div className="col-span-full py-16 text-center text-muted-foreground">
-            <UtensilsCrossed className="mx-auto h-9 w-9 opacity-30 mb-2" />
-            <p className="text-sm font-semibold text-foreground">
-              No dishes found
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Try adjusting your search query or dietary filters
-            </p>
-          </div>
+              >
+                <span className="flex w-full items-start gap-2 pr-5 text-sm leading-snug font-medium">
+                  <DietaryBadge isVeg={item.isVeg} size="sm" className="mt-0.5" />
+                  <span className="min-w-0 break-words">{item.name}</span>
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  <span className="font-semibold text-foreground tabular-nums">{money(Number(item.price))}</span>
+                  {item.modifierGroups.length > 0 && ", options"}
+                  {item.isCombo && ", combo"}
+                </span>
+                {quantity > 0 && (
+                  <span className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground tabular-nums">
+                    {quantity}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {items && visible.length === 0 && (
+          <p className="py-16 text-center text-sm text-muted-foreground">
+            {search ? `Nothing on the menu matches “${search}”.` : "No dishes here yet."}
+          </p>
         )}
       </div>
     </div>

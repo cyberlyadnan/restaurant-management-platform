@@ -1,232 +1,162 @@
 "use client";
 
-import {
-  AlertCircle,
-  ArrowRight,
-  Maximize2,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Trash2,
-  UtensilsCrossed,
-} from "lucide-react";
-import { DietaryBadge } from "@/components/pos/dietary-badge";
+import { MessageSquarePlus, Pause, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { NativeSelect, Segmented } from "@/components/kit/form";
 import type { CartLine } from "@/components/pos/cart-line";
+import { DietaryBadge } from "@/components/pos/dietary-badge";
+import type { PosOrderType } from "@/components/pos/held-orders";
+import { Quantity } from "@/components/pos/quantity";
+import { tableName } from "@/components/tables/table-status";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
 import type { RestaurantTable } from "@/hooks/use-tables";
 import { formatCurrency } from "@/lib/format";
 import { subtotalOf } from "@/lib/pricing-preview";
 
-export function CartPanel({
-  lines,
-  orderType,
-  onOrderTypeChange,
-  tables,
-  tableId,
-  onTableChange,
-  onIncrement,
-  onDecrement,
-  onRemove,
-  onOpenFullCart,
-  onSubmit,
-  isSubmitting,
-  existingOrderNumber,
-  onViewExistingOrder,
-}: {
+export interface CartPanelProps {
   lines: CartLine[];
-  orderType: "DINE_IN" | "TAKEAWAY";
-  onOrderTypeChange: (type: "DINE_IN" | "TAKEAWAY") => void;
+  orderTypes: { value: PosOrderType; label: string }[];
+  orderType: PosOrderType;
+  onOrderTypeChange: (type: PosOrderType) => void;
   tables: RestaurantTable[];
   tableId: string;
   onTableChange: (id: string) => void;
-  onIncrement: (key: string) => void;
-  onDecrement: (key: string) => void;
+  guestName: string;
+  onGuestNameChange: (name: string) => void;
+  onQuantity: (key: string, delta: 1 | -1) => void;
+  onNote: (key: string, note: string) => void;
   onRemove: (key: string) => void;
-  onOpenFullCart?: () => void;
+  onHold: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
-  existingOrderNumber?: string;
-  onViewExistingOrder?: () => void;
-}) {
-  const totalQuantity = lines.reduce((acc, l) => acc + l.quantity, 0);
+  existingOrder?: { orderNumber: string; totalAmount: string };
+  onViewExistingOrder: () => void;
+}
+
+export function CartPanel(props: CartPanelProps) {
+  const { lines, orderType, tableId, existingOrder, isSubmitting } = props;
   const subtotal = subtotalOf(lines.map((l) => l.unitPrice * l.quantity));
-  const canSubmit = lines.length > 0 && (orderType === "TAKEAWAY" || !!tableId) && !isSubmitting;
+  const count = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const needsTable = orderType === "DINE_IN" && !tableId;
 
   return (
-    <div className="flex h-full flex-col gap-3">
-      {/* Order Type Tabs */}
-      <Tabs
-        value={orderType}
-        onValueChange={(v) => onOrderTypeChange(v as "DINE_IN" | "TAKEAWAY")}
-      >
-        <TabsList className="w-full grid grid-cols-2">
-          <TabsTrigger value="DINE_IN" className="text-xs font-semibold">
-            Dine-in
-          </TabsTrigger>
-          <TabsTrigger value="TAKEAWAY" className="text-xs font-semibold">
-            Takeaway
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      {/* Table Selector (Dine-in) */}
-      {orderType === "DINE_IN" && (
-        <Select value={tableId} onValueChange={(v) => onTableChange(v ?? "")}>
-          <SelectTrigger className="w-full h-10 text-xs font-medium">
-            <SelectValue placeholder="Select table">
-              {(value: string | null) => {
-                const t = tables.find((table) => table.id === value);
-                if (!t) return "Select table";
-                return `${t.name ?? `Table ${t.number}`}${t.status === "OCCUPIED" ? " (occupied)" : ""}`;
-              }}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {tables.map((t) => (
-              <SelectItem key={t.id} value={t.id} className="text-xs">
-                {t.name ?? `Table ${t.number}`} {t.status === "OCCUPIED" ? "(occupied)" : ""}
-              </SelectItem>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="space-y-2.5 p-4 pb-3">
+        <Segmented
+          label="Order type"
+          value={orderType}
+          onChange={props.onOrderTypeChange}
+          options={props.orderTypes}
+          className="flex w-full [&>button]:h-8 [&>button]:flex-1"
+        />
+        {orderType === "DINE_IN" ? (
+          <NativeSelect aria-label="Table" className="h-10" value={tableId} onChange={(e) => props.onTableChange(e.target.value)}>
+            <option value="">Choose a table</option>
+            {props.tables.map((t) => (
+              <option key={t.id} value={t.id} disabled={t.status === "OUT_OF_SERVICE"}>
+                {tableName(t)}
+                {t.status === "OCCUPIED" ? " (seated)" : t.status === "RESERVED" ? " (reserved)" : ""}
+              </option>
             ))}
-          </SelectContent>
-        </Select>
-      )}
-
-      {/* Open Order Notice */}
-      {existingOrderNumber && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 p-2.5 text-xs text-blue-700 dark:text-blue-300">
-          <div className="min-w-0">
-            <p className="font-semibold truncate">Active Order #{existingOrderNumber}</p>
-            <p className="text-[11px] opacity-80">New items fire as Round 2</p>
-          </div>
-          {onViewExistingOrder && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-6 shrink-0 px-2 text-[11px] border-blue-500/30"
-              onClick={onViewExistingOrder}
-            >
-              View Bill
-            </Button>
-          )}
-        </div>
-      )}
-
-      {/* Cart Items List */}
-      <div className="flex-1 overflow-y-auto overscroll-contain pr-1">
-        {lines.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground py-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/50 text-muted-foreground/60">
-              <ShoppingBag className="h-6 w-6" />
-            </div>
-            <p className="text-sm font-semibold text-foreground">Cart is empty</p>
-            <p className="text-xs text-muted-foreground max-w-[200px]">
-              Click <strong className="text-primary">+ ADD</strong> on any dish to start the order
-            </p>
-          </div>
+          </NativeSelect>
         ) : (
-          <div className="flex flex-col divide-y divide-border/60">
-            {lines.map((line) => (
-              <div key={line.key} className="flex items-start justify-between gap-2.5 py-2.5">
-                <div className="flex items-start gap-2 min-w-0 flex-1">
-                  <div className="mt-0.5">
-                    <DietaryBadge isVeg={line.isVeg ?? true} size="sm" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-foreground truncate">{line.name}</p>
-                    {line.modifierLabel && (
-                      <p className="text-[11px] text-muted-foreground font-medium truncate">
-                        {line.modifierLabel}
-                      </p>
-                    )}
-                    <p className="text-xs font-semibold tabular-nums text-foreground mt-0.5">
-                      {formatCurrency(line.unitPrice * line.quantity)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div className="flex items-center rounded-lg border border-border/80 bg-muted/40 p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => onDecrement(line.key)}
-                      className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <span className="w-5 text-center text-xs font-bold tabular-nums">
-                      {line.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onIncrement(line.key)}
-                      className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemove(line.key)}
-                    className="p-1 text-muted-foreground/60 hover:text-destructive transition-colors"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          orderType === "TAKEAWAY" && (
+            <Input
+              aria-label="Guest name for pickup"
+              placeholder="Guest name for pickup (optional)"
+              value={props.guestName}
+              maxLength={60}
+              onChange={(e) => props.onGuestNameChange(e.target.value)}
+            />
+          )
+        )}
+        {existingOrder && (
+          <button
+            type="button"
+            onClick={props.onViewExistingOrder}
+            className="flex w-full items-center justify-between rounded-lg bg-accent px-3 py-2.5 text-left text-sm text-accent-foreground hover:bg-accent/70"
+          >
+            <span>
+              Order #{existingOrder.orderNumber.split("-").pop()} is open.
+              <span className="block text-xs opacity-80">New dishes go to the kitchen as another round.</span>
+            </span>
+            <span className="shrink-0 font-semibold">Bill {formatCurrency(existingOrder.totalAmount)}</span>
+          </button>
         )}
       </div>
 
-      {/* Cart Summary & Action Buttons */}
-      <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground">
-            Total ({totalQuantity} {totalQuantity === 1 ? "item" : "items"})
-          </span>
-          <span className="text-base font-bold tabular-nums text-foreground">
-            {formatCurrency(subtotal)}
-          </span>
-        </div>
-
-        {/* View Full Cart Button (Opens Modal) */}
-        {onOpenFullCart && lines.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onOpenFullCart}
-            className="h-10 w-full rounded-xl border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 text-xs font-bold flex items-center justify-center gap-2"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            <span>View Full Cart ({totalQuantity})</span>
-          </Button>
+      <ul className="scroll-slim min-h-0 flex-1 divide-y overflow-y-auto border-y px-4">
+        {lines.map((line) => (
+          <CartRow key={line.key} line={line} {...props} />
+        ))}
+        {lines.length === 0 && (
+          <li className="flex h-full min-h-40 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+            Tap a dish to start the order.
+          </li>
         )}
+      </ul>
 
-        {/* Fire to Kitchen Button */}
-        <Button
-          className="h-11 w-full rounded-xl font-bold text-xs sm:text-sm bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
-          disabled={!canSubmit}
-          onClick={onSubmit}
-        >
-          {isSubmitting
-            ? "Sending to kitchen…"
-            : existingOrderNumber
-              ? `Add & Send to Kitchen`
-              : "Send to Kitchen (KOT)"}
-        </Button>
+      <div className="space-y-3 p-4">
+        <p className="flex items-baseline justify-between">
+          <span className="text-sm text-muted-foreground">{count === 1 ? "1 item" : `${count} items`}, tax included</span>
+          <span className="font-heading text-2xl font-semibold">{formatCurrency(subtotal)}</span>
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" size="lg" onClick={props.onHold} disabled={lines.length === 0 || isSubmitting}>
+            <Pause /> Hold
+          </Button>
+          <Button size="lg" className="flex-1" disabled={lines.length === 0 || needsTable || isSubmitting} onClick={props.onSubmit}>
+            {isSubmitting ? "Sending…" : needsTable ? "Choose a table first" : orderType === "DELIVERY" ? "Add address" : "Send to kitchen"}
+          </Button>
+        </div>
       </div>
     </div>
+  );
+}
+
+function CartRow({ line, onQuantity, onNote, onRemove }: { line: CartLine } & Pick<CartPanelProps, "onQuantity" | "onNote" | "onRemove">) {
+  const [noting, setNoting] = useState(false);
+  return (
+    <li className="py-3">
+      <div className="flex items-start gap-2.5">
+        <DietaryBadge isVeg={line.isVeg ?? true} size="sm" className="mt-0.5" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium break-words">{line.name}</p>
+          {line.modifierLabel && <p className="text-xs text-muted-foreground">{line.modifierLabel}</p>}
+          <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">{formatCurrency(line.unitPrice * line.quantity)}</p>
+        </div>
+        <Quantity value={line.quantity} onChange={(delta) => onQuantity(line.key, delta)} label={line.name} />
+      </div>
+      <div className="mt-1 flex items-center gap-1 pl-5">
+        {noting || line.kitchenNote ? (
+          <Input
+            autoFocus={noting}
+            aria-label={`Kitchen note for ${line.name}`}
+            placeholder="Less spicy, no onion…"
+            defaultValue={line.kitchenNote}
+            maxLength={120}
+            className="h-8"
+            onBlur={(e) => {
+              onNote(line.key, e.target.value.trim());
+              setNoting(false);
+            }}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          />
+        ) : (
+          <button type="button" onClick={() => setNoting(true)} className="flex h-8 items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground hover:text-foreground">
+            <MessageSquarePlus className="size-3.5" /> Kitchen note
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onRemove(line.key)}
+          aria-label={`Remove ${line.name}`}
+          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      </div>
+    </li>
   );
 }
