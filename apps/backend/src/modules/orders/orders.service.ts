@@ -22,7 +22,12 @@ import { OrderExtensionsService } from '../../common/extensions/order-extensions
 import { ShiftsService } from '../shifts/shifts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
-import { computeOrderTotals, priceLine, round2, taxAfterDiscount } from './pricing';
+import {
+  computeOrderTotals,
+  priceLine,
+  round2,
+  taxAfterDiscount,
+} from './pricing';
 
 const sumPaid = (order: {
   payments: { amount: Prisma.Decimal }[];
@@ -62,8 +67,20 @@ export class OrdersService {
   }
 
   /** Past bills, newest first, by the outlet's own calendar days. */
-  async history(branchId: string, q: { from?: string; to?: string; search?: string; status?: string; page?: string }) {
-    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: branchId }, include: { restaurant: true } });
+  async history(
+    branchId: string,
+    q: {
+      from?: string;
+      to?: string;
+      search?: string;
+      status?: string;
+      page?: string;
+    },
+  ) {
+    const branch = await this.prisma.branch.findUniqueOrThrow({
+      where: { id: branchId },
+      include: { restaurant: true },
+    });
     const range = dayRange(branch.restaurant.timezone, q.from, q.to, 1);
     const page = Math.max(1, Math.floor(Number(q.page)) || 1);
     const take = 50;
@@ -78,7 +95,16 @@ export class OrdersService {
             OR: [
               { orderNumber: { contains: search, mode: 'insensitive' } },
               { guestName: { contains: search, mode: 'insensitive' } },
-              { customer: { is: { OR: [{ name: { contains: search, mode: 'insensitive' } }, { phone: { contains: search } }] } } },
+              {
+                customer: {
+                  is: {
+                    OR: [
+                      { name: { contains: search, mode: 'insensitive' } },
+                      { phone: { contains: search } },
+                    ],
+                  },
+                },
+              },
             ],
           }
         : {}),
@@ -106,7 +132,14 @@ export class OrdersService {
         },
       }),
     ]);
-    return { from: range.from, to: range.to, page, pages: Math.max(1, Math.ceil(total / take)), total, orders };
+    return {
+      from: range.from,
+      to: range.to,
+      page,
+      pages: Math.max(1, Math.ceil(total / take)),
+      total,
+      orders,
+    };
   }
 
   async getOrder(branchId: string, id: string) {
@@ -589,7 +622,9 @@ export class OrdersService {
       const finalStatus = isFullyPaid ? 'PAID' : 'PARTIALLY_PAID';
 
       if (totalCovered <= 0 && remainingToPay > 0) {
-        throw new BadRequestException('At least one payment amount is required');
+        throw new BadRequestException(
+          'At least one payment amount is required',
+        );
       }
 
       if (offer) {
@@ -1185,7 +1220,7 @@ export class OrdersService {
       taxAmount: Number(order.taxAmount),
       discountAmount: Number(order.discountAmount),
       totalAmount: Number(order.totalAmount),
-      paymentMethod: payment.method as any,
+      paymentMethod: payment.method,
       paymentAmount: Number(payment.amount),
       paymentDate: payment.createdAt.toISOString(),
       cashierName: order.customer?.name ?? 'Counter',

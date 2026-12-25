@@ -1,5 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { BadRequestException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import type { Printer } from '@prisma/client';
 import type { PrinterDto } from '@nodedr-restaurant/types';
@@ -10,7 +16,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { buildReceiptEscPos, buildTestSlip } from '../orders/escpos-receipt';
 import { sendRaw } from '../orders/escpos-usb';
 import { buildKotEscPos } from './kot.escpos';
-import { directPrintingAllowed, isLanAddress, sendToNetworkPrinter } from './network-printer';
+import {
+  directPrintingAllowed,
+  isLanAddress,
+  sendToNetworkPrinter,
+} from './network-printer';
 
 const MAX_ATTEMPTS = 3;
 const STALE_CLAIM_MS = 60_000;
@@ -18,8 +28,19 @@ const STALE_CLAIM_MS = 60_000;
 // remade, so an old queue must not flood out when a printer comes back.
 const EXPIRE_MS = 30 * 60_000;
 const columns = (printer: Printer) => (printer.paperWidth === 58 ? 32 : 42);
-const hash = (token: string) => createHash('sha256').update(token).digest('hex');
-const jobFields = { id: true, kind: true, title: true, status: true, attempts: true, error: true, createdAt: true, printedAt: true, printer: { select: { name: true } } } as const;
+const hash = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
+const jobFields = {
+  id: true,
+  kind: true,
+  title: true,
+  status: true,
+  attempts: true,
+  error: true,
+  createdAt: true,
+  printedAt: true,
+  printer: { select: { name: true } },
+} as const;
 
 @Injectable()
 export class PrintingService {
@@ -32,22 +53,40 @@ export class PrintingService {
 
   async overview(branchId: string) {
     const [printers, jobs, agents] = await Promise.all([
-      this.prisma.printer.findMany({ where: { branchId }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.printJob.findMany({ where: { branchId }, orderBy: { createdAt: 'desc' }, take: 25, select: jobFields }),
-      this.prisma.printAgent.findMany({ where: { branchId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, lastFour: true, lastSeenAt: true } }),
+      this.prisma.printer.findMany({
+        where: { branchId },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.printJob.findMany({
+        where: { branchId },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+        select: jobFields,
+      }),
+      this.prisma.printAgent.findMany({
+        where: { branchId },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, name: true, lastFour: true, lastSeenAt: true },
+      }),
     ]);
     return { printers, jobs, agents, directPrinting: directPrintingAllowed() };
   }
 
   private async checked(branchId: string, dto: PrinterDto) {
     if (dto.connection !== 'AGENT' && !directPrintingAllowed()) {
-      throw new BadRequestException('This server is in the cloud and cannot reach printers in your restaurant. Choose "Print agent" instead.');
+      throw new BadRequestException(
+        'This server is in the cloud and cannot reach printers in your restaurant. Choose "Print agent" instead.',
+      );
     }
     if (dto.connection === 'NETWORK' && !isLanAddress(dto.host ?? '')) {
-      throw new BadRequestException('Enter the printer\'s local network IP address, for example 192.168.1.50');
+      throw new BadRequestException(
+        "Enter the printer's local network IP address, for example 192.168.1.50",
+      );
     }
     if (dto.stationId) {
-      const station = await this.prisma.kitchenStation.findFirst({ where: { id: dto.stationId, branchId } });
+      const station = await this.prisma.kitchenStation.findFirst({
+        where: { id: dto.stationId, branchId },
+      });
       if (!station) throw new BadRequestException('Kitchen station not found');
     }
     return { ...dto, host: dto.host ?? null, stationId: dto.stationId ?? null };
@@ -67,7 +106,9 @@ export class PrintingService {
   }
 
   private async printer(branchId: string, id: string) {
-    const printer = await this.prisma.printer.findFirst({ where: { id, branchId } });
+    const printer = await this.prisma.printer.findFirst({
+      where: { id, branchId },
+    });
     if (!printer) throw new NotFoundException('Printer not found');
     return printer;
   }
@@ -82,7 +123,12 @@ export class PrintingService {
   async printKots(branchId: string, kotIds: string[], automatic: boolean) {
     if (automatic && !(await this.enabled(branchId))) return [];
     const printers = await this.prisma.printer.findMany({
-      where: { branchId, isActive: true, role: { in: ['KOT', 'BOTH'] }, ...(automatic ? { autoPrint: true } : {}) },
+      where: {
+        branchId,
+        isActive: true,
+        role: { in: ['KOT', 'BOTH'] },
+        ...(automatic ? { autoPrint: true } : {}),
+      },
     });
     if (printers.length === 0) return [];
     const kots = await this.prisma.kot.findMany({
@@ -90,7 +136,9 @@ export class PrintingService {
       include: {
         station: true,
         items: { include: { orderItem: { include: { modifiers: true } } } },
-        order: { include: { table: true, branch: { include: { restaurant: true } } } },
+        order: {
+          include: { table: true, branch: { include: { restaurant: true } } },
+        },
       },
     });
     const jobs = kots.flatMap((kot) =>
@@ -108,7 +156,9 @@ export class PrintingService {
                 orderNumber: kot.order.orderNumber,
                 type: kot.order.type,
                 table: kot.order.table?.number ?? null,
-                createdAt: kot.createdAt.toLocaleString('en-GB', { timeZone: kot.order.branch.restaurant.timezone }),
+                createdAt: kot.createdAt.toLocaleString('en-GB', {
+                  timeZone: kot.order.branch.restaurant.timezone,
+                }),
                 notes: kot.order.notes,
                 items: kot.items.map(({ orderItem: i }) => ({
                   name: i.nameSnapshot,
@@ -128,19 +178,38 @@ export class PrintingService {
   async printReceipt(branchId: string, orderId: string, automatic: boolean) {
     if (automatic && !(await this.enabled(branchId))) return [];
     const printers = await this.prisma.printer.findMany({
-      where: { branchId, isActive: true, role: { in: ['RECEIPT', 'BOTH'] }, ...(automatic ? { autoPrint: true } : {}) },
+      where: {
+        branchId,
+        isActive: true,
+        role: { in: ['RECEIPT', 'BOTH'] },
+        ...(automatic ? { autoPrint: true } : {}),
+      },
     });
     if (printers.length === 0) {
       if (automatic) return [];
-      throw new BadRequestException('No bill printer is set up. Add one under Printers.');
+      throw new BadRequestException(
+        'No bill printer is set up. Add one under Printers.',
+      );
     }
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },
-      include: { table: true, customer: true, items: { include: { modifiers: true } }, payments: true, branch: { include: { restaurant: true } } },
+      include: {
+        table: true,
+        customer: true,
+        items: { include: { modifiers: true } },
+        payments: true,
+        branch: { include: { restaurant: true } },
+      },
     });
     if (!order) throw new NotFoundException('Order not found');
     const { branch } = order;
-    const due = order.status === 'PAID' ? 0 : round2(Number(order.totalAmount) - order.payments.reduce((s, p) => s + Number(p.amount), 0));
+    const due =
+      order.status === 'PAID'
+        ? 0
+        : round2(
+            Number(order.totalAmount) -
+              order.payments.reduce((s, p) => s + Number(p.amount), 0),
+          );
     const tookCash = order.payments.some((p) => p.method === 'CASH');
 
     return Promise.all(
@@ -158,14 +227,26 @@ export class PrintingService {
             openDrawer: automatic && printer.openDrawer && tookCash,
             upi:
               due > 0 && branch.upiVpa
-                ? upiLink({ vpa: branch.upiVpa, name: branch.restaurant.name, amount: due, note: `Bill ${order.orderNumber}` })
+                ? upiLink({
+                    vpa: branch.upiVpa,
+                    name: branch.restaurant.name,
+                    amount: due,
+                    note: `Bill ${order.orderNumber}`,
+                  })
                 : null,
             order: {
               orderNumber: order.orderNumber,
               type: order.type,
               createdAt: order.createdAt,
-              table: order.table ? { label: order.table.name ?? `#${order.table.number}` } : null,
-              customer: order.customer ? { name: order.customer.name ?? 'Guest', phone: order.customer.phone } : null,
+              table: order.table
+                ? { label: order.table.name ?? `#${order.table.number}` }
+                : null,
+              customer: order.customer
+                ? {
+                    name: order.customer.name ?? 'Guest',
+                    phone: order.customer.phone,
+                  }
+                : null,
               subtotal: Number(order.subtotal),
               discountAmount: Number(order.discountAmount),
               taxAmount: Number(order.taxAmount),
@@ -179,9 +260,15 @@ export class PrintingService {
                 unitPriceSnapshot: Number(i.unitPriceSnapshot),
                 lineTotal: Number(i.lineTotal),
                 taxRateSnapshot: Number(i.taxRateSnapshot),
-                modifiers: i.modifiers.map((m) => ({ nameSnapshot: m.nameSnapshot, priceAdjSnapshot: Number(m.priceAdjSnapshot) })),
+                modifiers: i.modifiers.map((m) => ({
+                  nameSnapshot: m.nameSnapshot,
+                  priceAdjSnapshot: Number(m.priceAdjSnapshot),
+                })),
               })),
-              payments: order.payments.map((p) => ({ method: p.method, amount: Number(p.amount) })),
+              payments: order.payments.map((p) => ({
+                method: p.method,
+                amount: Number(p.amount),
+              })),
             },
           }),
         ),
@@ -190,39 +277,69 @@ export class PrintingService {
   }
 
   private async enabled(branchId: string) {
-    const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: branchId }, select: { restaurantId: true } });
+    const branch = await this.prisma.branch.findUniqueOrThrow({
+      where: { id: branchId },
+      select: { restaurantId: true },
+    });
     return this.entitlement.canUseFeature(branch.restaurantId, 'printing');
   }
 
   // --- Queue --------------------------------------------------------------
 
-  private async enqueue(printer: Printer, kind: string, title: string, payload: Buffer) {
+  private async enqueue(
+    printer: Printer,
+    kind: string,
+    title: string,
+    payload: Buffer,
+  ) {
     const job = await this.prisma.printJob.create({
-      data: { branchId: printer.branchId, printerId: printer.id, kind, title, payload: new Uint8Array(payload) },
+      data: {
+        branchId: printer.branchId,
+        printerId: printer.id,
+        kind,
+        title,
+        payload: new Uint8Array(payload),
+      },
       select: { id: true },
     });
     if (printer.connection !== 'AGENT') await this.process(job.id);
-    return this.prisma.printJob.findUniqueOrThrow({ where: { id: job.id }, select: jobFields });
+    return this.prisma.printJob.findUniqueOrThrow({
+      where: { id: job.id },
+      select: jobFields,
+    });
   }
 
   async retry(branchId: string, id: string) {
     const { count } = await this.prisma.printJob.updateMany({
       where: { id, branchId, status: 'FAILED' },
-      data: { status: 'QUEUED', attempts: 0, error: null, createdAt: new Date() },
+      data: {
+        status: 'QUEUED',
+        attempts: 0,
+        error: null,
+        createdAt: new Date(),
+      },
     });
-    if (count === 0) throw new NotFoundException('That job is not waiting to be retried');
+    if (count === 0)
+      throw new NotFoundException('That job is not waiting to be retried');
     await this.process(id);
-    return this.prisma.printJob.findUniqueOrThrow({ where: { id }, select: jobFields });
+    return this.prisma.printJob.findUniqueOrThrow({
+      where: { id },
+      select: jobFields,
+    });
   }
 
   private async process(id: string) {
-    const job = await this.prisma.printJob.findUnique({ where: { id }, include: { printer: true } });
+    const job = await this.prisma.printJob.findUnique({
+      where: { id },
+      include: { printer: true },
+    });
     if (!job || job.printer.connection === 'AGENT') return;
     if (!(await this.claim(id))) return;
     try {
       const data = Buffer.from(job.payload);
       if (job.printer.connection === 'USB') await sendRaw(data);
-      else await sendToNetworkPrinter(job.printer.host!, job.printer.port, data);
+      else
+        await sendToNetworkPrinter(job.printer.host!, job.printer.port, data);
       await this.finish(id, null);
     } catch (err) {
       await this.finish(id, err instanceof Error ? err.message : String(err));
@@ -234,20 +351,33 @@ export class PrintingService {
   private async claim(id: string) {
     const { count } = await this.prisma.printJob.updateMany({
       where: { id, status: 'QUEUED' },
-      data: { status: 'PRINTING', claimedAt: new Date(), attempts: { increment: 1 } },
+      data: {
+        status: 'PRINTING',
+        claimedAt: new Date(),
+        attempts: { increment: 1 },
+      },
     });
     return count === 1;
   }
 
   private async finish(id: string, error: string | null) {
     if (!error) {
-      await this.prisma.printJob.update({ where: { id }, data: { status: 'DONE', printedAt: new Date(), error: null } });
+      await this.prisma.printJob.update({
+        where: { id },
+        data: { status: 'DONE', printedAt: new Date(), error: null },
+      });
       return;
     }
-    const { attempts } = await this.prisma.printJob.findUniqueOrThrow({ where: { id }, select: { attempts: true } });
+    const { attempts } = await this.prisma.printJob.findUniqueOrThrow({
+      where: { id },
+      select: { attempts: true },
+    });
     await this.prisma.printJob.update({
       where: { id },
-      data: { status: attempts >= MAX_ATTEMPTS ? 'FAILED' : 'QUEUED', error: error.slice(0, 300) },
+      data: {
+        status: attempts >= MAX_ATTEMPTS ? 'FAILED' : 'QUEUED',
+        error: error.slice(0, 300),
+      },
     });
   }
 
@@ -256,12 +386,21 @@ export class PrintingService {
     try {
       const now = Date.now();
       await this.prisma.printJob.updateMany({
-        where: { status: 'PRINTING', claimedAt: { lt: new Date(now - STALE_CLAIM_MS) } },
+        where: {
+          status: 'PRINTING',
+          claimedAt: { lt: new Date(now - STALE_CLAIM_MS) },
+        },
         data: { status: 'QUEUED' },
       });
       await this.prisma.printJob.updateMany({
-        where: { status: 'QUEUED', createdAt: { lt: new Date(now - EXPIRE_MS) } },
-        data: { status: 'FAILED', error: 'Expired: the printer was offline for 30 minutes' },
+        where: {
+          status: 'QUEUED',
+          createdAt: { lt: new Date(now - EXPIRE_MS) },
+        },
+        data: {
+          status: 'FAILED',
+          error: 'Expired: the printer was offline for 30 minutes',
+        },
       });
       const waiting = await this.prisma.printJob.findMany({
         where: { status: 'QUEUED', printer: { connection: { not: 'AGENT' } } },
@@ -271,7 +410,9 @@ export class PrintingService {
       });
       for (const job of waiting) await this.process(job.id);
     } catch (err) {
-      this.logger.warn(`Print queue sweep failed: ${err instanceof Error ? err.message : String(err)}`);
+      this.logger.warn(
+        `Print queue sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 
@@ -280,7 +421,12 @@ export class PrintingService {
   async createAgent(branchId: string, name: string) {
     const token = `rpa_${randomBytes(24).toString('base64url')}`;
     const agent = await this.prisma.printAgent.create({
-      data: { branchId, name, tokenHash: hash(token), lastFour: token.slice(-4) },
+      data: {
+        branchId,
+        name,
+        tokenHash: hash(token),
+        lastFour: token.slice(-4),
+      },
       select: { id: true, name: true, lastFour: true },
     });
     return { ...agent, token }; // shown once; only the hash is stored
@@ -293,21 +439,38 @@ export class PrintingService {
 
   private async agent(authorization?: string) {
     const token = /^Bearer (rpa_\S+)$/.exec(authorization ?? '')?.[1];
-    const agent = token ? await this.prisma.printAgent.findUnique({ where: { tokenHash: hash(token) } }) : null;
+    const agent = token
+      ? await this.prisma.printAgent.findUnique({
+          where: { tokenHash: hash(token) },
+        })
+      : null;
     if (!agent) throw new UnauthorizedException('Unknown print agent token');
     return agent;
   }
 
   async claimForAgent(authorization?: string) {
     const agent = await this.agent(authorization);
-    await this.prisma.printAgent.update({ where: { id: agent.id }, data: { lastSeenAt: new Date() } });
+    await this.prisma.printAgent.update({
+      where: { id: agent.id },
+      data: { lastSeenAt: new Date() },
+    });
     const waiting = await this.prisma.printJob.findMany({
-      where: { branchId: agent.branchId, status: 'QUEUED', printer: { connection: 'AGENT' } },
+      where: {
+        branchId: agent.branchId,
+        status: 'QUEUED',
+        printer: { connection: 'AGENT' },
+      },
       orderBy: { createdAt: 'asc' },
       take: 10,
       include: { printer: true },
     });
-    const jobs: { id: string; title: string; host: string; port: number; data: string }[] = [];
+    const jobs: {
+      id: string;
+      title: string;
+      host: string;
+      port: number;
+      data: string;
+    }[] = [];
     for (const job of waiting) {
       if (!(await this.claim(job.id))) continue;
       jobs.push({
@@ -321,7 +484,11 @@ export class PrintingService {
     return { jobs };
   }
 
-  async reportFromAgent(authorization: string | undefined, id: string, error: string | null) {
+  async reportFromAgent(
+    authorization: string | undefined,
+    id: string,
+    error: string | null,
+  ) {
     const agent = await this.agent(authorization);
     const job = await this.prisma.printJob.findFirst({
       where: { id, branchId: agent.branchId, status: 'PRINTING' },

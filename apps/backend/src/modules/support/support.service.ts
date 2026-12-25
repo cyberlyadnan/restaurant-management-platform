@@ -17,17 +17,33 @@ export class SupportService {
     });
   }
 
-  open(restaurantId: string, authorName: string, dto: { subject: string; priority: string; body: string }) {
+  open(
+    restaurantId: string,
+    authorName: string,
+    dto: { subject: string; priority: string; body: string },
+  ) {
     return this.prisma.supportTicket.create({
-      data: { restaurantId, subject: dto.subject, priority: dto.priority, messages: { create: { fromStaff: false, authorName, body: dto.body } } },
+      data: {
+        restaurantId,
+        subject: dto.subject,
+        priority: dto.priority,
+        messages: { create: { fromStaff: false, authorName, body: dto.body } },
+      },
       include: thread,
     });
   }
 
   // `restaurantId` is set for a tenant's reply and scopes the lookup to them;
   // the platform team passes null and may answer any ticket.
-  async reply(id: string, restaurantId: string | null, authorName: string, dto: { body: string; status?: TicketStatus }) {
-    const ticket = await this.prisma.supportTicket.findFirst({ where: { id, ...(restaurantId ? { restaurantId } : {}) } });
+  async reply(
+    id: string,
+    restaurantId: string | null,
+    authorName: string,
+    dto: { body: string; status?: TicketStatus },
+  ) {
+    const ticket = await this.prisma.supportTicket.findFirst({
+      where: { id, ...(restaurantId ? { restaurantId } : {}) },
+    });
     if (!ticket) throw new NotFoundException('Ticket not found');
     const fromStaff = restaurantId === null;
     return this.prisma.supportTicket.update({
@@ -42,7 +58,10 @@ export class SupportService {
 
   activeAnnouncements() {
     return this.prisma.platformAnnouncement.findMany({
-      where: { isActive: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] },
+      where: {
+        isActive: true,
+        OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }],
+      },
       orderBy: { createdAt: 'desc' },
       take: 3,
     });

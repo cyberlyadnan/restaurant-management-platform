@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { FeedbackDto } from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
 import { EntitlementService } from '../../common/services/entitlement.service';
@@ -18,21 +22,36 @@ export class FeedbackService {
   async submit(billToken: string, dto: FeedbackDto) {
     const order = await this.prisma.order.findUnique({
       where: { publicToken: billToken },
-      select: { id: true, branchId: true, orderNumber: true, branch: { select: { restaurantId: true, googleReviewUrl: true } }, feedback: { select: { id: true } } },
+      select: {
+        id: true,
+        branchId: true,
+        orderNumber: true,
+        branch: { select: { restaurantId: true, googleReviewUrl: true } },
+        feedback: { select: { id: true } },
+      },
     });
     if (!order) throw new NotFoundException('This bill link is not valid');
     await this.entitlement.assertFeature(order.branch.restaurantId, 'feedback');
-    if (order.feedback) throw new ConflictException('Feedback for this bill was already received. Thank you!');
+    if (order.feedback)
+      throw new ConflictException(
+        'Feedback for this bill was already received. Thank you!',
+      );
 
-    const feedback = await this.prisma.feedback.create({ data: { ...dto, branchId: order.branchId, orderId: order.id } });
+    const feedback = await this.prisma.feedback.create({
+      data: { ...dto, branchId: order.branchId, orderId: order.id },
+    });
     if (dto.rating <= 2) {
-      await this.notifications.notifyByPermission(order.branchId, 'feedback.view', {
-        type: 'feedback.low',
-        title: `${dto.rating}-star feedback`,
-        body: `Bill ${order.orderNumber}${dto.comment ? `: ${dto.comment.slice(0, 100)}` : ''}`,
-        entity: 'Feedback',
-        entityId: feedback.id,
-      });
+      await this.notifications.notifyByPermission(
+        order.branchId,
+        'feedback.view',
+        {
+          type: 'feedback.low',
+          title: `${dto.rating}-star feedback`,
+          body: `Bill ${order.orderNumber}${dto.comment ? `: ${dto.comment.slice(0, 100)}` : ''}`,
+          entity: 'Feedback',
+          entityId: feedback.id,
+        },
+      );
     }
     // Every guest gets the same public review link whatever they rated:
     // showing it only to happy guests breaks Google's review policy.
@@ -48,7 +67,9 @@ export class FeedbackService {
     });
     const average = (values: (number | null)[]) => {
       const given = values.filter((v): v is number => v !== null);
-      return given.length ? round2(given.reduce((a, b) => a + b, 0) / given.length) : null;
+      return given.length
+        ? round2(given.reduce((a, b) => a + b, 0) / given.length)
+        : null;
     };
     return {
       from: range.from,
@@ -59,7 +80,10 @@ export class FeedbackService {
       service: average(list.map((f) => f.service)),
       ambience: average(list.map((f) => f.ambience)),
       needsReply: list.filter((f) => f.rating <= 2 && !f.resolvedAt).length,
-      distribution: [5, 4, 3, 2, 1].map((stars) => ({ stars, count: list.filter((f) => f.rating === stars).length })),
+      distribution: [5, 4, 3, 2, 1].map((stars) => ({
+        stars,
+        count: list.filter((f) => f.rating === stars).length,
+      })),
       list: list.slice(0, 200),
     };
   }

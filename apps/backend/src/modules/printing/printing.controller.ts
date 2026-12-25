@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { printerSchema, type PrinterDto } from '@nodedr-restaurant/types';
@@ -29,7 +39,11 @@ export class PrintingController {
 
   @BranchAuth('printers.manage')
   @Put('printers/:id')
-  update(@Query('branchId') branchId: string, @Param('id') id: string, @body() dto: PrinterDto) {
+  update(
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @body() dto: PrinterDto,
+  ) {
     return this.printing.save(branchId, dto, id);
   }
 
@@ -59,7 +73,10 @@ export class PrintingController {
 
   @BranchAuth('printers.manage')
   @Post('agents')
-  createAgent(@Query('branchId') branchId: string, @Body('name') name: unknown) {
+  createAgent(
+    @Query('branchId') branchId: string,
+    @Body('name') name: unknown,
+  ) {
     const label = typeof name === 'string' ? name.trim().slice(0, 60) : '';
     return this.printing.createAgent(branchId, label || 'Counter PC');
   }
@@ -89,6 +106,10 @@ export class PrintAgentController {
     @Param('id') id: string,
     @Body('error') error: unknown,
   ) {
-    return this.printing.reportFromAgent(authorization, id, typeof error === 'string' && error ? error : null);
+    return this.printing.reportFromAgent(
+      authorization,
+      id,
+      typeof error === 'string' && error ? error : null,
+    );
   }
 }

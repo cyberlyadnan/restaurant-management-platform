@@ -1,7 +1,11 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { publicOrderSchema, serviceRequestSchema, type PublicOrderDto } from '@nodedr-restaurant/types';
+import {
+  publicOrderSchema,
+  serviceRequestSchema,
+  type PublicOrderDto,
+} from '@nodedr-restaurant/types';
 import type { ServiceRequestType } from '@prisma/client';
 import { BranchAuth } from '../../common/decorators/branch-auth.decorator';
 import { RequireFeature } from '../../common/decorators/require-feature.decorator';
@@ -21,7 +25,8 @@ export class QrOrderingController {
   @Post('public/menu/:qrToken/order')
   order(
     @Param('qrToken') qrToken: string,
-    @Body(new ZodValidationPipe(publicOrderSchema as never)) dto: PublicOrderDto,
+    @Body(new ZodValidationPipe(publicOrderSchema as never))
+    dto: PublicOrderDto,
   ) {
     return this.qr.order(qrToken, dto);
   }
@@ -35,7 +40,8 @@ export class QrOrderingController {
   @Post('public/menu/:qrToken/requests')
   request(
     @Param('qrToken') qrToken: string,
-    @Body(new ZodValidationPipe(serviceRequestSchema)) dto: { type: ServiceRequestType },
+    @Body(new ZodValidationPipe(serviceRequestSchema))
+    dto: { type: ServiceRequestType },
   ) {
     return this.qr.request(qrToken, dto.type);
   }

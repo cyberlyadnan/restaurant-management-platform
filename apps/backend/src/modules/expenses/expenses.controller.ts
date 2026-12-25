@@ -1,6 +1,18 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { expenseSchema, type ExpenseDto, type SessionUser } from '@nodedr-restaurant/types';
+import {
+  expenseSchema,
+  type ExpenseDto,
+  type SessionUser,
+} from '@nodedr-restaurant/types';
 import { BranchAuth } from '../../common/decorators/branch-auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequireFeature } from '../../common/decorators/require-feature.decorator';
@@ -15,7 +27,11 @@ export class ExpensesController {
 
   @BranchAuth('expenses.manage')
   @Get()
-  overview(@Query('branchId') branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  overview(
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.expenses.overview(branchId, from, to);
   }
 
@@ -31,7 +47,11 @@ export class ExpensesController {
 
   @BranchAuth('expenses.manage')
   @Delete(':id')
-  remove(@CurrentUser() user: SessionUser, @Query('branchId') branchId: string, @Param('id') id: string) {
+  remove(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
     return this.expenses.remove(branchId, user.id, id);
   }
 }

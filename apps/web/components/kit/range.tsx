@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { dayLabel } from "@/lib/format";
-import { Segmented } from "./form";
+import { NativeSelect, Segmented } from "./form";
 
 export interface DateRange {
   from: string;
@@ -39,6 +39,11 @@ const PRESETS = {
 } satisfies Record<string, { label: string; range: () => DateRange }>;
 type Preset = keyof typeof PRESETS;
 
+const OPTIONS = [
+  ...Object.entries(PRESETS).map(([value, p]) => ({ value: value as Preset, label: p.label })),
+  { value: "custom" as const, label: "Custom" },
+];
+
 export function useDateRange(initial: Preset = "month") {
   const [preset, setPreset] = useState<Preset | "custom">(initial);
   const [range, setRange] = useState<DateRange>(() => PRESETS[initial].range());
@@ -53,15 +58,10 @@ export function RangePicker({ state }: { state: ReturnType<typeof useDateRange> 
   const { preset, range, choose, setRange } = state;
   return (
     <div className="flex max-w-full flex-wrap items-center gap-2">
-      <Segmented
-        label="Period"
-        value={preset}
-        onChange={choose}
-        options={[
-          ...Object.entries(PRESETS).map(([value, p]) => ({ value: value as Preset, label: p.label })),
-          { value: "custom" as const, label: "Custom" },
-        ]}
-      />
+      <NativeSelect aria-label="Period" value={preset} onChange={(e) => choose(e.target.value as Preset | "custom")} className="w-auto sm:hidden">
+        {OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </NativeSelect>
+      <Segmented label="Period" value={preset} onChange={choose} options={OPTIONS} className="hidden sm:inline-flex" />
       {preset === "custom" && (
         <div className="flex items-center gap-2">
           <Input type="date" aria-label="From" value={range.from} max={range.to} className="w-auto" onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} />

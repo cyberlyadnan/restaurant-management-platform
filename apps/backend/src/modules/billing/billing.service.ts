@@ -191,7 +191,9 @@ export class BillingService {
         periodEnd: inv.billingPeriodEnd
           ? inv.billingPeriodEnd.toISOString()
           : inv.createdAt.toISOString(),
-        dueDate: inv.dueDate ? inv.dueDate.toISOString() : inv.createdAt.toISOString(),
+        dueDate: inv.dueDate
+          ? inv.dueDate.toISOString()
+          : inv.createdAt.toISOString(),
         paidAt: inv.paidAt ? inv.paidAt.toISOString() : null,
         notes: inv.notes,
         createdAt: inv.createdAt.toISOString(),

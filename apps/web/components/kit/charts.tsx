@@ -276,7 +276,7 @@ export function Heatmap({
   const max = Math.max(...cells.map((c) => c.value), 1);
   const at = new Map(cells.map((c) => [`${c.dow}-${c.hour}`, c.value]));
   return (
-    <div className="scroll-slim overflow-x-auto">
+    <div className="scroll-slim relative overflow-x-auto">
       <table className="w-full min-w-[36rem] table-fixed border-separate border-spacing-0.5 text-xs">
         <caption className="sr-only">{measure} by weekday and hour</caption>
         <thead>

@@ -1,5 +1,10 @@
 /** upi:// deep link that opens any UPI app with payee and amount filled in. */
-export function upiLink(input: { vpa: string; name: string; amount: number; note: string }): string {
+export function upiLink(input: {
+  vpa: string;
+  name: string;
+  amount: number;
+  note: string;
+}): string {
   const q = [
     ['pa', input.vpa],
     ['pn', input.name],

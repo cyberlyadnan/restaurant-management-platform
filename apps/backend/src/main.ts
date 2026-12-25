@@ -34,10 +34,14 @@ const MIN_JWT_SECRET_LENGTH = 32;
 // UPLOADS_DIR (that directory is served as static files at /api/uploads/,
 // see below; a secret has no business living anywhere web-servable even
 // if today's static middleware happens to ignore dotfiles).
-const JWT_SECRET_STATE_FILE = process.env.JWT_SECRET_STATE_FILE ?? '/data/state/jwt-secret';
+const JWT_SECRET_STATE_FILE =
+  process.env.JWT_SECRET_STATE_FILE ?? '/data/state/jwt-secret';
 
 function isUsableSecret(secret: string): boolean {
-  return secret.length >= MIN_JWT_SECRET_LENGTH && !KNOWN_PLACEHOLDER_JWT_SECRETS.has(secret.toLowerCase());
+  return (
+    secret.length >= MIN_JWT_SECRET_LENGTH &&
+    !KNOWN_PLACEHOLDER_JWT_SECRETS.has(secret.toLowerCase())
+  );
 }
 
 // Resolves the JWT signing secret and returns it — also sets
@@ -119,8 +123,8 @@ async function bootstrap() {
     process.env.ENABLE_SWAGGER === 'true'
   ) {
     const config = new DocumentBuilder()
-      .setTitle('Nodedr OrderRestro API')
-      .setDescription('REST API for the Nodedr OrderRestro management system')
+      .setTitle('RestroPulse API')
+      .setDescription('REST API for the RestroPulse management system')
       .setVersion('1.0')
       .addCookieAuth('nodedr_session')
       .build();
@@ -130,8 +134,6 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 4000;
   await app.listen(port);
-  console.log(
-    `Nodedr OrderRestro API listening on :${port} (docs at /api/docs)`,
-  );
+  console.log(`RestroPulse API listening on :${port} (docs at /api/docs)`);
 }
 void bootstrap();

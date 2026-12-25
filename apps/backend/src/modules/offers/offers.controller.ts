@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { offerSchema, type OfferDto } from '@nodedr-restaurant/types';
 import { BranchAuth } from '../../common/decorators/branch-auth.decorator';
@@ -39,13 +49,21 @@ export class OffersController {
 
   @BranchAuth('offers.manage')
   @Put(':id')
-  update(@Query('branchId') branchId: string, @Param('id') id: string, @body() dto: OfferDto) {
+  update(
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @body() dto: OfferDto,
+  ) {
     return this.offers.save(branchId, dto, id);
   }
 
   @BranchAuth('offers.manage')
   @Patch(':id/active')
-  setActive(@Query('branchId') branchId: string, @Param('id') id: string, @Body('isActive') isActive: unknown) {
+  setActive(
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body('isActive') isActive: unknown,
+  ) {
     return this.offers.setActive(branchId, id, isActive === true);
   }
 

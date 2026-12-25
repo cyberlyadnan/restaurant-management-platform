@@ -180,8 +180,15 @@ export class MenuService {
   async deleteItem(branchId: string, id: string) {
     await this.getItem(branchId, id);
     // Past bills and reports still point at it.
-    if (await this.prisma.orderItem.findFirst({ where: { menuItemId: id }, select: { id: true } })) {
-      throw new ConflictException('This dish is on past bills, so it cannot be deleted. Mark it unavailable instead.');
+    if (
+      await this.prisma.orderItem.findFirst({
+        where: { menuItemId: id },
+        select: { id: true },
+      })
+    ) {
+      throw new ConflictException(
+        'This dish is on past bills, so it cannot be deleted. Mark it unavailable instead.',
+      );
     }
     await this.prisma.menuItem.delete({ where: { id } });
     return { ok: true };

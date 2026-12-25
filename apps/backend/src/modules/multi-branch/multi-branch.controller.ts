@@ -14,7 +14,11 @@ export class MultiBranchController {
 
   @Auth('insights.view')
   @Get('compare')
-  compare(@CurrentUser() user: SessionUser, @Query('from') from?: string, @Query('to') to?: string) {
+  compare(
+    @CurrentUser() user: SessionUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.outlets.compare(user.restaurantId, user.id, from, to);
   }
 }

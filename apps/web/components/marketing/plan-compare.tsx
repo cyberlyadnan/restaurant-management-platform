@@ -13,7 +13,7 @@ export function PlanCompare() {
   const { data: plans } = usePublicPlans();
   if (!plans) return null;
   return (
-    <div className="overflow-x-auto rounded-2xl bg-card ring-1 ring-border">
+    <div className="relative overflow-x-auto rounded-2xl bg-card ring-1 ring-border">
       <table className="w-full min-w-2xl text-sm">
         <thead><tr className="border-b text-left"><th scope="col" className="sticky left-0 bg-card px-5 py-4 font-medium text-muted-foreground">Feature</th>{plans.map((p) => <th key={p.id} scope="col" className="px-4 py-4 text-center font-heading text-base font-semibold">{p.name}</th>)}</tr></thead>
         <tbody>

@@ -145,7 +145,8 @@ export class DashboardService {
       this.prisma.registerShift.count({ where: { branchId, status: 'OPEN' } }),
     ]);
 
-    const byHour = (rows: typeof hours) => new Map(rows.map((r) => [r.hour, r]));
+    const byHour = (rows: typeof hours) =>
+      new Map(rows.map((r) => [r.hour, r]));
     const nowHours = byHour(hours);
     const beforeHours = byHour(hoursYesterday);
     const count = (rows: { status: string; _count: number }[]) =>
@@ -171,7 +172,9 @@ export class DashboardService {
         orders: nowHours.get(hour)?.orders ?? 0,
         ordersYesterday: beforeHours.get(hour)?.orders ?? 0,
         sales: withMoney ? (nowHours.get(hour)?.revenue ?? 0) : null,
-        salesYesterday: withMoney ? (beforeHours.get(hour)?.revenue ?? 0) : null,
+        salesYesterday: withMoney
+          ? (beforeHours.get(hour)?.revenue ?? 0)
+          : null,
       })),
       trend: withMoney ? trend : trend.map((d) => ({ ...d, revenue: null })),
       types: types.map((t) => ({

@@ -7,11 +7,7 @@ import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 
 @Module({
-  imports: [
-    AuditModule,
-    NotificationsModule,
-    ShiftsModule,
-  ],
+  imports: [AuditModule, NotificationsModule, ShiftsModule],
   controllers: [OrdersController],
   providers: [OrdersService, BranchAccessService],
   exports: [OrdersService],

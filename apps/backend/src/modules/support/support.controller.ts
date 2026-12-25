@@ -1,6 +1,10 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { ticketReplySchema, ticketSchema, type SessionUser } from '@nodedr-restaurant/types';
+import {
+  ticketReplySchema,
+  ticketSchema,
+  type SessionUser,
+} from '@nodedr-restaurant/types';
 import { AllowInactiveSubscription } from '../../common/decorators/allow-inactive.decorator';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -29,7 +33,8 @@ export class SupportController {
   @Post('tickets')
   open(
     @CurrentUser() user: SessionUser,
-    @Body(new ZodValidationPipe(ticketSchema as never)) dto: { subject: string; priority: string; body: string },
+    @Body(new ZodValidationPipe(ticketSchema as never))
+    dto: { subject: string; priority: string; body: string },
   ) {
     return this.support.open(user.restaurantId, user.name, dto);
   }
@@ -40,7 +45,8 @@ export class SupportController {
   reply(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
-    @Body(new ZodValidationPipe(ticketReplySchema.pick({ body: true }))) dto: { body: string },
+    @Body(new ZodValidationPipe(ticketReplySchema.pick({ body: true })))
+    dto: { body: string },
   ) {
     return this.support.reply(id, user.restaurantId, user.name, dto);
   }

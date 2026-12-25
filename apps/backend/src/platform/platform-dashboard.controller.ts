@@ -113,8 +113,21 @@ export class PlatformDashboardController {
 
     // Monthly revenue grouping (last 6 months)
     const monthMap = new Map<string, number>();
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
     // Seed last 6 calendar months
     for (let i = 5; i >= 0; i--) {
       const d = new Date();
@@ -132,10 +145,12 @@ export class PlatformDashboardController {
       }
     }
 
-    const monthlyRevenue = Array.from(monthMap.entries()).map(([month, revenue]) => ({
-      month,
-      revenue: Math.round(revenue),
-    }));
+    const monthlyRevenue = Array.from(monthMap.entries()).map(
+      ([month, revenue]) => ({
+        month,
+        revenue: Math.round(revenue),
+      }),
+    );
 
     const recentRestaurants = recentRestaurantsList.map((r) => ({
       id: r.id,

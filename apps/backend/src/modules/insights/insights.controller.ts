@@ -12,14 +12,22 @@ export class InsightsController {
   @RequireFeature('analytics')
   @BranchAuth('insights.view')
   @Get('overview')
-  overview(@Query('branchId') branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  overview(
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.insights.overview(branchId, from, to);
   }
 
   @RequireFeature('menu_engineering')
   @BranchAuth('insights.view')
   @Get('menu')
-  menu(@Query('branchId') branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  menu(
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.insights.menu(branchId, from, to);
   }
 
@@ -33,7 +41,11 @@ export class InsightsController {
   @RequireFeature('leak_guard')
   @BranchAuth('insights.view')
   @Get('leaks')
-  leaks(@Query('branchId') branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  leaks(
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.insights.leaks(branchId, from, to);
   }
 }

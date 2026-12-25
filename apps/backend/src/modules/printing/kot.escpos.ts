@@ -1,4 +1,10 @@
-import { center, CMD, rule, toPrinterText, wrap } from '../orders/escpos-receipt';
+import {
+  center,
+  CMD,
+  rule,
+  toPrinterText,
+  wrap,
+} from '../orders/escpos-receipt';
 
 export interface KotTicket {
   station: string | null;
@@ -8,7 +14,12 @@ export interface KotTicket {
   table: string | null;
   createdAt: string;
   notes: string | null;
-  items: { name: string; quantity: number; note: string | null; modifiers: string[] }[];
+  items: {
+    name: string;
+    quantity: number;
+    note: string | null;
+    modifiers: string[];
+  }[];
 }
 
 // Read at arm's length by someone cooking: table and items are double size,
@@ -22,7 +33,12 @@ export function buildKotEscPos(kot: KotTicket, width = 42): Buffer {
     out.push(CMD.doubleOff);
   };
 
-  line(center(toPrinterText(`KOT${kot.station ? ` - ${kot.station}` : ''}`), width));
+  line(
+    center(
+      toPrinterText(`KOT${kot.station ? ` - ${kot.station}` : ''}`),
+      width,
+    ),
+  );
   line(rule(width));
   big(kot.table ? `Table ${kot.table}` : kot.type.replace('_', ' '));
   line(toPrinterText(`Order ${kot.orderNumber}  Ticket ${kot.ticketNumber}`));
@@ -30,7 +46,8 @@ export function buildKotEscPos(kot: KotTicket, width = 42): Buffer {
   line(rule(width));
   for (const item of kot.items) {
     big(`${item.quantity} x ${item.name}`);
-    for (const m of item.modifiers) for (const l of wrap(`+ ${m}`, width - 4)) line(`    ${l}`);
+    for (const m of item.modifiers)
+      for (const l of wrap(`+ ${m}`, width - 4)) line(`    ${l}`);
     if (item.note) {
       out.push(CMD.boldOn);
       for (const l of wrap(`NOTE: ${item.note}`, width - 4)) line(`    ${l}`);

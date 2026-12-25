@@ -1,6 +1,9 @@
 import { Module, OnModuleInit } from '@nestjs/common';
 import { OrderExtensionsService } from '../../common/extensions/order-extensions.service';
-import { PrintAgentController, PrintingController } from './printing.controller';
+import {
+  PrintAgentController,
+  PrintingController,
+} from './printing.controller';
 import { PrintingService } from './printing.service';
 
 @Module({

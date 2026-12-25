@@ -38,7 +38,7 @@ const where = (o: Pick<PastOrder, "table" | "type">) => (o.table ? o.table.name 
 
 const COLUMNS: Column<PastOrder>[] = [
   { key: "bill", header: "Bill", cell: (o) => <span className="font-medium">#{o.orderNumber.split("-").pop()}</span> },
-  { key: "when", header: "When", cell: (o) => <span className="text-muted-foreground">{formatDateTime(o.createdAt)}</span> },
+  { key: "when", header: "When", className: "whitespace-normal sm:whitespace-nowrap", cell: (o) => <span className="text-muted-foreground">{formatDateTime(o.createdAt)}</span> },
   { key: "where", header: "Where", cell: where },
   { key: "guest", header: "Guest", from: "md", cell: whose },
   { key: "paid", header: "Paid by", from: "lg", cell: (o) => [...new Set(o.payments.map((p) => humanize(p.method)))].join(", ") || "—" },

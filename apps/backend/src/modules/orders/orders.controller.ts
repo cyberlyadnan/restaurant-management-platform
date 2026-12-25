@@ -111,7 +111,13 @@ export class OrdersController {
     @Query('page') page?: string,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    return this.ordersService.history(branchId, { from, to, search, status, page });
+    return this.ordersService.history(branchId, {
+      from,
+      to,
+      search,
+      status,
+      page,
+    });
   }
 
   @Auth('orders.create')
@@ -258,12 +264,16 @@ export class OrdersController {
         table: order.table
           ? { label: order.table.name ?? `#${order.table.number}` }
           : null,
-        customer: order.customer ? { name: order.customer.name ?? 'Guest' } : null,
+        customer: order.customer
+          ? { name: order.customer.name ?? 'Guest' }
+          : null,
         items: order.items.map((item) => ({
           nameSnapshot: item.nameSnapshot,
           quantity: item.quantity,
           kitchenNote: item.kitchenNote,
-          modifiers: item.modifiers.map((m) => ({ nameSnapshot: m.nameSnapshot })),
+          modifiers: item.modifiers.map((m) => ({
+            nameSnapshot: m.nameSnapshot,
+          })),
         })),
       },
     });

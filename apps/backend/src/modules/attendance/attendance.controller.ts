@@ -1,4 +1,13 @@
-import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { clockSchema } from '@nodedr-restaurant/types';
@@ -15,7 +24,11 @@ export class AttendanceController {
 
   @BranchAuth('attendance.manage')
   @Get()
-  overview(@Query('branchId') branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  overview(
+    @Query('branchId') branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.attendance.overview(branchId, from, to);
   }
 
@@ -23,14 +36,25 @@ export class AttendanceController {
   @Throttle({ default: { limit: 12, ttl: 60_000 } })
   @BranchAuth('attendance.manage')
   @Post('clock')
-  clock(@Query('branchId') branchId: string, @Body(new ZodValidationPipe(clockSchema)) dto: { userId: string; pin: string }) {
+  clock(
+    @Query('branchId') branchId: string,
+    @Body(new ZodValidationPipe(clockSchema))
+    dto: { userId: string; pin: string },
+  ) {
     return this.attendance.clock(branchId, dto.userId, dto.pin);
   }
 
   @BranchAuth('attendance.manage')
   @Patch('staff/:id/rate')
-  setRate(@Query('branchId') branchId: string, @Param('id') id: string, @Body('hourlyRate') rate: unknown) {
-    if (rate !== null && (typeof rate !== 'number' || rate < 0 || rate > 1_000_000)) {
+  setRate(
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body('hourlyRate') rate: unknown,
+  ) {
+    if (
+      rate !== null &&
+      (typeof rate !== 'number' || rate < 0 || rate > 1_000_000)
+    ) {
       throw new BadRequestException('Enter an hourly rate, or leave it empty');
     }
     return this.attendance.setRate(branchId, id, rate);

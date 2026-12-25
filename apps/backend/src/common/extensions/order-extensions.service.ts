@@ -48,23 +48,31 @@ export class OrderExtensionsService {
     this.extensions.push(extension);
   }
 
-  async onFirstPayment(...args: Parameters<NonNullable<OrderExtension['onFirstPayment']>>) {
+  async onFirstPayment(
+    ...args: Parameters<NonNullable<OrderExtension['onFirstPayment']>>
+  ) {
     for (const ext of this.extensions) await ext.onFirstPayment?.(...args);
   }
 
-  debitGiftCard(...args: Parameters<NonNullable<OrderExtension['debitGiftCard']>>) {
+  debitGiftCard(
+    ...args: Parameters<NonNullable<OrderExtension['debitGiftCard']>>
+  ) {
     const ext = this.extensions.find((e) => e.debitGiftCard);
     if (!ext) throw new BadRequestException('Gift cards are not available');
     return ext.debitGiftCard!(...args);
   }
 
-  resolveOffer(...args: Parameters<NonNullable<OrderExtension['resolveOffer']>>) {
+  resolveOffer(
+    ...args: Parameters<NonNullable<OrderExtension['resolveOffer']>>
+  ) {
     const ext = this.extensions.find((e) => e.resolveOffer);
     if (!ext) throw new BadRequestException('Offers are not available');
     return ext.resolveOffer!(...args);
   }
 
-  async redeemOffer(...args: Parameters<NonNullable<OrderExtension['redeemOffer']>>) {
+  async redeemOffer(
+    ...args: Parameters<NonNullable<OrderExtension['redeemOffer']>>
+  ) {
     await this.extensions.find((e) => e.redeemOffer)?.redeemOffer!(...args);
   }
 

@@ -65,7 +65,7 @@ export function Pamphlet({ design, palette: p, content: c }: { design: PamphletD
             {photo && <img src={photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
           </div>
           {!photo && c.dishes.length > 0 && (
-            <ul style={{ position: "absolute", left: "17em", right: "4.5em", top: "8em", color: p.onAccent, display: "grid", gap: "1.1em" }}>{c.dishes.slice(0, 5).map((d) => price(d, 1.7))}</ul>
+            <ul style={{ position: "absolute", left: "18.5em", right: "4.5em", top: "8em", color: p.onAccent, display: "grid", gap: "1.1em" }}>{c.dishes.slice(0, 5).map((d) => price(d, 1.7))}</ul>
           )}
           {c.offer && (
             <div style={{ position: "absolute", left: "3.5em", top: "2em", width: "14em", height: "14em", borderRadius: "50%", background: p.ink, color: p.base, display: "grid", placeItems: "center", textAlign: "center", transform: "rotate(-8deg)", padding: "1.5em" }}>

@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { DeliveryStatus } from '@prisma/client';
 import type { DeliveryDto } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -27,7 +31,10 @@ export class DeliveryService {
       this.prisma.delivery.findMany({
         where: {
           order: { branchId, status: { not: 'CANCELLED' } },
-          OR: [{ status: { notIn: ['DELIVERED', 'FAILED'] } }, { createdAt: { gte: since } }],
+          OR: [
+            { status: { notIn: ['DELIVERED', 'FAILED'] } },
+            { createdAt: { gte: since } },
+          ],
         },
         orderBy: { createdAt: 'desc' },
         include: {
@@ -45,7 +52,11 @@ export class DeliveryService {
         },
       }),
       this.prisma.user.findMany({
-        where: { isActive: true, branches: { some: { branchId } }, role: { name: 'DELIVERY_STAFF' } },
+        where: {
+          isActive: true,
+          branches: { some: { branchId } },
+          role: { name: 'DELIVERY_STAFF' },
+        },
         select: { id: true, name: true, phone: true },
         orderBy: { name: 'asc' },
       }),
@@ -55,7 +66,9 @@ export class DeliveryService {
       deliveries: deliveries.map(({ order: { kots, ...order }, ...d }) => ({
         ...d,
         order: { ...order, totalAmount: Number(order.totalAmount) },
-        kitchenReady: kots.length > 0 && kots.every((k) => k.status === 'READY' || k.status === 'SERVED'),
+        kitchenReady:
+          kots.length > 0 &&
+          kots.every((k) => k.status === 'READY' || k.status === 'SERVED'),
       })),
     };
   }
@@ -80,21 +93,38 @@ export class DeliveryService {
     });
   }
 
-  async update(branchId: string, id: string, dto: { riderId?: string | null; status?: DeliveryStatus }) {
-    const delivery = await this.prisma.delivery.findFirst({ where: { id, order: { branchId } } });
+  async update(
+    branchId: string,
+    id: string,
+    dto: { riderId?: string | null; status?: DeliveryStatus },
+  ) {
+    const delivery = await this.prisma.delivery.findFirst({
+      where: { id, order: { branchId } },
+    });
     if (!delivery) throw new NotFoundException('Delivery not found');
 
     if (dto.riderId) {
       const rider = await this.prisma.user.findFirst({
-        where: { id: dto.riderId, isActive: true, branches: { some: { branchId } } },
+        where: {
+          id: dto.riderId,
+          isActive: true,
+          branches: { some: { branchId } },
+        },
       });
-      if (!rider) throw new BadRequestException('Rider not found at this outlet');
+      if (!rider)
+        throw new BadRequestException('Rider not found at this outlet');
     }
     const riderId = dto.riderId === undefined ? delivery.riderId : dto.riderId;
     // Choosing a rider for a waiting order is what assigns it.
-    const status = dto.status ?? (dto.riderId && delivery.status === 'PENDING' ? 'ASSIGNED' : delivery.status);
+    const status =
+      dto.status ??
+      (dto.riderId && delivery.status === 'PENDING'
+        ? 'ASSIGNED'
+        : delivery.status);
     if (status !== delivery.status && !NEXT[delivery.status].includes(status)) {
-      throw new BadRequestException(`A delivery cannot go from ${delivery.status} to ${status}`);
+      throw new BadRequestException(
+        `A delivery cannot go from ${delivery.status} to ${status}`,
+      );
     }
     if ((status === 'ASSIGNED' || status === 'PICKED_UP') && !riderId) {
       throw new BadRequestException('Choose a rider first');
@@ -108,7 +138,12 @@ export class DeliveryService {
         status,
         ...(status !== delivery.status
           ? {
-              assignedAt: status === 'ASSIGNED' ? now : status === 'PENDING' ? null : undefined,
+              assignedAt:
+                status === 'ASSIGNED'
+                  ? now
+                  : status === 'PENDING'
+                    ? null
+                    : undefined,
               pickedUpAt: status === 'PICKED_UP' ? now : undefined,
               deliveredAt: status === 'DELIVERED' ? now : undefined,
             }

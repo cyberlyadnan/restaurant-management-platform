@@ -46,7 +46,7 @@ function Restaurants() {
               onRowClick={(r) => router.push(`/admin/restaurants/${r.id}`)}
               empty="No restaurant matches."
               columns={[
-                { key: "name", header: "Restaurant", sort: (r) => r.name, cell: (r) => <><span className="font-medium">{r.name}</span><span className="block text-xs text-muted-foreground">{r.ownerEmail}</span></> },
+                { key: "name", header: "Restaurant", sort: (r) => r.name, cell: (r) => <><span className="font-medium">{r.name}</span><span className="block max-w-32 truncate text-xs text-muted-foreground sm:max-w-none">{r.ownerEmail}</span></> },
                 { key: "plan", header: "Plan", sort: (r) => r.activeSubscription?.plan.sortOrder ?? 0, cell: (r) => r.activeSubscription?.plan.name ?? "None" },
                 { key: "status", header: "Status", cell: (r) => <StatusPill status={r.status} /> },
                 { key: "size", header: "Size", from: "md", cell: (r) => <span className="text-muted-foreground">{r.branchCount} {r.branchCount === 1 ? "outlet" : "outlets"}, {r.userCount} staff</span> },

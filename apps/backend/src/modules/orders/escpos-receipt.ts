@@ -262,7 +262,7 @@ export function buildTestSlip(): Buffer {
     Buffer.from([ESC, 0x40]),
     Buffer.from([ESC, 0x61, 0x01]),
     Buffer.from([ESC, 0x45, 0x01]),
-    Buffer.from('Nodedr OrderRestro\n'),
+    Buffer.from('RestroPulse\n'),
     Buffer.from([ESC, 0x45, 0x00]),
     Buffer.from('Printer test OK\n'),
     Buffer.from([ESC, 0x61, 0x00]),

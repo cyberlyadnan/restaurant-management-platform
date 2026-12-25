@@ -17,7 +17,15 @@ export class EngagementService {
       this.context.timeZone(branchId),
       this.prisma.customer.findMany({
         where: { branchId },
-        select: { id: true, name: true, phone: true, birthday: true, anniversary: true, loyaltyPoints: true, lastContactedAt: true },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          birthday: true,
+          anniversary: true,
+          loyaltyPoints: true,
+          lastContactedAt: true,
+        },
       }),
       this.prisma.order.groupBy({
         by: ['customerId'],
@@ -35,28 +43,52 @@ export class EngagementService {
       const last = s?._max.billedAt;
       if (!s || !last) return [];
       const spent = round2(Number(s._sum.totalAmount ?? 0));
-      return [{
-        id: c.id,
-        name: c.name,
-        phone: c.phone,
-        loyaltyPoints: c.loyaltyPoints,
-        lastContactedAt: c.lastContactedAt,
-        visits: s._count,
-        spent,
-        averageBill: round2(spent / s._count),
-        lastVisit: last,
-        segment: segmentOf(s._count, last, now),
-      }];
+      return [
+        {
+          id: c.id,
+          name: c.name,
+          phone: c.phone,
+          loyaltyPoints: c.loyaltyPoints,
+          lastContactedAt: c.lastContactedAt,
+          visits: s._count,
+          spent,
+          averageBill: round2(spent / s._count),
+          lastVisit: last,
+          segment: segmentOf(s._count, last, now),
+        },
+      ];
     });
 
-    const segments = (['CHAMPION', 'REGULAR', 'NEW', 'AT_RISK', 'LOST'] as const).map((segment) => {
+    const segments = (
+      ['CHAMPION', 'REGULAR', 'NEW', 'AT_RISK', 'LOST'] as const
+    ).map((segment) => {
       const list = guests.filter((g) => g.segment === segment);
-      return { segment, count: list.length, spent: round2(list.reduce((s, g) => s + g.spent, 0)) };
+      return {
+        segment,
+        count: list.length,
+        spent: round2(list.reduce((s, g) => s + g.spent, 0)),
+      };
     });
     const occasions = customers
       .flatMap((c) =>
-        ([['BIRTHDAY', c.birthday], ['ANNIVERSARY', c.anniversary]] as const).flatMap(([type, date]) =>
-          date ? [{ id: c.id, name: c.name, phone: c.phone, lastContactedAt: c.lastContactedAt, type, inDays: daysUntilAnnual(date, today) }] : [],
+        (
+          [
+            ['BIRTHDAY', c.birthday],
+            ['ANNIVERSARY', c.anniversary],
+          ] as const
+        ).flatMap(([type, date]) =>
+          date
+            ? [
+                {
+                  id: c.id,
+                  name: c.name,
+                  phone: c.phone,
+                  lastContactedAt: c.lastContactedAt,
+                  type,
+                  inDays: daysUntilAnnual(date, today),
+                },
+              ]
+            : [],
         ),
       )
       .filter((o) => o.inDays <= 14)
@@ -71,7 +103,10 @@ export class EngagementService {
   }
 
   async markContacted(branchId: string, id: string) {
-    const { count } = await this.prisma.customer.updateMany({ where: { id, branchId }, data: { lastContactedAt: new Date() } });
+    const { count } = await this.prisma.customer.updateMany({
+      where: { id, branchId },
+      data: { lastContactedAt: new Date() },
+    });
     if (count === 0) throw new NotFoundException('Guest not found');
     return { ok: true };
   }

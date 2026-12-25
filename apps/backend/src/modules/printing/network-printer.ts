@@ -27,14 +27,21 @@ export function isLanAddress(host: string): boolean {
   );
 }
 
-export function sendToNetworkPrinter(host: string, port: number, data: Buffer, timeoutMs = 5000): Promise<void> {
+export function sendToNetworkPrinter(
+  host: string,
+  port: number,
+  data: Buffer,
+  timeoutMs = 5000,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const socket = new Socket();
     const fail = (message: string) => {
       socket.destroy();
       reject(new Error(message));
     };
-    socket.setTimeout(timeoutMs, () => fail(`Printer at ${host}:${port} did not respond`));
+    socket.setTimeout(timeoutMs, () =>
+      fail(`Printer at ${host}:${port} did not respond`),
+    );
     socket.once('error', (err: NodeJS.ErrnoException) =>
       fail(
         err.code === 'ECONNREFUSED'

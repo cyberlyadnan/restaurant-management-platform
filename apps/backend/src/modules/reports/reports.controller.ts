@@ -30,8 +30,15 @@ export class ReportsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    const kind = ['orders', 'items', 'tax', 'days'].includes(type) ? type : 'days';
-    const { name, csv } = await this.reports.exportCsv(branchId, kind, from, to);
+    const kind = ['orders', 'items', 'tax', 'days'].includes(type)
+      ? type
+      : 'days';
+    const { name, csv } = await this.reports.exportCsv(
+      branchId,
+      kind,
+      from,
+      to,
+    );
     res
       .type('text/csv; charset=utf-8')
       .setHeader('Content-Disposition', `attachment; filename="${name}"`)

@@ -11,12 +11,16 @@ const MONTHS: Record<BillingPeriod, number> = {
 export const periodMonths = (period: BillingPeriod) => MONTHS[period];
 
 export function priceFor(
-  plan: Pick<Plan, 'monthlyPrice' | 'quarterlyPrice' | 'halfYearlyPrice' | 'yearlyPrice'>,
+  plan: Pick<
+    Plan,
+    'monthlyPrice' | 'quarterlyPrice' | 'halfYearlyPrice' | 'yearlyPrice'
+  >,
   period: BillingPeriod,
 ): number {
   const monthly = Number(plan.monthlyPrice);
   if (period === 'YEARLY') return Number(plan.yearlyPrice);
-  if (period === 'HALF_YEARLY') return Number(plan.halfYearlyPrice ?? monthly * 6);
+  if (period === 'HALF_YEARLY')
+    return Number(plan.halfYearlyPrice ?? monthly * 6);
   if (period === 'QUARTERLY') return Number(plan.quarterlyPrice ?? monthly * 3);
   return monthly;
 }
@@ -30,7 +34,9 @@ export function periodEnd(start: Date, period: BillingPeriod): Date {
 }
 
 /** INV-202612-0007, gap-free per month. Call inside the transaction that inserts it. */
-export async function nextInvoiceNumber(tx: Prisma.TransactionClient): Promise<string> {
+export async function nextInvoiceNumber(
+  tx: Prisma.TransactionClient,
+): Promise<string> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('subscription-invoice-number'))`;
   const prefix = `INV-${new Date().toISOString().slice(0, 7).replace('-', '')}-`;
   const last = await tx.subscriptionInvoice.findFirst({
@@ -43,13 +49,27 @@ export async function nextInvoiceNumber(tx: Prisma.TransactionClient): Promise<s
 }
 
 /** Drops upgrade requests nobody paid for, together with their open invoices. */
-export async function withdrawPending(tx: Prisma.TransactionClient, restaurantId: string, keepId?: string) {
+export async function withdrawPending(
+  tx: Prisma.TransactionClient,
+  restaurantId: string,
+  keepId?: string,
+) {
   const pending = await tx.subscription.findMany({
-    where: { restaurantId, status: 'PENDING_PAYMENT', ...(keepId ? { id: { not: keepId } } : {}) },
+    where: {
+      restaurantId,
+      status: 'PENDING_PAYMENT',
+      ...(keepId ? { id: { not: keepId } } : {}),
+    },
     select: { id: true },
   });
   const ids = pending.map((s) => s.id);
   if (ids.length === 0) return;
-  await tx.subscription.updateMany({ where: { id: { in: ids } }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
-  await tx.subscriptionInvoice.updateMany({ where: { subscriptionId: { in: ids }, status: 'ISSUED' }, data: { status: 'VOID' } });
+  await tx.subscription.updateMany({
+    where: { id: { in: ids } },
+    data: { status: 'CANCELLED', cancelledAt: new Date() },
+  });
+  await tx.subscriptionInvoice.updateMany({
+    where: { subscriptionId: { in: ids }, status: 'ISSUED' },
+    data: { status: 'VOID' },
+  });
 }

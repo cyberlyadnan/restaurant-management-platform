@@ -1,8 +1,4 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import type { SessionUser } from '@nodedr-restaurant/types';
@@ -17,9 +13,9 @@ export class SubscriptionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<
-      Request & { user?: SessionUser }
-    >();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: SessionUser }>();
 
     // If unauthenticated or no user, let AuthGuard handle it
     if (!request.user || !request.user.restaurantId) {

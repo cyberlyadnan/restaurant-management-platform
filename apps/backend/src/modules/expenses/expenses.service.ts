@@ -28,18 +28,27 @@ export class ExpensesService {
 
     const byCategory = new Map<string, number>();
     for (const e of expenses) {
-      byCategory.set(e.category, round2((byCategory.get(e.category) ?? 0) + Number(e.amount)));
+      byCategory.set(
+        e.category,
+        round2((byCategory.get(e.category) ?? 0) + Number(e.amount)),
+      );
     }
-    const spent = round2(expenses.reduce((sum, e) => sum + Number(e.amount), 0));
+    const spent = round2(
+      expenses.reduce((sum, e) => sum + Number(e.amount), 0),
+    );
     const costed = items.filter((i) => i.costPrice !== null);
-    const foodCost = round2(costed.reduce((sum, i) => sum + i.quantity * i.costPrice!, 0));
+    const foodCost = round2(
+      costed.reduce((sum, i) => sum + i.quantity * i.costPrice!, 0),
+    );
     const sales = round2(totals.netSales - totals.tax);
 
     return {
       from: range.from,
       to: range.to,
       expenses,
-      categories: [...byCategory].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount),
+      categories: [...byCategory]
+        .map(([name, amount]) => ({ name, amount }))
+        .sort((a, b) => b.amount - a.amount),
       profit: {
         sales,
         foodCost,
@@ -63,13 +72,17 @@ export class ExpensesService {
         amount: dto.amount,
         paymentMethod: dto.paymentMethod,
         note: dto.note || null,
-        spentAt: dto.spentAt ? startOfDay(dto.spentAt.slice(0, 10), timeZone) : new Date(),
+        spentAt: dto.spentAt
+          ? startOfDay(dto.spentAt.slice(0, 10), timeZone)
+          : new Date(),
       },
     });
   }
 
   async remove(branchId: string, userId: string, id: string) {
-    const expense = await this.prisma.expense.findFirst({ where: { id, branchId } });
+    const expense = await this.prisma.expense.findFirst({
+      where: { id, branchId },
+    });
     if (!expense) throw new NotFoundException('Expense not found');
     await this.prisma.expense.delete({ where: { id } });
     await this.audit.record({

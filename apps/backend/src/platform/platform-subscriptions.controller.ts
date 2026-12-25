@@ -169,8 +169,13 @@ export class PlatformSubscriptionsController {
     @Body('days') days: number,
     @CurrentPlatformUser() platformUser: PlatformSessionUser,
   ) {
-    if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > 3650)) {
-      throw new BadRequestException('Enter a number of days between 1 and 3650');
+    if (
+      days !== undefined &&
+      (!Number.isInteger(days) || days < 1 || days > 3650)
+    ) {
+      throw new BadRequestException(
+        'Enter a number of days between 1 and 3650',
+      );
     }
     const existing = await this.prisma.subscription.findUnique({
       where: { id },
@@ -178,7 +183,9 @@ export class PlatformSubscriptionsController {
     if (!existing) throw new NotFoundException('Subscription not found');
 
     if (existing.status === 'PENDING_PAYMENT') {
-      throw new BadRequestException('Confirm the payment before extending this subscription');
+      throw new BadRequestException(
+        'Confirm the payment before extending this subscription',
+      );
     }
     // A plan that lapsed last month gets its days from today, not from the past.
     const newEndDate = new Date(

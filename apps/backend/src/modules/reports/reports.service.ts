@@ -63,7 +63,9 @@ export class ReportsService {
     return {
       orders: orders._count,
       gross: num(s.subtotal),
-      discounts: num(Number(s.discountAmount ?? 0) + Number(s.loyaltyDiscountAmount ?? 0)),
+      discounts: num(
+        Number(s.discountAmount ?? 0) + Number(s.loyaltyDiscountAmount ?? 0),
+      ),
       tax: num(s.taxAmount),
       tips: num(s.tipAmount),
       collected,
@@ -77,7 +79,9 @@ export class ReportsService {
   }
 
   async byDay(branchId: string, range: DayRange, timeZone: string) {
-    const rows = await this.prisma.$queryRaw<{ day: string; orders: number; revenue: unknown }[]>`
+    const rows = await this.prisma.$queryRaw<
+      { day: string; orders: number; revenue: unknown }[]
+    >`
       SELECT to_char("billedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
              count(*)::int AS orders, sum("totalAmount") AS revenue
       FROM orders
@@ -93,7 +97,9 @@ export class ReportsService {
   }
 
   async byHour(branchId: string, range: DayRange, timeZone: string) {
-    const rows = await this.prisma.$queryRaw<{ dow: number; hour: number; orders: number; revenue: unknown }[]>`
+    const rows = await this.prisma.$queryRaw<
+      { dow: number; hour: number; orders: number; revenue: unknown }[]
+    >`
       SELECT extract(dow FROM t)::int AS dow, extract(hour FROM t)::int AS hour,
              count(*)::int AS orders, sum(amount) AS revenue
       FROM (
@@ -107,7 +113,14 @@ export class ReportsService {
 
   async items(branchId: string, range: DayRange, limit = 500) {
     const rows = await this.prisma.$queryRaw<
-      { id: string; name: string; category: string; quantity: number; revenue: unknown; costPrice: unknown }[]
+      {
+        id: string;
+        name: string;
+        category: string;
+        quantity: number;
+        revenue: unknown;
+        costPrice: unknown;
+      }[]
     >`
       SELECT mi.id, mi.name, c.name AS category, sum(oi.quantity)::int AS quantity,
              sum(oi."lineTotal") AS revenue, mi."costPrice"
@@ -134,30 +147,31 @@ export class ReportsService {
       status: 'PAID' as const,
       billedAt: { gte: range.start, lt: range.end },
     };
-    const [totals, days, items, payments, giftCards, types, taxes, staff] = await Promise.all([
-      this.totals([branchId], range),
-      this.byDay(branchId, range, timeZone),
-      this.items(branchId, range),
-      this.prisma.payment.groupBy({
-        by: ['method'],
-        where: { order: paid },
-        _sum: { amount: true },
-        _count: true,
-      }),
-      this.prisma.giftCardRedemption.aggregate({
-        where: { order: paid },
-        _sum: { amount: true },
-        _count: true,
-      }),
-      this.prisma.order.groupBy({
-        by: ['type'],
-        where: paid,
-        _sum: { totalAmount: true },
-        _count: true,
-      }),
-      // Discounts lower the taxable value, so each line is scaled by what the
-      // guest actually paid before the tax is backed out of it.
-      this.prisma.$queryRaw<{ rate: unknown; sales: unknown }[]>`
+    const [totals, days, items, payments, giftCards, types, taxes, staff] =
+      await Promise.all([
+        this.totals([branchId], range),
+        this.byDay(branchId, range, timeZone),
+        this.items(branchId, range),
+        this.prisma.payment.groupBy({
+          by: ['method'],
+          where: { order: paid },
+          _sum: { amount: true },
+          _count: true,
+        }),
+        this.prisma.giftCardRedemption.aggregate({
+          where: { order: paid },
+          _sum: { amount: true },
+          _count: true,
+        }),
+        this.prisma.order.groupBy({
+          by: ['type'],
+          where: paid,
+          _sum: { totalAmount: true },
+          _count: true,
+        }),
+        // Discounts lower the taxable value, so each line is scaled by what the
+        // guest actually paid before the tax is backed out of it.
+        this.prisma.$queryRaw<{ rate: unknown; sales: unknown }[]>`
         SELECT oi."taxRateSnapshot" AS rate,
                sum(oi."lineTotal" * CASE WHEN o.subtotal > 0
                  THEN (o.subtotal - o."discountAmount" - o."loyaltyDiscountAmount") / o.subtotal ELSE 1 END) AS sales
@@ -165,13 +179,15 @@ export class ReportsService {
         WHERE o."branchId" = ${branchId} AND o.status = 'PAID'
           AND o."billedAt" >= ${range.start} AND o."billedAt" < ${range.end}
         GROUP BY 1 ORDER BY 1`,
-      this.prisma.$queryRaw<{ id: string; name: string; orders: number; revenue: unknown }[]>`
+        this.prisma.$queryRaw<
+          { id: string; name: string; orders: number; revenue: unknown }[]
+        >`
         SELECT u.id, u.name, count(*)::int AS orders, sum(o."totalAmount") AS revenue
         FROM orders o JOIN users u ON u.id = o."createdById"
         WHERE o."branchId" = ${branchId} AND o.status = 'PAID'
           AND o."billedAt" >= ${range.start} AND o."billedAt" < ${range.end}
         GROUP BY u.id ORDER BY revenue DESC`,
-    ]);
+      ]);
 
     const categories = new Map<string, { quantity: number; revenue: number }>();
     for (const item of items) {
@@ -192,12 +208,27 @@ export class ReportsService {
         .sort((a, b) => b.revenue - a.revenue),
       // Gift cards are kept in their own table, not as payment rows.
       payments: [
-        ...payments.map((p) => ({ method: p.method as string, count: p._count, amount: num(p._sum.amount) })),
-        ...(giftCards._count ? [{ method: 'GIFT_CARD', count: giftCards._count, amount: num(giftCards._sum.amount) }] : []),
-      ]
-        .sort((a, b) => b.amount - a.amount),
+        ...payments.map((p) => ({
+          method: p.method,
+          count: p._count,
+          amount: num(p._sum.amount),
+        })),
+        ...(giftCards._count
+          ? [
+              {
+                method: 'GIFT_CARD',
+                count: giftCards._count,
+                amount: num(giftCards._sum.amount),
+              },
+            ]
+          : []),
+      ].sort((a, b) => b.amount - a.amount),
       types: types
-        .map((t) => ({ type: t.type, orders: t._count, revenue: num(t._sum.totalAmount) }))
+        .map((t) => ({
+          type: t.type,
+          orders: t._count,
+          revenue: num(t._sum.totalAmount),
+        }))
         .sort((a, b) => b.revenue - a.revenue),
       taxes: taxes.map((t) => {
         const rate = Number(t.rate);
@@ -215,22 +246,63 @@ export class ReportsService {
     const report = await this.sales(branchId, from, to);
     const name = `${type}-${report.from}-to-${report.to}.csv`;
     if (type === 'items') {
-      return { name, csv: toCsv(['Item', 'Category', 'Quantity', 'Sales'], report.items.map((i) => [i.name, i.category, i.quantity, i.revenue])) };
+      return {
+        name,
+        csv: toCsv(
+          ['Item', 'Category', 'Quantity', 'Sales'],
+          report.items.map((i) => [i.name, i.category, i.quantity, i.revenue]),
+        ),
+      };
     }
     if (type === 'tax') {
-      return { name, csv: toCsv(['GST rate %', 'Sales incl. tax', 'Taxable value', 'CGST', 'SGST', 'Total tax'], report.taxes.map((t) => [t.rate, t.sales, t.taxable, t.cgst, t.sgst, t.tax])) };
+      return {
+        name,
+        csv: toCsv(
+          [
+            'GST rate %',
+            'Sales incl. tax',
+            'Taxable value',
+            'CGST',
+            'SGST',
+            'Total tax',
+          ],
+          report.taxes.map((t) => [
+            t.rate,
+            t.sales,
+            t.taxable,
+            t.cgst,
+            t.sgst,
+            t.tax,
+          ]),
+        ),
+      };
     }
     if (type === 'orders') {
       const { range, timeZone } = await this.range(branchId, from, to);
       const orders = await this.prisma.order.findMany({
-        where: { branchId, status: 'PAID', billedAt: { gte: range.start, lt: range.end } },
+        where: {
+          branchId,
+          status: 'PAID',
+          billedAt: { gte: range.start, lt: range.end },
+        },
         orderBy: { billedAt: 'asc' },
         include: { payments: true, table: true },
       });
       return {
         name,
         csv: toCsv(
-          ['Bill no.', 'Billed at', 'Type', 'Table', 'Subtotal', 'Discount', 'Tax (incl.)', 'Tip', 'Total', 'Paid by'],
+          [
+            'Bill no.',
+            'Billed at',
+            'Type',
+            'Table',
+            'Subtotal',
+            'Discount',
+            'Tax (incl.)',
+            'Tip',
+            'Total',
+            'Paid by',
+          ],
           orders.map((o) => [
             o.orderNumber,
             o.billedAt!.toLocaleString('en-GB', { timeZone }),
@@ -246,7 +318,13 @@ export class ReportsService {
         ),
       };
     }
-    return { name: `days-${report.from}-to-${report.to}.csv`, csv: toCsv(['Date', 'Orders', 'Sales'], report.days.map((d) => [d.day, d.orders, d.revenue])) };
+    return {
+      name: `days-${report.from}-to-${report.to}.csv`,
+      csv: toCsv(
+        ['Date', 'Orders', 'Sales'],
+        report.days.map((d) => [d.day, d.orders, d.revenue]),
+      ),
+    };
   }
 }
 

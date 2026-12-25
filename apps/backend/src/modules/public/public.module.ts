@@ -14,9 +14,7 @@ import { PublicMenuService } from './public-menu.service';
       }),
     }),
   ],
-  controllers: [
-    PublicMenuController,
-  ],
+  controllers: [PublicMenuController],
   providers: [PublicMenuService],
   exports: [PublicMenuService],
 })

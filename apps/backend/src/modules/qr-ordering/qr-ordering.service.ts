@@ -34,12 +34,19 @@ export class QrOrderingService {
 
   private async table(qrToken: string) {
     const table = await this.menu.resolveTable(qrToken);
-    await this.entitlement.assertFeature(table.floor.branch.restaurantId, 'qr_ordering');
+    await this.entitlement.assertFeature(
+      table.floor.branch.restaurantId,
+      'qr_ordering',
+    );
     return table;
   }
 
   // Staff may bend the menu's rules at the till; a guest's phone may not.
-  private async assertOrderable(branchId: string, timeZone: string, items: CartItemDto[]) {
+  private async assertOrderable(
+    branchId: string,
+    timeZone: string,
+    items: CartItemDto[],
+  ) {
     const menu = await this.prisma.menuItem.findMany({
       where: {
         id: { in: items.map((i) => i.menuItemId) },
@@ -57,7 +64,9 @@ export class QrOrderingService {
     for (const item of items) {
       const dish = byId.get(item.menuItemId);
       if (!dish || !withinHours(now, dish.availableFrom, dish.availableTo)) {
-        throw new BadRequestException('A dish in your cart is no longer available');
+        throw new BadRequestException(
+          'A dish in your cart is no longer available',
+        );
       }
       let matched = 0;
       for (const { modifierGroup: group } of dish.modifierGroups) {
@@ -88,14 +97,21 @@ export class QrOrderingService {
         table.id,
       );
     }
-    await this.entitlement.assertActiveSubscription(table.floor.branch.restaurantId);
+    await this.entitlement.assertActiveSubscription(
+      table.floor.branch.restaurantId,
+    );
     const branchId = table.floor.branchId;
-    await this.assertOrderable(branchId, table.floor.branch.restaurant.timezone || 'Asia/Kolkata', items);
+    await this.assertOrderable(
+      branchId,
+      table.floor.branch.restaurant.timezone || 'Asia/Kolkata',
+      items,
+    );
 
     const open = await this.prisma.order.findFirst({
       where: { branchId, tableId: table.id, status: 'OPEN' },
     });
-    if (open) return this.receipt(await this.orders.addItems(branchId, open.id, items));
+    if (open)
+      return this.receipt(await this.orders.addItems(branchId, open.id, items));
 
     const createdById =
       table.assignedWaiterId ??
@@ -105,7 +121,10 @@ export class QrOrderingService {
           orderBy: { userId: 'asc' },
         })
       )?.userId;
-    if (!createdById) throw new NotFoundException('This branch has no staff to receive the order');
+    if (!createdById)
+      throw new NotFoundException(
+        'This branch has no staff to receive the order',
+      );
 
     return this.receipt(
       await this.orders.createOrder(branchId, createdById, {
@@ -127,7 +146,10 @@ export class QrOrderingService {
     const table = await this.table(qrToken);
     const [orders, requests] = await Promise.all([
       this.prisma.order.findMany({
-        where: { tableId: table.id, status: { in: ['OPEN', 'PARTIALLY_PAID'] } },
+        where: {
+          tableId: table.id,
+          status: { in: ['OPEN', 'PARTIALLY_PAID'] },
+        },
         orderBy: { createdAt: 'asc' },
         select: {
           orderNumber: true,
@@ -137,7 +159,11 @@ export class QrOrderingService {
               nameSnapshot: true,
               quantity: true,
               lineTotal: true,
-              kotItems: { select: { status: true }, orderBy: { id: 'desc' }, take: 1 },
+              kotItems: {
+                select: { status: true },
+                orderBy: { id: 'desc' },
+                take: 1,
+              },
             },
           },
         },
@@ -171,8 +197,13 @@ export class QrOrderingService {
     });
     if (open) return { ok: true };
 
-    await this.prisma.serviceRequest.create({ data: { branchId, tableId: table.id, type } });
-    this.realtime.emitToBranch(branchId, 'service.requested', { tableId: table.id, type });
+    await this.prisma.serviceRequest.create({
+      data: { branchId, tableId: table.id, type },
+    });
+    this.realtime.emitToBranch(branchId, 'service.requested', {
+      tableId: table.id,
+      type,
+    });
     const payload = {
       type: 'service.requested',
       title: table.name ?? `Table ${table.number}`,
@@ -181,9 +212,17 @@ export class QrOrderingService {
       entityId: table.id,
     };
     if (table.assignedWaiterId) {
-      await this.notifications.notifyUser(table.assignedWaiterId, branchId, payload);
+      await this.notifications.notifyUser(
+        table.assignedWaiterId,
+        branchId,
+        payload,
+      );
     } else {
-      await this.notifications.notifyByPermission(branchId, 'tables.manage', payload);
+      await this.notifications.notifyByPermission(
+        branchId,
+        'tables.manage',
+        payload,
+      );
     }
     return { ok: true };
   }
@@ -201,7 +240,8 @@ export class QrOrderingService {
       where: { id, branchId, resolvedAt: null },
       data: { resolvedAt: new Date() },
     });
-    if (count > 0) this.realtime.emitToBranch(branchId, 'service.resolved', { id });
+    if (count > 0)
+      this.realtime.emitToBranch(branchId, 'service.resolved', { id });
     return { ok: true };
   }
 }
