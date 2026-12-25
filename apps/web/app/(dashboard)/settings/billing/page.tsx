@@ -7,9 +7,12 @@ import { toast } from "sonner";
 import { Segmented } from "@/components/kit/form";
 import { Async, Panel, Pill, type Tone } from "@/components/kit/page";
 import { DataTable } from "@/components/kit/table";
+import { SubscriptionInvoicePrint } from "@/components/billing/subscription-invoice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useBranch } from "@/hooks/use-branch";
 import { useRestaurantBilling, useUpgradePlan } from "@/hooks/use-restaurant-billing";
+import { useSettings } from "@/hooks/use-settings";
 import { formatCurrency, humanize, money } from "@/lib/format";
 import { PERIODS, planPrice, planSaving, type PlanPeriod } from "@/lib/plans";
 import { cn } from "@/lib/utils";
@@ -25,6 +28,8 @@ export default function PlanBillingPage() {
 function Billing({ billing }: { billing: RestaurantBillingOverview }) {
   const { subscription, plan, usage, limits, invoices, pendingUpgrade } = billing;
   const [invoice, setInvoice] = useState<SubscriptionInvoiceDto | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const restaurant = useSettings(useBranch().branchId).data?.restaurant;
   const usageRows = [
     { label: "Outlets", used: usage.branches, max: limits.maxBranches },
     { label: "Staff logins", used: usage.users, max: limits.maxUsers },
@@ -98,11 +103,28 @@ function Billing({ billing }: { billing: RestaurantBillingOverview }) {
                 <div className="flex justify-between border-t pt-2 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{formatCurrency(invoice.total)}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted-foreground">{invoice.paidAt ? "Paid on" : "Due by"}</dt><dd>{date(invoice.paidAt ?? invoice.dueDate)}</dd></div>
               </dl>
-              <DialogFooter><Button variant="outline" onClick={() => window.print()}><Printer /> Print</Button></DialogFooter>
+              <DialogFooter><Button variant="outline" onClick={() => setPrinting(true)}><Printer /> Print</Button></DialogFooter>
             </>
           )}
         </DialogContent>
       </Dialog>
+      {invoice && printing && (
+        <SubscriptionInvoicePrint
+          onDone={() => setPrinting(false)}
+          invoice={{
+            number: invoice.invoiceNumber,
+            issued: date(invoice.createdAt),
+            status: invoice.paidAt ? `Paid on ${date(invoice.paidAt)}` : `Due by ${date(invoice.dueDate)}`,
+            billTo: restaurant?.legalName || restaurant?.name || "",
+            plan: subscription?.planName ?? "RestroPulse plan",
+            period: `${date(invoice.periodStart)} to ${date(invoice.periodEnd)}`,
+            subtotal: Number(invoice.amount),
+            discount: 0,
+            tax: Number(invoice.tax),
+            total: Number(invoice.total),
+          }}
+        />
+      )}
     </div>
   );
 }

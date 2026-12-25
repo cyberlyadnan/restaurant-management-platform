@@ -26,3 +26,9 @@ export function planSaving(plan: Priced, period: PlanPeriod): number {
   const full = plan.monthlyPrice * months;
   return full > 0 ? Math.round((1 - planPrice(plan, period) / full) * 100) : 0;
 }
+
+/** The admin API sends decimals as text. */
+export function numeric<T extends Priced>(plan: T): T {
+  const n = (v: number | null | undefined) => (v == null ? null : Number(v));
+  return { ...plan, monthlyPrice: Number(plan.monthlyPrice), quarterlyPrice: n(plan.quarterlyPrice), halfYearlyPrice: n(plan.halfYearlyPrice), yearlyPrice: Number(plan.yearlyPrice) };
+}

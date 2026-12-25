@@ -163,7 +163,7 @@ export const createRestaurantEnrollmentSchema = z.object({
   ownerName: z.string().min(2),
   ownerEmail: z.string().email(),
   ownerPhone: z.string().optional(),
-  initialPassword: z.string().min(6).default("Password123!"),
+  initialPassword: z.string().min(8),
   branchName: z.string().min(2).default("Main Branch"),
   planId: z.string().min(1),
   billingPeriod: z.enum(BILLING_PERIODS).default("MONTHLY"),

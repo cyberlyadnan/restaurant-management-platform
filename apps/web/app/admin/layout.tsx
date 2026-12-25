@@ -1,215 +1,91 @@
 "use client";
 
+import { CalendarClock, CreditCard, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, Receipt, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  CalendarClock,
-  CreditCard,
-  Layers,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Receipt,
-  ShieldCheck,
-  Store,
-  UtensilsCrossed,
-  X,
-} from "lucide-react";
+import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
-import { usePlatformLogout, usePlatformMe } from "@/hooks/use-platform";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { usePlatformDashboard, usePlatformLogout, usePlatformMe } from "@/hooks/use-platform";
+import { cn } from "@/lib/utils";
 
-const navItems = [
-  { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { label: "Restaurants", href: "/admin/restaurants", icon: UtensilsCrossed },
-  { label: "Plans", href: "/admin/plans", icon: Layers },
-  { label: "Subscriptions", href: "/admin/subscriptions", icon: CalendarClock },
+const NAV = [
+  { label: "Overview", href: "/admin/dashboard", icon: LayoutDashboard },
+  { label: "Restaurants", href: "/admin/restaurants", icon: Store },
+  { label: "Subscriptions", href: "/admin/subscriptions", icon: CalendarClock, badge: "pendingUpgrades" },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Invoices", href: "/admin/invoices", icon: Receipt },
-];
+  { label: "Plans", href: "/admin/plans", icon: Layers },
+  { label: "Support", href: "/admin/support", icon: LifeBuoy, badge: "openTickets" },
+  { label: "Announcements", href: "/admin/announcements", icon: Megaphone },
+  { label: "Activity", href: "/admin/audit", icon: History },
+] as const;
 
-export default function PlatformAdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return usePathname() === "/admin/login" ? children : <AdminShell>{children}</AdminShell>;
+}
+
+function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { data, isLoading, isError } = usePlatformMe();
-  const logoutMutation = usePlatformLogout();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Allow login page to render without layout guards
-  const isLoginPage = pathname === "/admin/login";
-
+  const { data, isLoading } = usePlatformMe();
+  const [open, setOpen] = useState(false);
+  const user = data?.user;
   useEffect(() => {
-    if (!isLoginPage && !isLoading && (isError || !data?.user)) {
-      router.replace("/admin/login");
-    }
-  }, [isLoginPage, isLoading, isError, data, router]);
+    if (!isLoading && !user) router.replace("/admin/login");
+  }, [isLoading, user, router]);
+  if (!user) return <div className="min-h-dvh bg-background" />;
 
-  if (isLoginPage) {
-    return <>{children}</>;
-  }
-
-  if (isLoading) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-slate-950 text-slate-400">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
-          <span className="text-sm font-medium tracking-wide">
-            Loading Platform Console...
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (isError || !data?.user) {
-    return null;
-  }
-
-  const user = data.user;
-
-  const handleLogout = async () => {
-    await logoutMutation.mutateAsync();
-    router.replace("/admin/login");
-  };
-
-  const navContent = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
-        {/* Brand */}
-        <div className="flex items-center gap-3 px-2 py-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-sm font-bold tracking-tight text-white">
-              RestroPulse
-            </div>
-            <div className="text-[11px] font-medium text-emerald-400 tracking-wider uppercase">
-              Platform Admin
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/admin/dashboard" && pathname.startsWith(item.href));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
-                  isActive
-                    ? "bg-emerald-500/10 text-emerald-300 font-semibold border border-emerald-500/20"
-                    : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
-                }`}
-              >
-                <Icon
-                  className={`h-4 w-4 ${
-                    isActive ? "text-emerald-400" : "text-slate-500"
-                  }`}
-                />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Footer / User Profile */}
-      <div className="space-y-3 pt-4 border-t border-slate-800">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors"
-        >
-          <Store className="h-4 w-4 text-slate-500" />
-          <span>Switch to Restaurant App</span>
-        </Link>
-
-        <div className="flex items-center justify-between rounded-lg bg-slate-900/80 p-2.5 border border-slate-800/80">
-          <div className="min-w-0 flex-1 pr-2">
-            <div className="truncate text-xs font-semibold text-slate-200">
-              {user.name}
-            </div>
-            <div className="truncate text-[11px] text-slate-400">
-              {user.email}
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleLogout}
-            title="Log out of platform"
-            className="h-7 w-7 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
-        </div>
+  return (
+    <div className="flex h-dvh overflow-hidden bg-background print:hidden">
+      <aside className="hidden w-60 shrink-0 bg-sidebar lg:block"><AdminNav name={user.name} email={user.email} /></aside>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="left" className="w-64 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"><SheetTitle className="sr-only">Menu</SheetTitle><AdminNav name={user.name} email={user.email} onNavigate={() => setOpen(false)} /></SheetContent>
+      </Sheet>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:hidden">
+          <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></Button><Logo size={28} />
+        </header>
+        <main id="main" className="scroll-slim flex-1 overflow-y-auto"><div className="mx-auto max-w-[84rem] px-4 py-6 sm:px-8 sm:py-8">{children}</div></main>
       </div>
     </div>
   );
+}
 
+function AdminNav({ name, email, onNavigate }: { name: string; email: string; onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { data: stats } = usePlatformDashboard();
+  const logout = usePlatformLogout();
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100 antialiased">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-slate-800/80 bg-slate-950/90 backdrop-blur-md lg:block fixed inset-y-0 left-0 z-30">
-        {navContent}
-      </aside>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative w-72 max-w-full bg-slate-950 border-r border-slate-800 shadow-2xl flex flex-col z-10">
-            <div className="p-3 flex justify-end">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-slate-400"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            {navContent}
-          </div>
-        </div>
-      )}
-
-      {/* Main Workspace Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        {/* Mobile Header Bar */}
-        <header className="lg:hidden flex h-14 items-center justify-between border-b border-slate-800 px-4 bg-slate-950">
-          <div className="flex items-center gap-2 font-bold text-sm text-white">
-            <ShieldCheck className="h-5 w-5 text-emerald-400" />
-            <span>Platform Admin</span>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileMenuOpen(true)}
-            className="text-slate-300"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-        </header>
-
-        {/* Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto">
-          {children}
-        </main>
+    <div className="flex h-full flex-col">
+      <div className="px-4 pt-5 pb-6"><Logo tone="light" /><p className="mt-1.5 pl-11 text-xs text-sidebar-foreground">Super admin</p></div>
+      <nav aria-label="Admin" className="scroll-slim flex-1 overflow-y-auto px-3">
+        <ul className="space-y-0.5">
+          {NAV.map((item) => {
+            const active = pathname.startsWith(item.href);
+            const waiting = "badge" in item ? (stats?.[item.badge] ?? 0) : 0;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn("relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.84rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring", active ? "bg-sidebar-accent text-white" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white")}
+                >
+                  {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />}
+                  <item.icon className={cn("size-[1.05rem]", active && "text-sidebar-primary")} strokeWidth={1.9} />
+                  <span className="flex-1">{item.label}</span>
+                  {waiting > 0 && <span className="rounded-full bg-sidebar-primary px-2 py-0.5 text-xs font-semibold text-sidebar-primary-foreground tabular-nums">{waiting}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="flex items-center gap-2 border-t border-sidebar-border p-4">
+        <div className="min-w-0 flex-1 text-xs"><p className="truncate font-medium text-white">{name}</p><p className="truncate text-sidebar-foreground">{email}</p></div>
+        <Button variant="ghost" size="icon" aria-label="Sign out" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-white" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/admin/login") })}><LogOut /></Button>
       </div>
     </div>
   );
