@@ -55,7 +55,7 @@ function Events() {
               </StatStrip>
               <Segmented label="Show" value={view} onChange={setView} options={[{ value: "board", label: "Upcoming" }, { value: "past", label: `Past (${past.length})` }]} />
               {view === "board" ? (
-                <div className="grid items-start gap-4 lg:grid-cols-3">
+                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {COLUMNS.map((status) => {
                     const cards = events.filter((e) => e.status === status);
                     return (
@@ -104,9 +104,9 @@ function EventCard({ event: e }: { event: EventRow }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{e.title}</span>
         <span className="block truncate text-sm text-muted-foreground">{[e.kind, `${count(e.guests)} guests`, eventTime(e)].filter(Boolean).join(", ")}</span>
-        <span className="mt-2 flex items-center justify-between text-sm">
+        <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-sm">
           <span className="font-semibold tabular-nums">{e.total > 0 ? money(e.total) : "Not priced"}</span>
-          {e.status === "CONFIRMED" && (e.paid >= e.total ? <Pill tone="good">Paid</Pill> : <span className="text-muted-foreground">{money(e.total - e.paid)} due</span>)}
+          {e.status === "CONFIRMED" && (e.paid >= e.total ? <Pill tone="good">Paid</Pill> : <span className="whitespace-nowrap text-muted-foreground">{money(e.total - e.paid)} due</span>)}
         </span>
       </span>
     </Link>

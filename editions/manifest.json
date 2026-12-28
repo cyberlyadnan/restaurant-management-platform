@@ -225,7 +225,8 @@
     ],
     "sample data": [
       "apps/backend/prisma/seed.ts",
-      "apps/backend/prisma/demo-data.ts"
+      "apps/backend/prisma/demo-data.ts",
+      "apps/backend/prisma/demo-extras.ts"
     ],
     "tests that cover several plans": [
       "apps/backend/src/modules/plan-logic.spec.ts",

@@ -54,27 +54,27 @@ export function QuoteTable({ quote: q }: { quote: QuoteData }) {
   return (
     <table className="w-full border-collapse text-[0.95em]">
       <thead>
-        <tr className="border-b text-left text-[0.9em] opacity-70"><th className="py-2 font-medium">Item</th><th className="py-2 text-right font-medium">Rate</th><th className="py-2 text-right font-medium">Amount</th></tr>
+        <tr className="border-b text-left text-[0.9em] opacity-70"><th className="py-2 font-medium">Item</th><th className="py-2 text-right font-medium">Amount</th></tr>
       </thead>
       <tbody>
         {q.lines.map((line, i) => {
           const units = line.quantity * (line.perGuest ? q.guests : 1);
+          const working = [formatCurrency(line.rate), line.perGuest && `${q.guests} guests`, line.quantity !== 1 && (line.perGuest ? `${line.quantity} each` : line.quantity)].filter(Boolean);
           return (
             <tr key={i} className="border-b align-top [break-inside:avoid]">
-              <td className="py-2.5 pr-3">{line.name}{line.perGuest && <span className="block text-[0.85em] opacity-70">{q.guests} guests{line.quantity !== 1 && `, ${line.quantity} each`}</span>}</td>
-              <td className="py-2.5 pr-3 text-right whitespace-nowrap tabular-nums">{formatCurrency(line.rate)}{units !== 1 && !line.perGuest && ` × ${units}`}</td>
+              <td className="py-2.5 pr-3">{line.name}{working.length > 1 && <span className="block text-[0.85em] tabular-nums opacity-70">{working.join(" × ")}</span>}</td>
               <td className="py-2.5 text-right tabular-nums">{formatCurrency(line.rate * units)}</td>
             </tr>
           );
         })}
       </tbody>
       <tfoot>
-        {sums.map(([label, value]) => <tr key={label}><td colSpan={2} className="pt-2 text-right">{label}</td><td className="pt-2 text-right tabular-nums">{value < 0 && "−"}{formatCurrency(Math.abs(value))}</td></tr>)}
-        <tr className="text-[1.2em] font-semibold"><td colSpan={2} className="pt-3 text-right">Total</td><td className="pt-3 text-right tabular-nums">{formatCurrency(q.total)}</td></tr>
+        {sums.map(([label, value]) => <tr key={label}><td className="pr-3 pt-2 text-right">{label}</td><td className="pt-2 text-right tabular-nums">{value < 0 && "−"}{formatCurrency(Math.abs(value))}</td></tr>)}
+        <tr className="text-[1.2em] font-semibold"><td className="pr-3 pt-3 text-right">Total</td><td className="pt-3 text-right tabular-nums">{formatCurrency(q.total)}</td></tr>
         {q.paid > 0 && (
           <>
-            <tr><td colSpan={2} className="pt-2 text-right">Advance received</td><td className="pt-2 text-right tabular-nums">−{formatCurrency(q.paid)}</td></tr>
-            <tr className="font-semibold"><td colSpan={2} className="pt-2 text-right">Balance</td><td className="pt-2 text-right tabular-nums">{formatCurrency(q.total - q.paid)}</td></tr>
+            <tr><td className="pr-3 pt-2 text-right">Advance received</td><td className="pt-2 text-right tabular-nums">−{formatCurrency(q.paid)}</td></tr>
+            <tr className="font-semibold"><td className="pr-3 pt-2 text-right">Balance</td><td className="pt-2 text-right tabular-nums">{formatCurrency(q.total - q.paid)}</td></tr>
           </>
         )}
       </tfoot>

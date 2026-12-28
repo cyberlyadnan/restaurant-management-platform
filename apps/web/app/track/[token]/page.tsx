@@ -48,7 +48,7 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
           <p className="text-sm">{data.restaurantName}, {data.branchName}</p>
           <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight text-white" aria-live="polite">{title}</h1>
           {data.stage === "COOKING" && data.readyAt && <p className="mt-2">Should be ready around <span className="font-semibold text-sidebar-primary">{formatTime(data.readyAt)}</span>.</p>}
-          {data.stage === "DECLINED" && <p className="mt-2">{data.rejectReason ?? "The order was cancelled."} You have not been charged.</p>}
+          {data.stage === "DECLINED" && <p className="mt-2">{(data.rejectReason ?? "The order was cancelled").replace(/[.!?\s]*$/, ".")} You have not been charged.</p>}
           {data.orderNumber && <p className="mt-2 text-sm">Order number {Number(data.orderNumber.split("-").pop())}</p>}
         </div>
       </header>

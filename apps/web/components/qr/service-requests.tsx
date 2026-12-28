@@ -17,10 +17,10 @@ export function ServiceRequests({ user }: { user?: SessionUser }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-lg bg-marigold-400 px-3 text-sm font-semibold text-[#1c1203] outline-none hover:bg-marigold-300 focus-visible:ring-2 focus-visible:ring-ring">
+      <DropdownMenuTrigger aria-label={`${data.length} ${data.length === 1 ? "table calling" : "tables calling"}`} className="flex h-9 items-center gap-2 rounded-lg bg-marigold-400 px-3 text-sm font-semibold text-[#1c1203] outline-none hover:bg-marigold-300 focus-visible:ring-2 focus-visible:ring-ring">
         <HandPlatter className="size-4" />
         <span className="tabular-nums">{data.length}</span>
-        <span className="hidden md:inline">{data.length === 1 ? "table calling" : "tables calling"}</span>
+        <span className="hidden xl:inline">{data.length === 1 ? "table calling" : "tables calling"}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         {data.map((request) => (
