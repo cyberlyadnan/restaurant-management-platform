@@ -9,6 +9,7 @@ import type { CartItemDto } from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
 import { PrismaService } from '../../prisma/prisma.service';
 import { minutesOfDay, withinHours } from '../../common/time';
+import { toUiTheme } from '../../common/theme';
 import { EntitlementService } from '../../common/services/entitlement.service';
 
 export interface QrTableSessionPayload {
@@ -26,6 +27,13 @@ export class PublicMenuService {
     private readonly entitlement: EntitlementService,
     private readonly jwt: JwtService,
   ) {}
+
+  async getPlatformTheme() {
+    const row = await this.prisma.platformSetting.findUnique({
+      where: { id: 'default' },
+    });
+    return { theme: toUiTheme(row) };
+  }
 
   async resolveTable(qrToken: string) {
     const table = await this.prisma.table.findUnique({

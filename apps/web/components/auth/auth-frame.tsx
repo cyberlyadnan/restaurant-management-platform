@@ -15,7 +15,7 @@ export function AuthFrame({ title, text, children, side, footer }: { title: stri
           {footer && <p className="mt-8 text-sm text-muted-foreground">{footer}</p>}
         </div>
       </div>
-      <aside className="hidden items-center justify-center overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex">{side}</aside>
+      <aside className="hidden items-center justify-center overflow-hidden border-l border-sidebar-border bg-sidebar p-12 text-sidebar-foreground lg:flex">{side}</aside>
     </main>
   );
 }

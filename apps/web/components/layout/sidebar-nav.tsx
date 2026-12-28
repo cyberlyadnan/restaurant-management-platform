@@ -68,7 +68,7 @@ export function SidebarNav({
             {collapsed ? (
               <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border first:hidden" />
             ) : (
-              <button type="button" aria-expanded={!folded} onClick={() => toggle(group)} className="mb-1 flex h-6 w-full items-center justify-between rounded-md px-2.5 text-xs text-sidebar-foreground/70 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+              <button type="button" aria-expanded={!folded} onClick={() => toggle(group)} className="mb-1 flex h-6 w-full items-center justify-between rounded-md px-2.5 text-xs text-sidebar-foreground/70 outline-none hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
                 {group} <ChevronDown className={cn("size-3.5 transition-transform", folded && "-rotate-90")} />
               </button>
             )}
@@ -90,8 +90,8 @@ export function SidebarNav({
                         "group relative flex h-9 items-center rounded-lg text-[0.84rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                         collapsed ? "justify-center" : "gap-2.5 px-2.5",
                         isActive
-                          ? "bg-sidebar-accent text-white"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white",
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                         locked && !isActive && "text-sidebar-foreground/50",
                       )}
                     >

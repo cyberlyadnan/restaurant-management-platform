@@ -52,13 +52,13 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       </a>
       <aside
         className={cn(
-          "hidden h-dvh shrink-0 flex-col bg-sidebar transition-[width] duration-200 lg:flex print:hidden",
+          "hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 lg:flex print:hidden",
           collapsed ? "w-[4.25rem]" : "w-60",
         )}
       >
         <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
           <Link href="/dashboard" aria-label="RestroPulse, today">
-            <Logo collapsed={collapsed} tone="light" size={32} />
+            <Logo collapsed={collapsed} tone="sidebar" size={32} />
           </Link>
           {!collapsed && <CollapseButton collapsed={collapsed} onClick={toggle} />}
         </div>
@@ -80,11 +80,11 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
-          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent"
+          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-sidebar-accent-foreground [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent"
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <div className="flex h-16 shrink-0 items-center px-4">
-            <Logo tone="light" size={32} />
+            <Logo tone="sidebar" size={32} />
           </div>
           <div className="shrink-0 px-3 pb-4">
             <BranchSwitcher />
@@ -121,7 +121,7 @@ function CollapseButton({ collapsed, onClick }: { collapsed: boolean; onClick: (
       type="button"
       onClick={onClick}
       aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/70 outline-none hover:bg-sidebar-accent hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+      className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/70 outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
     >
       <Icon className="size-4" />
     </button>

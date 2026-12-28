@@ -10,8 +10,8 @@ const card = "rounded-2xl bg-card text-card-foreground shadow-card ring-1 ring-b
 export function PhoneScene() {
   const dishes = [{ name: "Paneer Tikka", price: 280, veg: true, n: 2 }, { name: "Butter Chicken", price: 480, veg: false, n: 1 }, { name: "Butter Naan", price: 70, veg: true, n: 4 }];
   return (
-    <div className="w-72 overflow-hidden rounded-[2rem] bg-card shadow-card ring-8 ring-sidebar">
-      <div className="bg-sidebar px-5 pt-6 pb-4"><p className="font-heading text-lg font-semibold text-white">Saffron Table</p><p className="text-xs text-marigold-400">Table 4</p></div>
+    <div className="w-72 overflow-hidden rounded-[2rem] bg-card shadow-card ring-8 ring-border">
+      <div className="bg-primary px-5 pt-6 pb-4 text-primary-foreground"><p className="font-heading text-lg font-semibold">Saffron Table</p><p className="text-xs opacity-85">Table 4</p></div>
       <ul className="divide-y px-4">
         {dishes.map((d) => <li key={d.name} className="flex items-center gap-2.5 py-3 text-sm"><DietaryBadge isVeg={d.veg} size="sm" /><span className="flex-1 font-medium">{d.name}<span className="block font-normal text-muted-foreground">₹{d.price}</span></span><span className="rounded-lg px-3 py-1 font-semibold ring-1 ring-border tabular-nums">{d.n}</span></li>)}
       </ul>
@@ -71,10 +71,10 @@ export function StockScene() {
 export function CloseScene() {
   return (
     <div className="grid w-full max-w-2xl gap-4 sm:grid-cols-[1fr_1.2fr]">
-      <div className="rounded-2xl bg-sidebar p-6 text-sidebar-foreground">
-        <p className="text-sm">Left over today</p>
-        <p className="mt-1 font-heading text-4xl font-semibold tracking-tight text-white">₹21,340</p>
-        <dl className="mt-6 space-y-2 text-sm">{[["Sales", "₹1,02,480"], ["Ingredients", "₹34,850"], ["Staff and rent", "₹41,410"], ["GST", "₹4,880"]].map(([k, v]) => <div key={k} className="flex justify-between"><dt>{k}</dt><dd className="text-white tabular-nums">{v}</dd></div>)}</dl>
+      <div className={cn(card, "p-6")}>
+        <p className="text-sm text-muted-foreground">Left over today</p>
+        <p className="mt-1 font-heading text-4xl font-semibold tracking-tight text-foreground">₹21,340</p>
+        <dl className="mt-6 space-y-2 text-sm text-muted-foreground">{[["Sales", "₹1,02,480"], ["Ingredients", "₹34,850"], ["Staff and rent", "₹41,410"], ["GST", "₹4,880"]].map(([k, v]) => <div key={k} className="flex justify-between"><dt>{k}</dt><dd className="font-medium text-foreground tabular-nums">{v}</dd></div>)}</dl>
       </div>
       <div className={cn(card, "p-6")}>
         <p className="font-medium">Ask about tomorrow</p>

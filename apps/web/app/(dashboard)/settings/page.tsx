@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/kit/form";
 import { Async, Panel } from "@/components/kit/page";
+import { ThemeCustomizer } from "@/components/kit/theme-customizer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useBranch } from "@/hooks/use-branch";
@@ -16,10 +17,23 @@ const saved = { onSuccess: () => toast.success("Saved"), onError: (error: Error)
 export default function SettingsPage() {
   const { branchId } = useBranch();
   const query = useSettings(branchId);
+  const saveTheme = useUpdateRestaurantSettings(branchId);
   return (
     <Async query={query}>
       {({ restaurant, branch }) => (
         <div key={branch.id} className="grid items-start gap-5 xl:grid-cols-2">
+          <ThemeCustomizer
+            className="xl:col-span-2"
+            title="Theme & appearance"
+            description="Saved on the server for every terminal and staff member in this restaurant."
+            initialTheme={{
+              mode: restaurant.themeMode,
+              color: restaurant.themeColor,
+              customColor: restaurant.themeCustomColor,
+            }}
+            saving={saveTheme.isPending}
+            onSave={(dto) => saveTheme.mutate(dto, saved)}
+          />
           <BranchForm branch={branch} branchId={branchId} />
           <RestaurantForm restaurant={restaurant} branchId={branchId} />
         </div>

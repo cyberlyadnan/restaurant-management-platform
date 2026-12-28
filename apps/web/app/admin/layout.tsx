@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CreditCard, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, Receipt, Store } from "lucide-react";
+import { CalendarClock, CreditCard, History, Layers, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu, Palette, Receipt, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,6 +19,7 @@ const NAV = [
   { label: "Plans", href: "/admin/plans", icon: Layers },
   { label: "Support", href: "/admin/support", icon: LifeBuoy, badge: "openTickets" },
   { label: "Announcements", href: "/admin/announcements", icon: Megaphone },
+  { label: "Appearance", href: "/admin/appearance", icon: Palette },
   { label: "Activity", href: "/admin/audit", icon: History },
 ] as const;
 
@@ -38,9 +39,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background print:hidden">
-      <aside className="hidden w-60 shrink-0 bg-sidebar lg:block"><AdminNav name={user.name} email={user.email} /></aside>
+      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar lg:block"><AdminNav name={user.name} email={user.email} /></aside>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-64 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"><SheetTitle className="sr-only">Menu</SheetTitle><AdminNav name={user.name} email={user.email} onNavigate={() => setOpen(false)} /></SheetContent>
+        <SheetContent side="left" className="w-64 gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-sidebar-accent-foreground"><SheetTitle className="sr-only">Menu</SheetTitle><AdminNav name={user.name} email={user.email} onNavigate={() => setOpen(false)} /></SheetContent>
       </Sheet>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 lg:hidden">
@@ -59,7 +60,7 @@ function AdminNav({ name, email, onNavigate }: { name: string; email: string; on
   const logout = usePlatformLogout();
   return (
     <div className="flex h-full flex-col">
-      <div className="px-4 pt-5 pb-6"><Logo tone="light" /><p className="mt-1.5 pl-11 text-xs text-sidebar-foreground">Super admin</p></div>
+      <div className="px-4 pt-5 pb-6"><Logo tone="sidebar" /><p className="mt-1.5 pl-11 text-xs text-sidebar-foreground">Super admin</p></div>
       <nav aria-label="Admin" className="scroll-slim flex-1 overflow-y-auto px-3">
         <ul className="space-y-0.5">
           {NAV.map((item) => {
@@ -71,7 +72,7 @@ function AdminNav({ name, email, onNavigate }: { name: string; email: string; on
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
-                  className={cn("relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.84rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring", active ? "bg-sidebar-accent text-white" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white")}
+                  className={cn("relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.84rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring", active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground")}
                 >
                   {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />}
                   <item.icon className={cn("size-[1.05rem]", active && "text-sidebar-primary")} strokeWidth={1.9} />
@@ -84,8 +85,8 @@ function AdminNav({ name, email, onNavigate }: { name: string; email: string; on
         </ul>
       </nav>
       <div className="flex items-center gap-2 border-t border-sidebar-border p-4">
-        <div className="min-w-0 flex-1 text-xs"><p className="truncate font-medium text-white">{name}</p><p className="truncate text-sidebar-foreground">{email}</p></div>
-        <Button variant="ghost" size="icon" aria-label="Sign out" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-white" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/admin/login") })}><LogOut /></Button>
+        <div className="min-w-0 flex-1 text-xs"><p className="truncate font-medium text-sidebar-accent-foreground">{name}</p><p className="truncate text-sidebar-foreground">{email}</p></div>
+        <Button variant="ghost" size="icon" aria-label="Sign out" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace("/admin/login") })}><LogOut /></Button>
       </div>
     </div>
   );

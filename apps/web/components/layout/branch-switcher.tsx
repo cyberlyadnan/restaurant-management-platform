@@ -16,7 +16,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   if (branches.length === 0) return null;
 
   const box = cn(
-    "flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/50 text-left text-sm font-medium text-white",
+    "flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/50 text-left text-sm font-medium text-sidebar-accent-foreground",
     collapsed ? "mx-auto size-10 justify-center" : "h-10 w-full gap-2.5 px-3",
   );
   const face = (

@@ -1,6 +1,6 @@
 "use client";
 
-import type { BranchSettingsDto, RestaurantSettingsDto } from "@nodedr-restaurant/types";
+import type { BranchSettingsDto, RestaurantSettingsDto, ThemeColorPreset, ThemeMode } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -13,6 +13,9 @@ export interface RestaurantSettings {
   loyaltyPointValue: string;
   loyaltyEarnPerCurrency: number;
   logoUrl: string | null;
+  themeMode: ThemeMode;
+  themeColor: ThemeColorPreset;
+  themeCustomColor: string | null;
 }
 
 export interface BranchSettings {
@@ -41,7 +44,10 @@ export function useUpdateRestaurantSettings(branchId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (dto: RestaurantSettingsDto) => api.patch("/settings/restaurant", dto),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["settings", branchId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings", branchId] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+    },
   });
 }
 

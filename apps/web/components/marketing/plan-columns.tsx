@@ -29,15 +29,15 @@ export function PlanColumns() {
           const added = FEATURE_CATALOG.filter((f) => plan.features.includes(f.key) && !before.has(f.key));
           const saving = planSaving(plan, period);
           return (
-            <div key={plan.id} className={cn("flex flex-col p-6", plan.isPopular ? "relative rounded-2xl bg-sidebar text-sidebar-foreground lg:-my-5 lg:py-11" : "rounded-2xl bg-card ring-1 ring-border lg:rounded-none lg:first:rounded-l-2xl lg:last:rounded-r-2xl")}>
-              <div className="flex items-center justify-between gap-2"><h3 className={cn("font-heading text-xl font-semibold", plan.isPopular && "text-white")}>{plan.name}</h3>{plan.isPopular && <Pill className="bg-marigold-400 text-[#1c1203]">Most picked</Pill>}</div>
-              <p className={cn("mt-2 min-h-15 text-sm leading-relaxed", !plan.isPopular && "text-muted-foreground")}>{plan.description}</p>
-              <p className="mt-4"><span className={cn("font-heading text-4xl font-semibold tracking-tight tabular-nums", plan.isPopular && "text-white")}>{money(planPrice(plan, period) / months)}</span><span className="text-sm"> a month</span></p>
-              <p className={cn("mt-1 min-h-5 text-sm", plan.isPopular ? "text-marigold-400" : "text-muted-foreground")}>{months > 1 ? `${money(planPrice(plan, period))} at once${saving > 0 ? `, saves ${saving}%` : ""}` : "Stop any month"}</p>
-              <Link href={`/register?plan=${plan.slug}`} className={cn(buttonVariants({ variant: plan.isPopular ? "default" : "outline", size: "lg" }), "mt-5 w-full", plan.isPopular && "bg-marigold-400 text-[#1c1203] hover:bg-marigold-300")}>Try {plan.trialDays} days free</Link>
+            <div key={plan.id} className={cn("flex flex-col p-6", plan.isPopular ? "relative rounded-2xl bg-card shadow-card ring-2 ring-primary lg:-my-5 lg:py-11" : "rounded-2xl bg-card ring-1 ring-border lg:rounded-none lg:first:rounded-l-2xl lg:last:rounded-r-2xl")}>
+              <div className="flex items-center justify-between gap-2"><h3 className="font-heading text-xl font-semibold text-foreground">{plan.name}</h3>{plan.isPopular && <Pill className="bg-primary text-primary-foreground">Most picked</Pill>}</div>
+              <p className="mt-2 min-h-15 text-sm leading-relaxed text-muted-foreground">{plan.description}</p>
+              <p className="mt-4"><span className="font-heading text-4xl font-semibold tracking-tight text-foreground tabular-nums">{money(planPrice(plan, period) / months)}</span><span className="text-sm text-muted-foreground"> a month</span></p>
+              <p className={cn("mt-1 min-h-5 text-sm", plan.isPopular ? "font-medium text-primary" : "text-muted-foreground")}>{months > 1 ? `${money(planPrice(plan, period))} at once${saving > 0 ? `, saves ${saving}%` : ""}` : "Stop any month"}</p>
+              <Link href={`/register?plan=${plan.slug}`} className={cn(buttonVariants({ variant: plan.isPopular ? "default" : "outline", size: "lg" }), "mt-5 w-full")}>Try {plan.trialDays} days free</Link>
               <p className="mt-6 text-sm font-medium">{index === 0 ? "To run one outlet" : `All of ${plans[index - 1].name}, and`}</p>
-              <ul className="mt-3 flex-1 space-y-2 text-sm">{added.map((f) => <li key={f.key} className="flex gap-2"><Check className={cn("mt-0.5 size-4 shrink-0", plan.isPopular ? "text-marigold-400" : "text-primary")} />{f.label}</li>)}</ul>
-              <p className={cn("mt-6 border-t pt-4 text-sm", plan.isPopular ? "border-sidebar-border" : "text-muted-foreground")}>{plan.limits.maxBranches} {plan.limits.maxBranches === 1 ? "outlet" : "outlets"}, {plan.limits.maxUsers} staff, {plan.limits.maxTables} tables, {count(plan.limits.maxProducts)} dishes</p>
+              <ul className="mt-3 flex-1 space-y-2 text-sm">{added.map((f) => <li key={f.key} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{f.label}</li>)}</ul>
+              <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">{plan.limits.maxBranches} {plan.limits.maxBranches === 1 ? "outlet" : "outlets"}, {plan.limits.maxUsers} staff, {plan.limits.maxTables} tables, {count(plan.limits.maxProducts)} dishes</p>
             </div>
           );
         })}

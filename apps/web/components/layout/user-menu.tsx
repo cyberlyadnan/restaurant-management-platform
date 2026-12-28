@@ -36,7 +36,7 @@ export function UserMenu({ user }: { user?: SessionUser }) {
         className="flex items-center gap-2.5 rounded-lg p-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:pr-2.5"
       >
         <Avatar className="size-8">
-          <AvatarFallback className="bg-brand-900 text-xs font-semibold text-white">{initials(user?.name)}</AvatarFallback>
+          <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">{initials(user?.name)}</AvatarFallback>
         </Avatar>
         <span className="hidden text-left leading-tight md:block">
           <span className="block max-w-32 truncate text-sm font-medium">{user?.name}</span>

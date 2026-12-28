@@ -21,3 +21,4 @@ export * from "./platform";
 export * from "./growth";
 export * from "./shifts";
 export * from "./advanced";
+export * from "./theme";

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { uiThemeSchema } from "./theme";
 
 export const loginSchema = z.object({
   email: z.string().email(),
@@ -28,5 +29,6 @@ export const sessionUserSchema = z.object({
   roleId: z.string(),
   roleName: z.string(),
   permissions: z.array(z.string()),
+  theme: uiThemeSchema.optional(),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;

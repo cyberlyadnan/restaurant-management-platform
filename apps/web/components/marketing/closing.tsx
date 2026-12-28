@@ -35,7 +35,7 @@ export function LastCall() {
     <section className="bg-marigold-400 text-[#1c1203]">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:py-20">
         <div><h2 className="max-w-2xl font-heading text-4xl font-semibold tracking-[-0.025em] sm:text-5xl">Take your first order tonight</h2><p className="mt-3 text-lg">Add your dishes, set your tables, and start billing.</p></div>
-        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-13 bg-sidebar px-8 text-base text-white hover:bg-sidebar-accent")}>Start free for 14 days</Link>
+        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-13 px-8 text-base")}>Start free for 14 days</Link>
       </div>
     </section>
   );

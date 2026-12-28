@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { useServerTheme } from "@/components/providers/theme-sync";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { BranchProvider, useBranch } from "@/hooks/use-branch";
 import { useRealtime } from "@/hooks/use-realtime";
@@ -24,12 +25,19 @@ function RealtimeBridge() {
 export default function DashboardGroupLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { data, isLoading, isError } = useCurrentUser();
+  const { setOverrideTheme } = useServerTheme();
 
   useEffect(() => {
     if (!isLoading && isError) {
       router.replace("/login");
     }
   }, [isLoading, isError, router]);
+
+  const userTheme = data?.user.theme ?? null;
+  useEffect(() => {
+    setOverrideTheme(userTheme);
+    return () => setOverrideTheme(null);
+  }, [userTheme, setOverrideTheme]);
 
   if (isLoading) {
     return <div className="flex min-h-screen items-center justify-center bg-background" />;
