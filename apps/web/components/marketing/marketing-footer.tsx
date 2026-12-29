@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MadeBy } from "@/components/kit/made-by";
 import { Logo } from "@/components/layout/logo";
 import { downloadHref } from "@/lib/downloads";
 
@@ -19,9 +20,12 @@ export function MarketingFooter() {
           </nav>
         ))}
       </div>
-      <p className="mx-auto max-w-6xl border-t border-sidebar-border px-5 py-6 text-xs sm:px-8">
-        © {new Date().getFullYear()} Nodedr Infotech Private Limited. Open source under AGPL-3.0. Made in India.
-      </p>
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-sidebar-border py-6">
+          <p className="text-xs">© {new Date().getFullYear()} Nodedr Infotech Private Limited. Open source under AGPL-3.0. Made in India.</p>
+          <MadeBy className="text-sm [&_a]:text-white" />
+        </div>
+      </div>
     </footer>
   );
 }

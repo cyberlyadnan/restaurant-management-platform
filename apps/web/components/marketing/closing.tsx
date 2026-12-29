@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { Photo } from "@/components/kit/photo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -32,10 +33,12 @@ export function Questions() {
 
 export function LastCall() {
   return (
-    <section className="bg-marigold-400 text-[#1c1203]">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:py-20">
+    <section className="relative isolate overflow-hidden bg-sidebar text-white">
+      <Photo name="marketing/copper-bowl" className="absolute inset-0 -z-20 size-full" />
+      <div className="absolute inset-0 -z-10 bg-black/60" />
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-24 sm:px-8 lg:flex-row lg:items-center lg:py-36">
         <div><h2 className="max-w-2xl font-heading text-4xl font-semibold tracking-[-0.025em] sm:text-5xl">Take your first order tonight</h2><p className="mt-3 text-lg">Add your dishes, set your tables, and start billing.</p></div>
-        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-13 bg-sidebar px-8 text-base text-white hover:bg-sidebar-accent")}>Start free for 14 days</Link>
+        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-13 bg-sidebar-primary px-8 text-base text-sidebar-primary-foreground hover:opacity-90")}>Start free for 14 days</Link>
       </div>
     </section>
   );

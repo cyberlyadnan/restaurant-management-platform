@@ -1,4 +1,4 @@
-import { DishImage } from "@/components/guest/dish-art";
+import { DishImage } from "@/components/guest/dish-image";
 import { OfferBanner } from "@/components/guest/offer-banner";
 
 const DISHES = [["Paneer Tikka", "₹280"], ["Butter Chicken", "₹480"], ["Garlic Naan", "₹90"]];

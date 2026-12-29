@@ -24,7 +24,7 @@ export default function FeaturesPage() {
     <>
       <MarketingNav />
       <main>
-        <PageTop title="Everything it does, room by room" text="The plan beside each feature is the smallest one that has it. Every bigger plan has it too." />
+        <PageTop photo="marketing/copper-bowl" title="Everything it does, room by room" text="The plan beside each feature is the smallest one that has it. Every bigger plan has it too." />
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           {GROUPS.map(({ group, title, scene }) => (
             <section key={group} className="border-b py-16 last:border-0 lg:py-24">

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { DishImage } from "@/components/guest/dish-image";
 import { DietaryBadge } from "@/components/pos/dietary-badge";
 import { cn } from "@/lib/utils";
 import { SampleBill } from "@/components/kit/sample-bill";
@@ -13,7 +14,7 @@ export function PhoneScene() {
     <div className="w-72 overflow-hidden rounded-[2rem] bg-card shadow-card ring-8 ring-sidebar">
       <div className="bg-sidebar px-5 pt-6 pb-4"><p className="font-heading text-lg font-semibold text-white">Saffron Table</p><p className="text-xs text-sidebar-primary">Table 4</p></div>
       <ul className="divide-y px-4">
-        {dishes.map((d) => <li key={d.name} className="flex items-center gap-2.5 py-3 text-sm"><DietaryBadge isVeg={d.veg} size="sm" /><span className="flex-1 font-medium">{d.name}<span className="block font-normal text-muted-foreground">₹{d.price}</span></span><span className="rounded-lg px-3 py-1 font-semibold ring-1 ring-border tabular-nums">{d.n}</span></li>)}
+        {dishes.map((d) => <li key={d.name} className="flex items-center gap-2.5 py-3 text-sm"><DishImage name={d.name} className="size-11 rounded-xl" /><DietaryBadge isVeg={d.veg} size="sm" /><span className="flex-1 font-medium">{d.name}<span className="block font-normal text-muted-foreground">₹{d.price}</span></span><span className="rounded-lg px-3 py-1 font-semibold ring-1 ring-border tabular-nums">{d.n}</span></li>)}
       </ul>
       <p className="mx-4 mb-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Naan crisp, please</p>
       <div className="p-4 pt-1"><p className="rounded-lg bg-primary py-2.5 text-center text-sm font-semibold text-primary-foreground">Send to kitchen</p></div>

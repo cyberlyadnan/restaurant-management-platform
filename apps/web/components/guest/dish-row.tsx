@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { money } from "@/lib/format";
 import type { GuestDish } from "@/lib/guest-menu";
 import { cn } from "@/lib/utils";
-import { DishImage } from "./dish-art";
+import { DishImage } from "./dish-image";
 import type { GuestCart } from "./use-guest-cart";
 
 const CHILLIES: Record<string, number> = { MILD: 1, MEDIUM: 2, HOT: 3, EXTRA_HOT: 3 };

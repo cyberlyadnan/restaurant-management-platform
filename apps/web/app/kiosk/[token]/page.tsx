@@ -2,12 +2,13 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ShoppingBag, UtensilsCrossed } from "lucide-react";
-import Image from "next/image";
+import { DishImage } from "@/components/guest/dish-image";
 import { QRCodeSVG } from "qrcode.react";
 import { use, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CartLines } from "@/components/guest/cart-lines";
 import { useGuestCart, type GuestCart } from "@/components/guest/use-guest-cart";
+import { Photo } from "@/components/kit/photo";
 import { EmptyState } from "@/components/kit/page";
 import { DietaryBadge } from "@/components/pos/dietary-badge";
 import { ModifierPickerDialog } from "@/components/pos/modifier-picker-dialog";
@@ -77,8 +78,10 @@ export default function KioskPage({ params }: { params: Promise<{ token: string 
   }
   if (eatIn === null) {
     return (
-      <main className="flex min-h-dvh flex-col justify-between bg-sidebar p-[clamp(2rem,6vw,6rem)] text-white">
-        <p className="font-heading text-2xl font-semibold">{data.restaurantName}<span className="block text-base font-normal text-sidebar-foreground">{data.branchName}</span></p>
+      <main className="relative isolate flex min-h-dvh flex-col justify-between bg-sidebar p-[clamp(2rem,6vw,6rem)] text-white">
+        <Photo name="places/spices" eager className="absolute inset-0 -z-20 size-full" />
+        <div className="absolute inset-0 -z-10 bg-black/60" />
+        <p className="font-heading text-2xl font-semibold">{data.restaurantName}<span className="block text-base font-normal text-white/90">{data.branchName}</span></p>
         <h1 className="my-10 font-heading text-[clamp(3rem,9vw,8rem)] leading-[0.95] font-semibold tracking-tight">Hungry?<br />Order here.</h1>
         <div className="grid gap-4 sm:grid-cols-2">
           {[{ value: true, label: "Eat here", icon: UtensilsCrossed }, { value: false, label: "Take away", icon: ShoppingBag }].map(({ value, label, icon: Icon }) => (
@@ -122,7 +125,7 @@ function Ordering({ token, kiosk, cart, eatIn, onLeave, onPlaced }: { token: str
             return (
               <li key={dish.id}>
                 <button type="button" onClick={() => (dish.modifierGroups.length ? setChoosing(dish) : cart.add(dish))} className={cn("relative flex h-full min-h-40 w-full flex-col overflow-hidden rounded-2xl bg-card text-left shadow-card ring-1 outline-none focus-visible:ring-3 focus-visible:ring-ring active:scale-[0.98]", quantity ? "ring-2 ring-primary" : "ring-border")}>
-                  {dish.imageUrl && <Image src={dish.imageUrl} alt="" width={400} height={260} unoptimized className="h-36 w-full object-cover" />}
+                  <DishImage name={dish.name} category={current.name} imageUrl={dish.imageUrl} className="h-40 w-full" />
                   <span className="flex flex-1 flex-col justify-between gap-3 p-4">
                     <span className="flex items-start gap-2 text-lg leading-snug font-medium"><DietaryBadge isVeg={dish.isVeg} className="mt-1" /> {dish.name}</span>
                     <span className="font-heading text-xl font-semibold tabular-nums">{money(Number(dish.price))}</span>

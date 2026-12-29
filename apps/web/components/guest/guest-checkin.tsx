@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { api } from "@/lib/api";
 import type { CheckedInGuest, GuestMenu } from "@/lib/guest-menu";
 import { cn } from "@/lib/utils";
-import { DishImage } from "./dish-art";
+import { DishImage } from "./dish-image";
 
 const STORAGE_PREFIX = "restropulse_qr_guest_v1:";
 

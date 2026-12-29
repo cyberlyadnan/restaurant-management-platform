@@ -3,9 +3,11 @@ import Link from "next/link";
 import { LastCall, Questions } from "@/components/marketing/closing";
 import { Evening } from "@/components/marketing/evening";
 import { Hero } from "@/components/marketing/hero";
+import { Kitchens } from "@/components/marketing/kitchens";
 import { LeakCalculator } from "@/components/marketing/leak-calculator";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
+import { MenuTaste } from "@/components/marketing/menu-taste";
 import { PlanColumns } from "@/components/marketing/plan-columns";
 import { QrMaker } from "@/components/marketing/qr-maker";
 
@@ -15,6 +17,8 @@ export default function HomePage() {
       <MarketingNav />
       <main>
         <Hero />
+        <Kitchens />
+        <MenuTaste />
         <Evening />
         <LeakCalculator />
         <QrMaker />

@@ -1,5 +1,6 @@
 "use client";
 
+import { dishPhoto, photoUrl } from "@/lib/dish-photos";
 import { Download, Printer, QrCode } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -238,7 +239,7 @@ function PamphletMaker({ settings }: { settings: Settings }) {
     code: text.code,
     dishes: dishIds.flatMap((id) => {
       const dish = active.find((i) => i.id === id);
-      return dish ? [{ name: dish.name, price: money(Number(dish.price)), image: dish.imageUrl, veg: dish.isVeg }] : [];
+      return dish ? [{ name: dish.name, price: money(Number(dish.price)), image: dish.imageUrl || photoUrl(dishPhoto(dish.name)), veg: dish.isVeg }] : [];
     }),
     address: branch.address ?? "",
     phone: branch.phone ?? "",
