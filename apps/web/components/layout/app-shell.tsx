@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import type { SessionUser } from "@nodedr-restaurant/types";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
@@ -57,7 +58,7 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
         )}
       >
         <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
-          <Link href="/dashboard" aria-label="RestroPulse, today">
+          <Link href="/dashboard" aria-label={`${BRAND}, today`}>
             <Logo collapsed={collapsed} tone="sidebar" size={32} />
           </Link>
           {!collapsed && <CollapseButton collapsed={collapsed} onClick={toggle} />}

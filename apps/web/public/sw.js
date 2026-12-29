@@ -4,7 +4,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  const message = event.data ? event.data.json() : { title: "RestroPulse", body: "", tag: "app", url: "/dashboard" };
+  const message = event.data ? event.data.json() : { title: "Growth Restro", body: "", tag: "app", url: "/dashboard" };
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

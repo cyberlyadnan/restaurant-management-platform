@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { PrintSheet } from "@/components/kit/print-sheet";
 import { formatCurrency } from "@/lib/format";
 
@@ -21,7 +22,7 @@ export function SubscriptionInvoicePrint({ invoice, onDone }: { invoice: Printab
     <PrintSheet page="210mm 297mm" onDone={onDone}>
       <div className="print-page" style={{ width: "210mm", height: "297mm", padding: "22mm", background: "#fff", color: "#111", fontSize: "11pt", lineHeight: 1.5 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <div><p style={{ fontFamily: "var(--font-display)", fontSize: "20pt", fontWeight: 700 }}>RestroPulse</p></div>
+          <div><p style={{ fontFamily: "var(--font-display)", fontSize: "20pt", fontWeight: 700 }}>{BRAND}</p></div>
           <div style={{ textAlign: "right" }}><p style={{ fontSize: "16pt", fontWeight: 600 }}>Invoice</p><p>{invoice.number}</p><p>{invoice.issued}</p></div>
         </div>
         <div style={{ marginTop: "16mm" }}><p style={{ color: "#666" }}>Billed to</p><p style={{ fontWeight: 600 }}>{invoice.billTo}</p>{invoice.billToDetail && <p>{invoice.billToDetail}</p>}</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { MadeBy } from "@/components/kit/made-by";
 import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export function SitePage({ site }: { site: Site }) {
       </main>
       <footer className="border-t px-5 py-8 text-center text-sm text-muted-foreground">
         {site.restaurantName}, {site.branchName}{site.address && `, ${site.address}`}
-        <span className="mt-2 block text-xs">Website by RestroPulse. <MadeBy /></span>
+        <span className="mt-2 block text-xs">Website by {BRAND}. <MadeBy /></span>
       </footer>
       {orders && cart.count > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">

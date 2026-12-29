@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -29,7 +30,7 @@ export function MarketingNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-sidebar-border/80 bg-sidebar text-sidebar-foreground">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label="RestroPulse home" className="flex items-center"><Logo tone="light" size={32} /></Link>
+        <Link href="/" aria-label={`${BRAND} home`} className="flex items-center"><Logo tone="light" size={32} /></Link>
         <nav aria-label="Site" className="hidden items-center gap-7 md:flex">
           {LINKS.map((l) => <Link key={l.href} href={l.href} className="text-sm font-medium hover:text-white">{l.label}</Link>)}
         </nav>

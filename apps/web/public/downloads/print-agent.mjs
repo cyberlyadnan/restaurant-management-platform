@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// RestroPulse print agent: passes slips from your account to the thermal
+// Growth Restro print agent: passes slips from your account to the thermal
 // printers on this network. Needs Node.js 18+ and nothing else.
 //   node agent.mjs --server https://your-restropulse-address --token rpa_...
 // RESTROPULSE_SERVER and RESTROPULSE_TOKEN work in place of the arguments.

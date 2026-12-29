@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { alertText, type AlertKind, type AlertLang } from "@nodedr-restaurant/types";
 import { Play } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -26,7 +27,7 @@ const LOCKED: Record<PushState, string> = {
   off: "Guests calling and ready food will reach you in your pocket.",
   blocked: "Notifications are blocked for this site. Allow them in your browser's settings, then come back.",
   insecure: "Works once the site has an https address. Until then, keep this screen open to hear the ring.",
-  install: "On an iPhone, tap Share, then Add to Home Screen, and open RestroPulse from there.",
+  install: `On an iPhone, tap Share, then Add to Home Screen, and open ${BRAND} from there.`,
   unsupported: "This browser cannot do it. Chrome on Android can.",
 };
 

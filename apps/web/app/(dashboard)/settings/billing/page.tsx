@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { FEATURE_CATALOG, type FeatureKey, type PlanDto, type RestaurantBillingOverview, type SubscriptionInvoiceDto } from "@nodedr-restaurant/types";
 import { Check, Printer } from "lucide-react";
 import { useState } from "react";
@@ -116,7 +117,7 @@ function Billing({ billing }: { billing: RestaurantBillingOverview }) {
             issued: date(invoice.createdAt),
             status: invoice.paidAt ? `Paid on ${date(invoice.paidAt)}` : `Due by ${date(invoice.dueDate)}`,
             billTo: restaurant?.legalName || restaurant?.name || "",
-            plan: subscription?.planName ?? "RestroPulse plan",
+            plan: subscription?.planName ?? `${BRAND} plan`,
             period: `${date(invoice.periodStart)} to ${date(invoice.periodEnd)}`,
             subtotal: Number(invoice.amount),
             discount: 0,

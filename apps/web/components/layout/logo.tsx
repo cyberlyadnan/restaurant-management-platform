@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /** The mark: a cloche whose dome is a pulse line. */
@@ -47,7 +48,7 @@ export function Logo({
             onDark ? "text-white" : "text-foreground",
           )}
         >
-          RestroPulse
+          {BRAND}
         </span>
       )}
     </span>

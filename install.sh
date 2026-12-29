@@ -103,7 +103,7 @@ fi
 
 # --- 6. Done -----------------------------------------------------------------
 echo ""
-echo "RestroPulse is up and running."
+echo "Growth Restro is up and running."
 echo "Open http://localhost:${HOST_PORT}"
 if [ "$load_demo" = true ]; then
   echo "Sign in with the demo account: owner@demo.local / Password123!"

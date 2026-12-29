@@ -9,7 +9,7 @@ export function PasswordInput({ className, ...props }: Omit<React.ComponentProps
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
-      <Input {...props} type={shown ? "text" : "password"} className={cn("pr-11", className)} />
+      <Input {...props} type={shown ? "text" : "password"} className={cn(className, "pr-12")} />
       <button type="button" aria-label={shown ? "Hide password" : "Show password"} onClick={() => setShown(!shown)} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         {shown ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>

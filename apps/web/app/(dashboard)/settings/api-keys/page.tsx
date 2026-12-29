@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CreateIntegrationKeyDialog } from "@/components/settings/create-integration-key-dialog";
@@ -164,7 +165,7 @@ function IntegrationApiKeysCard() {
         <div>
           <h2 className="font-heading text-base font-semibold">Integration API keys</h2>
           <p className="text-sm text-muted-foreground">
-            Credentials for an external website or system to use RestroPulse as a backend — browse the menu, place orders, and book tables
+            Credentials for an external website or system to use {BRAND} as a backend — browse the menu, place orders, and book tables
             for a location. Not tied to any staff account.
           </p>
         </div>

@@ -73,7 +73,7 @@ From Unsplash, under the [Unsplash License](https://unsplash.com/license):
 | marketing/cafe.webp | Oksana Demenko | https://unsplash.com/photos/N76Cadq2wQs |
 | marketing/chai.webp | Shubham Dangi | https://unsplash.com/photos/ynnYEs3NyaY |
 | marketing/feast.webp | Takashi Yamada | https://unsplash.com/photos/YNfDiSsuU_E |
-| marketing/flame.webp | Johnathan Macedo | https://unsplash.com/photos/4NQEvxW2_4w |
+| places/flame.webp | Johnathan Macedo | https://unsplash.com/photos/4NQEvxW2_4w |
 | marketing/guests.webp | Queensland, Australia | https://unsplash.com/photos/xzPq2pQxAFk |
 | marketing/pizzeria.webp | Christopher Chung | https://unsplash.com/photos/uzWpbXFNU6c |
 | marketing/plating.webp | Lucas Law | https://unsplash.com/photos/CPc-PzFL9H4 |
