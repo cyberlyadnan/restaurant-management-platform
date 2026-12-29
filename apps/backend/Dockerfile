@@ -94,6 +94,8 @@ COPY --from=builder /repo/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=builder /repo/apps/backend/dist ./apps/backend/dist
 COPY --from=builder /repo/apps/backend/prisma ./apps/backend/prisma
 COPY --from=builder /repo/apps/backend/package.json ./apps/backend/package.json
+# prisma/seed.ts imports other .ts files; without this ts-node loads it as ESM and cannot find them.
+COPY --from=builder /repo/apps/backend/tsconfig.json ./apps/backend/tsconfig.json
 COPY --from=builder /repo/packages/types/dist ./packages/types/dist
 COPY --from=builder /repo/packages/types/package.json ./packages/types/package.json
 COPY --from=builder /repo/packages/types/node_modules ./packages/types/node_modules
