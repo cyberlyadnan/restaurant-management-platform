@@ -1,6 +1,6 @@
 "use client";
 
-import type { BillingPeriod, PlanDto, PlatformDashboardStats, PlatformLoginDto, PlatformSessionUser, RestaurantStatus, SubscriptionPaymentMethod, SubscriptionStatus, ThemeColorPreset, ThemeMode, UiTheme, UpdateThemeSettingsDto } from "@nodedr-restaurant/types";
+import type { BillingPeriod, PlanDto, PlatformDashboardStats, PlatformLoginDto, PlatformSessionUser, RestaurantStatus, SidebarStyle, SubscriptionPaymentMethod, SubscriptionStatus, ThemeColorPreset, ThemeMode, UiTheme, UpdateThemeSettingsDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -66,6 +66,7 @@ export interface AdminRestaurantDetail {
     themeMode?: ThemeMode;
     themeColor?: ThemeColorPreset;
     themeCustomColor?: string | null;
+    themeSidebarStyle?: SidebarStyle;
     featureGrants: string[];
     featureBlocks: string[];
     branches: { id: string; name: string; address: string | null; phone: string | null }[];

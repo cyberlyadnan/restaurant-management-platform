@@ -70,6 +70,7 @@ function Detail({ restaurant }: { restaurant: Restaurant }) {
               mode: restaurant.themeMode,
               color: restaurant.themeColor,
               customColor: restaurant.themeCustomColor,
+              sidebarStyle: restaurant.themeSidebarStyle,
             }}
             saving={saveTheme.isPending}
             livePreview={false}

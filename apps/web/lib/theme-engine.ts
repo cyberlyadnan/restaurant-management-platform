@@ -1,4 +1,4 @@
-import type { ThemeColorPreset, UiTheme } from "@nodedr-restaurant/types";
+import type { SidebarStyle, ThemeColorPreset, UiTheme } from "@nodedr-restaurant/types";
 
 export interface ThemePresetMeta {
   key: Exclude<ThemeColorPreset, "custom">;
@@ -12,6 +12,20 @@ export interface ThemePresetMeta {
   darkPrimaryFg: string;
   darkAccent: string;
   darkAccentFg: string;
+  deepSidebar: string;
+  deepSidebarEnd: string;
+  deepSidebarFg: string;
+  deepSidebarAccent: string;
+  deepSidebarPrimary: string;
+  deepSidebarPrimaryFg: string;
+  deepSidebarBorder: string;
+  vibrantSidebar: string;
+  vibrantSidebarEnd: string;
+  vibrantSidebarFg: string;
+  vibrantSidebarAccent: string;
+  vibrantSidebarPrimary: string;
+  vibrantSidebarPrimaryFg: string;
+  vibrantSidebarBorder: string;
 }
 
 export const THEME_PRESETS: ThemePresetMeta[] = [
@@ -21,12 +35,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#0b7a56",
     lightPrimary: "#0b7a56",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#e6f4ee",
-    lightAccentFg: "#095c41",
+    lightAccent: "#e4f4ec",
+    lightAccentFg: "#08573d",
     darkPrimary: "#2bb583",
     darkPrimaryFg: "#04150e",
     darkAccent: "#14352a",
     darkAccentFg: "#7fdcb6",
+    deepSidebar: "#0d241c",
+    deepSidebarEnd: "#081611",
+    deepSidebarFg: "#b8cdc4",
+    deepSidebarAccent: "#183a2d",
+    deepSidebarPrimary: "#f2a93b",
+    deepSidebarPrimaryFg: "#1c1203",
+    deepSidebarBorder: "#1d3a2f",
+    vibrantSidebar: "#0b6b4b",
+    vibrantSidebarEnd: "#074c35",
+    vibrantSidebarFg: "#dbf5ea",
+    vibrantSidebarAccent: "#13825c",
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#1c1502",
+    vibrantSidebarBorder: "#1a8863",
   },
   {
     key: "black",
@@ -34,12 +62,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#111827",
     lightPrimary: "#111827",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#f1f5f9",
+    lightAccent: "#e8edf3",
     lightAccentFg: "#0f172a",
     darkPrimary: "#f4f4f5",
     darkPrimaryFg: "#09090b",
     darkAccent: "#27272a",
     darkAccentFg: "#f4f4f5",
+    deepSidebar: "#14161b",
+    deepSidebarEnd: "#0a0b0e",
+    deepSidebarFg: "#b4bac6",
+    deepSidebarAccent: "#242731",
+    deepSidebarPrimary: "#f8fafc",
+    deepSidebarPrimaryFg: "#09090b",
+    deepSidebarBorder: "#292d38",
+    vibrantSidebar: "#1c1c20",
+    vibrantSidebarEnd: "#09090b",
+    vibrantSidebarFg: "#d4d4d8",
+    vibrantSidebarAccent: "#2b2b33",
+    vibrantSidebarPrimary: "#f4f4f5",
+    vibrantSidebarPrimaryFg: "#09090b",
+    vibrantSidebarBorder: "#32323b",
   },
   {
     key: "red",
@@ -47,12 +89,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#dc2626",
     lightPrimary: "#dc2626",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#fef2f2",
+    lightAccent: "#fee2e2",
     lightAccentFg: "#991b1b",
     darkPrimary: "#f87171",
     darkPrimaryFg: "#2a0707",
     darkAccent: "#3b1315",
     darkAccentFg: "#fca5a5",
+    deepSidebar: "#250c10",
+    deepSidebarEnd: "#150608",
+    deepSidebarFg: "#e6c3c8",
+    deepSidebarAccent: "#3e151c",
+    deepSidebarPrimary: "#fb7185",
+    deepSidebarPrimaryFg: "#240409",
+    deepSidebarBorder: "#4a1b23",
+    vibrantSidebar: "#991b1b",
+    vibrantSidebarEnd: "#6f1111",
+    vibrantSidebarFg: "#fee2e2",
+    vibrantSidebarAccent: "#b91c1c",
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#1f1402",
+    vibrantSidebarBorder: "#b82c2c",
   },
   {
     key: "blue",
@@ -60,12 +116,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#2563eb",
     lightPrimary: "#2563eb",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#eff6ff",
+    lightAccent: "#dbeafe",
     lightAccentFg: "#1e40af",
     darkPrimary: "#60a5fa",
     darkPrimaryFg: "#081833",
     darkAccent: "#172554",
     darkAccentFg: "#93c5fd",
+    deepSidebar: "#0e1a33",
+    deepSidebarEnd: "#081021",
+    deepSidebarFg: "#bed1eb",
+    deepSidebarAccent: "#192d55",
+    deepSidebarPrimary: "#60a5fa",
+    deepSidebarPrimaryFg: "#071630",
+    deepSidebarBorder: "#203864",
+    vibrantSidebar: "#1d4ed8",
+    vibrantSidebarEnd: "#1e3a8a",
+    vibrantSidebarFg: "#dbeafe",
+    vibrantSidebarAccent: "#2563eb",
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#1c1402",
+    vibrantSidebarBorder: "#3b6ff0",
   },
   {
     key: "indigo",
@@ -73,12 +143,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#4f46e5",
     lightPrimary: "#4f46e5",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#eef2ff",
+    lightAccent: "#e0e7ff",
     lightAccentFg: "#3730a3",
     darkPrimary: "#818cf8",
     darkPrimaryFg: "#110f33",
     darkAccent: "#1e1b4b",
     darkAccentFg: "#a5b4fc",
+    deepSidebar: "#151230",
+    deepSidebarEnd: "#0b0a1e",
+    deepSidebarFg: "#cac6ec",
+    deepSidebarAccent: "#252052",
+    deepSidebarPrimary: "#a5b4fc",
+    deepSidebarPrimaryFg: "#110f33",
+    deepSidebarBorder: "#2d2861",
+    vibrantSidebar: "#4338ca",
+    vibrantSidebarEnd: "#312e81",
+    vibrantSidebarFg: "#e0e7ff",
+    vibrantSidebarAccent: "#4f46e5",
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#1c1402",
+    vibrantSidebarBorder: "#5d55ea",
   },
   {
     key: "amber",
@@ -86,12 +170,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#d97706",
     lightPrimary: "#b45309",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#fffbeb",
+    lightAccent: "#fef3c7",
     lightAccentFg: "#92400e",
     darkPrimary: "#fbbf24",
     darkPrimaryFg: "#261502",
     darkAccent: "#3b2307",
     darkAccentFg: "#fcd34d",
+    deepSidebar: "#221507",
+    deepSidebarEnd: "#140c03",
+    deepSidebarFg: "#e5cfb3",
+    deepSidebarAccent: "#3a250c",
+    deepSidebarPrimary: "#fbbf24",
+    deepSidebarPrimaryFg: "#261502",
+    deepSidebarBorder: "#472e11",
+    vibrantSidebar: "#92400e",
+    vibrantSidebarEnd: "#71300b",
+    vibrantSidebarFg: "#fef3c7",
+    vibrantSidebarAccent: "#b45309",
+    vibrantSidebarPrimary: "#fde68a",
+    vibrantSidebarPrimaryFg: "#261502",
+    vibrantSidebarBorder: "#c46212",
   },
   {
     key: "rose",
@@ -99,12 +197,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#9f1239",
     lightPrimary: "#9f1239",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#fff1f2",
+    lightAccent: "#ffe4e6",
     lightAccentFg: "#881337",
     darkPrimary: "#fb7185",
     darkPrimaryFg: "#28050d",
     darkAccent: "#3b101b",
     darkAccentFg: "#fda4af",
+    deepSidebar: "#250b15",
+    deepSidebarEnd: "#15050b",
+    deepSidebarFg: "#e8c2d0",
+    deepSidebarAccent: "#3f1324",
+    deepSidebarPrimary: "#fb7185",
+    deepSidebarPrimaryFg: "#28050d",
+    deepSidebarBorder: "#4c192d",
+    vibrantSidebar: "#9f1239",
+    vibrantSidebarEnd: "#780e2b",
+    vibrantSidebarFg: "#ffe4e6",
+    vibrantSidebarAccent: "#be123c",
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#211502",
+    vibrantSidebarBorder: "#ce254e",
   },
   {
     key: "teal",
@@ -112,12 +224,26 @@ export const THEME_PRESETS: ThemePresetMeta[] = [
     swatch: "#0f766e",
     lightPrimary: "#0f766e",
     lightPrimaryFg: "#ffffff",
-    lightAccent: "#f0fdfa",
+    lightAccent: "#ccfbf1",
     lightAccentFg: "#115e59",
     darkPrimary: "#2dd4bf",
     darkPrimaryFg: "#042421",
     darkAccent: "#113633",
     darkAccentFg: "#5eead4",
+    deepSidebar: "#0a2021",
+    deepSidebarEnd: "#051314",
+    deepSidebarFg: "#b5d6d6",
+    deepSidebarAccent: "#13393b",
+    deepSidebarPrimary: "#2dd4bf",
+    deepSidebarPrimaryFg: "#042421",
+    deepSidebarBorder: "#184649",
+    vibrantSidebar: "#0f766e",
+    vibrantSidebarEnd: "#115e59",
+    vibrantSidebarFg: "#ccfbf1",
+    vibrantSidebarAccent: "#0d9488",
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#1b1402",
+    vibrantSidebarBorder: "#1ea397",
   },
 ];
 
@@ -201,10 +327,9 @@ function buildCustomPalette(rawHex: string): ThemePresetMeta {
 
   const lightPrimary = validHex;
   const lightPrimaryFg = lum > 0.42 ? "#111827" : "#ffffff";
-  const lightAccent = mixHex(validHex, "#ffffff", 0.91);
-  const lightAccentFg = l > 35 ? hslToHex(h, Math.min(s, 85), 26) : validHex;
+  const lightAccent = mixHex(validHex, "#ffffff", 0.88);
+  const lightAccentFg = l > 35 ? hslToHex(h, Math.min(s, 85), 25) : validHex;
 
-  // For dark surfaces, keep primary bright enough to read cleanly against #121215
   const darkPrimary =
     s < 8 && l < 25
       ? "#f4f4f5"
@@ -214,6 +339,21 @@ function buildCustomPalette(rawHex: string): ThemePresetMeta {
   const darkPrimaryFg = relativeLuminance(darkPrimary) > 0.42 ? "#09090b" : "#ffffff";
   const darkAccent = mixHex(darkPrimary, "#121215", 0.8);
   const darkAccentFg = mixHex(darkPrimary, "#ffffff", 0.35);
+
+  const deepSat = s < 10 ? s : Math.min(55, Math.max(32, s));
+  const deepSidebar = hslToHex(h, deepSat, 11);
+  const deepSidebarEnd = hslToHex(h, deepSat, 6.5);
+  const deepSidebarFg = mixHex("#ffffff", darkPrimary, 0.25);
+  const deepSidebarAccent = hslToHex(h, deepSat, 18);
+  const deepSidebarBorder = hslToHex(h, deepSat, 22);
+
+  const vibrantBase =
+    l > 42 ? hslToHex(h, Math.min(82, Math.max(s, 45)), 34) : validHex;
+  const vibrantSidebar = vibrantBase;
+  const vibrantSidebarEnd = mixHex(vibrantBase, "#000000", 0.26);
+  const vibrantSidebarFg = mixHex("#ffffff", vibrantBase, 0.14);
+  const vibrantSidebarAccent = mixHex(vibrantBase, "#ffffff", 0.14);
+  const vibrantSidebarBorder = mixHex(vibrantBase, "#ffffff", 0.22);
 
   return {
     key: "evergreen",
@@ -227,6 +367,20 @@ function buildCustomPalette(rawHex: string): ThemePresetMeta {
     darkPrimaryFg,
     darkAccent,
     darkAccentFg,
+    deepSidebar,
+    deepSidebarEnd,
+    deepSidebarFg,
+    deepSidebarAccent,
+    deepSidebarPrimary: darkPrimary,
+    deepSidebarPrimaryFg: darkPrimaryFg,
+    deepSidebarBorder,
+    vibrantSidebar,
+    vibrantSidebarEnd,
+    vibrantSidebarFg,
+    vibrantSidebarAccent,
+    vibrantSidebarPrimary: "#fde047",
+    vibrantSidebarPrimaryFg: "#1c1402",
+    vibrantSidebarBorder,
   };
 }
 
@@ -242,22 +396,61 @@ export function resolvePalette(theme?: Partial<UiTheme> | null): ThemePresetMeta
   return THEME_PRESETS[0];
 }
 
+export function resolveSidebarTokens(p: ThemePresetMeta, style: SidebarStyle = "deep") {
+  if (style === "vibrant") {
+    return {
+      sidebar: p.vibrantSidebar,
+      sidebarDeep: p.vibrantSidebarEnd,
+      sidebarFg: p.vibrantSidebarFg,
+      sidebarAccent: p.vibrantSidebarAccent,
+      sidebarAccentFg: "#ffffff",
+      sidebarPrimary: p.vibrantSidebarPrimary,
+      sidebarPrimaryFg: p.vibrantSidebarPrimaryFg,
+      sidebarBorder: p.vibrantSidebarBorder,
+      sidebarRing: p.vibrantSidebarPrimary,
+    };
+  }
+  return {
+    sidebar: p.deepSidebar,
+    sidebarDeep: p.deepSidebarEnd,
+    sidebarFg: p.deepSidebarFg,
+    sidebarAccent: p.deepSidebarAccent,
+    sidebarAccentFg: "#ffffff",
+    sidebarPrimary: p.deepSidebarPrimary,
+    sidebarPrimaryFg: p.deepSidebarPrimaryFg,
+    sidebarBorder: p.deepSidebarBorder,
+    sidebarRing: p.deepSidebarPrimary,
+  };
+}
+
 export function buildThemeCss(theme?: Partial<UiTheme> | null): string {
   const p = resolvePalette(theme);
-  const lightSidebarPrimary =
-    relativeLuminance(p.lightPrimary) > 0.5 ? p.lightAccentFg : p.lightPrimary;
+  const s = resolveSidebarTokens(p, theme?.sidebarStyle ?? "deep");
+  const lightCanvas = mixHex("#eef2f6", p.lightPrimary, 0.035);
+  const lightBorder = mixHex("#dce3ec", p.lightPrimary, 0.07);
+  const lightMuted = mixHex("#e5ebf2", p.lightPrimary, 0.05);
+
   const lightVars = [
+    `--background: ${lightCanvas}`,
+    `--border: ${lightBorder}`,
+    `--input: ${mixHex(lightBorder, "#94a3b8", 0.2)}`,
+    `--muted: ${lightMuted}`,
+    `--secondary: ${lightMuted}`,
     `--primary: ${p.lightPrimary}`,
     `--primary-foreground: ${p.lightPrimaryFg}`,
     `--accent: ${p.lightAccent}`,
     `--accent-foreground: ${p.lightAccentFg}`,
     `--ring: ${p.lightPrimary}`,
-    `--sidebar-primary: ${lightSidebarPrimary}`,
-    `--sidebar-primary-foreground: ${p.lightPrimaryFg}`,
-    `--sidebar-accent: ${p.lightAccent}`,
-    `--sidebar-accent-foreground: ${p.lightAccentFg}`,
-    `--sidebar-ring: ${lightSidebarPrimary}`,
-    `--chart-1: ${lightSidebarPrimary}`,
+    `--sidebar: ${s.sidebar}`,
+    `--sidebar-deep: ${s.sidebarDeep}`,
+    `--sidebar-foreground: ${s.sidebarFg}`,
+    `--sidebar-primary: ${s.sidebarPrimary}`,
+    `--sidebar-primary-foreground: ${s.sidebarPrimaryFg}`,
+    `--sidebar-accent: ${s.sidebarAccent}`,
+    `--sidebar-accent-foreground: ${s.sidebarAccentFg}`,
+    `--sidebar-border: ${s.sidebarBorder}`,
+    `--sidebar-ring: ${s.sidebarRing}`,
+    `--chart-1: ${p.lightPrimary}`,
   ].join("; ");
 
   const darkVars = [
@@ -266,11 +459,15 @@ export function buildThemeCss(theme?: Partial<UiTheme> | null): string {
     `--accent: ${p.darkAccent}`,
     `--accent-foreground: ${p.darkAccentFg}`,
     `--ring: ${p.darkPrimary}`,
-    `--sidebar-primary: ${p.darkPrimary}`,
-    `--sidebar-primary-foreground: ${p.darkPrimaryFg}`,
-    `--sidebar-accent: ${p.darkAccent}`,
-    `--sidebar-accent-foreground: ${p.darkAccentFg}`,
-    `--sidebar-ring: ${p.darkPrimary}`,
+    `--sidebar: ${s.sidebar}`,
+    `--sidebar-deep: ${s.sidebarDeep}`,
+    `--sidebar-foreground: ${s.sidebarFg}`,
+    `--sidebar-primary: ${s.sidebarPrimary}`,
+    `--sidebar-primary-foreground: ${s.sidebarPrimaryFg}`,
+    `--sidebar-accent: ${s.sidebarAccent}`,
+    `--sidebar-accent-foreground: ${s.sidebarAccentFg}`,
+    `--sidebar-border: ${s.sidebarBorder}`,
+    `--sidebar-ring: ${s.sidebarRing}`,
     `--chart-1: ${p.darkPrimary}`,
   ].join("; ");
 

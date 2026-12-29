@@ -38,7 +38,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.sub },
       include: {
         role: { include: { permissions: { include: { permission: true } } } },
-        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true } },
+        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
       },
     });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { BranchSettingsDto, RestaurantSettingsDto, ThemeColorPreset, ThemeMode } from "@nodedr-restaurant/types";
+import type { BranchSettingsDto, RestaurantSettingsDto, SidebarStyle, ThemeColorPreset, ThemeMode } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -16,6 +16,7 @@ export interface RestaurantSettings {
   themeMode: ThemeMode;
   themeColor: ThemeColorPreset;
   themeCustomColor: string | null;
+  themeSidebarStyle: SidebarStyle;
 }
 
 export interface BranchSettings {

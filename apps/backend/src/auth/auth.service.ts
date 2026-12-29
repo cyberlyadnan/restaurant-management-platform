@@ -50,7 +50,7 @@ export class AuthService {
       where: { email: dto.email, isActive: true },
       include: {
         role: { include: { permissions: { include: { permission: true } } } },
-        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true } },
+        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
       },
     });
 
@@ -137,7 +137,7 @@ export class AuthService {
         },
         include: {
           role: { include: { permissions: { include: { permission: true } } } },
-          restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true } },
+          restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
         },
       });
 
@@ -156,7 +156,7 @@ export class AuthService {
       where: { id: dto.userId },
       include: {
         role: { include: { permissions: { include: { permission: true } } } },
-        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true } },
+        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
       },
     });
 

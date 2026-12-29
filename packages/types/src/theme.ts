@@ -3,6 +3,9 @@ import { z } from "zod";
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
+export const SIDEBAR_STYLES = ["deep", "vibrant"] as const;
+export type SidebarStyle = (typeof SIDEBAR_STYLES)[number];
+
 export const THEME_COLOR_PRESETS = [
   "evergreen",
   "black",
@@ -25,6 +28,7 @@ export const uiThemeSchema = z.object({
   mode: z.enum(THEME_MODES).default("light"),
   color: z.enum(THEME_COLOR_PRESETS).default("evergreen"),
   customColor: hexColorSchema.nullable().optional(),
+  sidebarStyle: z.enum(SIDEBAR_STYLES).default("deep"),
 });
 export type UiTheme = z.infer<typeof uiThemeSchema>;
 
@@ -33,6 +37,7 @@ export const updateThemeSettingsSchema = z
     themeMode: z.enum(THEME_MODES).optional(),
     themeColor: z.enum(THEME_COLOR_PRESETS).optional(),
     themeCustomColor: z.union([hexColorSchema, z.literal(""), z.null()]).optional(),
+    themeSidebarStyle: z.enum(SIDEBAR_STYLES).optional(),
   })
   .transform((v) => ({
     ...v,
@@ -44,4 +49,5 @@ export const DEFAULT_UI_THEME: UiTheme = {
   mode: "light",
   color: "evergreen",
   customColor: null,
+  sidebarStyle: "deep",
 };

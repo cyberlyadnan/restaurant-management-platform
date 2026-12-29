@@ -359,6 +359,9 @@ export class PlatformRestaurantsController {
         ...(dto.themeCustomColor !== undefined
           ? { themeCustomColor: dto.themeCustomColor }
           : {}),
+        ...(dto.themeSidebarStyle !== undefined
+          ? { themeSidebarStyle: dto.themeSidebarStyle }
+          : {}),
       },
     });
 
@@ -372,6 +375,7 @@ export class PlatformRestaurantsController {
           themeMode: restaurant.themeMode,
           themeColor: restaurant.themeColor,
           themeCustomColor: restaurant.themeCustomColor,
+          themeSidebarStyle: restaurant.themeSidebarStyle,
         },
       },
     });

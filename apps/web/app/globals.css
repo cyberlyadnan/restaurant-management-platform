@@ -40,6 +40,7 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-deep: var(--sidebar-deep);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -73,8 +74,8 @@
 }
 
 :root {
-  /* Clean White theme across the entire app shell, sidebar, and surfaces. */
-  --background: #f8fafc;
+  /* Crisp light workspace over a cool mist canvas paired with a rich themed sidebar. */
+  --background: #eef2f6;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
@@ -82,16 +83,16 @@
   --popover-foreground: #0f172a;
   --primary: #0b7a56;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
+  --secondary: #e5ebf2;
   --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #e6f4ee;
-  --accent-foreground: #095c41;
+  --muted: #e5ebf2;
+  --muted-foreground: #5b6779;
+  --accent: #e4f4ec;
+  --accent-foreground: #08573d;
   --destructive: #c4352b;
   --success: #0b7a56;
   --warning: #a8620a;
-  --border: #e2e8f0;
+  --border: #dce3ec;
   --input: #cbd5e1;
   --ring: #0b7a56;
   /* Checked for colour-blind separation; orange needs a visible label or the
@@ -101,56 +102,58 @@
   --chart-3: #2f6bde;
   --chart-4: #cf4283;
   --chart-5: #7b5bd6;
-  --chart-track: #e8edf2;
+  --chart-track: #e2e8f0;
   --chart-muted: #94a3b8;
   --radius: 0.75rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #475569;
-  --sidebar-primary: #0b7a56;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e6f4ee;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #0b7a56;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -16px rgb(15 23 42 / 0.08);
+  --sidebar: #0d241c;
+  --sidebar-deep: #081611;
+  --sidebar-foreground: #b8cdc4;
+  --sidebar-primary: #f2a93b;
+  --sidebar-primary-foreground: #1c1203;
+  --sidebar-accent: #183a2d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1d3a2f;
+  --sidebar-ring: #f2a93b;
+  --shadow-card: 0 1px 3px rgb(15 23 42 / 0.06), 0 10px 26px -18px rgb(15 23 42 / 0.14);
 }
 
 .dark {
-  --background: #09090b;
+  --background: #090a0d;
   --foreground: #f4f4f5;
-  --card: #121215;
+  --card: #121318;
   --card-foreground: #f4f4f5;
-  --popover: #18181b;
+  --popover: #181920;
   --popover-foreground: #f4f4f5;
   --primary: #2bb583;
   --primary-foreground: #04150e;
-  --secondary: #1e1e24;
+  --secondary: #1e2028;
   --secondary-foreground: #f4f4f5;
-  --muted: #18181b;
+  --muted: #181a20;
   --muted-foreground: #a1a1aa;
   --accent: #14352a;
   --accent-foreground: #7fdcb6;
   --destructive: #f0776d;
   --success: #34c08d;
   --warning: #eeb04f;
-  --border: #27272a;
-  --input: #3f3f46;
+  --border: #272932;
+  --input: #3f414d;
   --ring: #2bb583;
   --chart-1: #10a878;
   --chart-2: #d07d12;
   --chart-3: #4f87f0;
   --chart-4: #d9558f;
   --chart-5: #9a80ee;
-  --chart-track: #1f1f24;
+  --chart-track: #1f2128;
   --chart-muted: #52525b;
-  --sidebar: #0e0e11;
-  --sidebar-foreground: #a1a1aa;
-  --sidebar-primary: #2bb583;
-  --sidebar-primary-foreground: #04150e;
-  --sidebar-accent: #1c1c22;
+  --sidebar: #0d241c;
+  --sidebar-deep: #081611;
+  --sidebar-foreground: #b8cdc4;
+  --sidebar-primary: #f2a93b;
+  --sidebar-primary-foreground: #1c1203;
+  --sidebar-accent: #183a2d;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #2bb583;
+  --sidebar-border: #1d3a2f;
+  --sidebar-ring: #f2a93b;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 

@@ -1,7 +1,9 @@
 import {
   DEFAULT_UI_THEME,
+  SIDEBAR_STYLES,
   THEME_COLOR_PRESETS,
   THEME_MODES,
+  type SidebarStyle,
   type ThemeColorPreset,
   type ThemeMode,
   type UiTheme,
@@ -11,6 +13,7 @@ export interface ThemeColumns {
   themeMode?: string | null;
   themeColor?: string | null;
   themeCustomColor?: string | null;
+  themeSidebarStyle?: string | null;
 }
 
 export function toUiTheme(row?: ThemeColumns | null): UiTheme {
@@ -25,5 +28,8 @@ export function toUiTheme(row?: ThemeColumns | null): UiTheme {
     row.themeCustomColor && /^#[0-9a-fA-F]{6}$/.test(row.themeCustomColor)
       ? row.themeCustomColor.toLowerCase()
       : null;
-  return { mode, color, customColor };
+  const sidebarStyle = SIDEBAR_STYLES.includes(row.themeSidebarStyle as SidebarStyle)
+    ? (row.themeSidebarStyle as SidebarStyle)
+    : DEFAULT_UI_THEME.sidebarStyle;
+  return { mode, color, customColor, sidebarStyle };
 }

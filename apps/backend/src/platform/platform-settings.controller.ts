@@ -38,12 +38,16 @@ export class PlatformSettingsController {
         themeMode: dto.themeMode ?? 'light',
         themeColor: dto.themeColor ?? 'evergreen',
         themeCustomColor: dto.themeCustomColor ?? null,
+        themeSidebarStyle: dto.themeSidebarStyle ?? 'deep',
       },
       update: {
         ...(dto.themeMode !== undefined ? { themeMode: dto.themeMode } : {}),
         ...(dto.themeColor !== undefined ? { themeColor: dto.themeColor } : {}),
         ...(dto.themeCustomColor !== undefined
           ? { themeCustomColor: dto.themeCustomColor }
+          : {}),
+        ...(dto.themeSidebarStyle !== undefined
+          ? { themeSidebarStyle: dto.themeSidebarStyle }
           : {}),
       },
     });
@@ -58,6 +62,7 @@ export class PlatformSettingsController {
           themeMode: row.themeMode,
           themeColor: row.themeColor,
           themeCustomColor: row.themeCustomColor,
+          themeSidebarStyle: row.themeSidebarStyle,
         },
       },
     });

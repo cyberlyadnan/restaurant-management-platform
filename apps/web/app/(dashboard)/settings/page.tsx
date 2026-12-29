@@ -30,6 +30,7 @@ export default function SettingsPage() {
               mode: restaurant.themeMode,
               color: restaurant.themeColor,
               customColor: restaurant.themeCustomColor,
+              sidebarStyle: restaurant.themeSidebarStyle,
             }}
             saving={saveTheme.isPending}
             onSave={(dto) => saveTheme.mutate(dto, saved)}

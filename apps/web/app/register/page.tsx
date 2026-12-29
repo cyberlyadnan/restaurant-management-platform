@@ -38,9 +38,9 @@ function RegisterForm() {
       footer={<>Already with us? <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link></>}
       side={plan && (
         <div className="w-full max-w-md">
-          <p className="font-heading text-5xl font-semibold tracking-[-0.03em] text-sidebar-accent-foreground">{plan.name}</p>
+          <p className="font-heading text-5xl font-semibold tracking-[-0.03em] text-white">{plan.name}</p>
           <p className="mt-3 text-lg leading-relaxed">{plan.description}</p>
-          <ul className="mt-8 divide-y divide-sidebar-border border-y border-sidebar-border">{highlights.map((f) => <li key={f.key} className="flex gap-3 py-3"><Check className="mt-0.5 size-4 shrink-0 text-sidebar-primary" /><span><span className="font-medium text-sidebar-accent-foreground">{f.label}</span><span className="block text-sm">{f.description}</span></span></li>)}</ul>
+          <ul className="mt-8 divide-y divide-sidebar-border border-y border-sidebar-border">{highlights.map((f) => <li key={f.key} className="flex gap-3 py-3"><Check className="mt-0.5 size-4 shrink-0 text-sidebar-primary" /><span><span className="font-medium text-white">{f.label}</span><span className="block text-sm">{f.description}</span></span></li>)}</ul>
           <p className="mt-6">After the trial, {money(plan.monthlyPrice)} a month, or {money(plan.yearlyPrice)} a year.</p>
         </div>
       )}
