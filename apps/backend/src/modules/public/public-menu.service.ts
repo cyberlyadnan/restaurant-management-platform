@@ -5,19 +5,29 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { CartItemDto } from '@nodedr-restaurant/types';
+import type { CartItemDto, GuestCheckInDto } from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
 import { PrismaService } from '../../prisma/prisma.service';
-import { minutesOfDay, withinHours } from '../../common/time';
+import { dayKey, minutesOfDay, weekdayOf, withinHours } from '../../common/time';
 import { toUiTheme } from '../../common/theme';
 import { EntitlementService } from '../../common/services/entitlement.service';
 
 export interface QrTableSessionPayload {
-  type: 'table_qr_session';
+  type: 'table_guest_session' | 'table_qr_session';
   restaurantId: string;
   branchId: string;
   tableId: string;
   qrToken: string;
+}
+
+export interface QrGuestSessionPayload {
+  type: 'table_guest_session';
+  restaurantId: string;
+  branchId: string;
+  tableId: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
 }
 
 @Injectable()
@@ -63,22 +73,183 @@ export class PublicMenuService {
       expiresIn: '2h',
     });
 
+    const [orderingEnabled, offersEnabled, feedbackEnabled, activeOffers] =
+      await Promise.all([
+        this.entitlement.canUseFeature(branch.restaurantId, 'qr_ordering'),
+        this.entitlement.canUseFeature(branch.restaurantId, 'offers'),
+        this.entitlement.canUseFeature(branch.restaurantId, 'feedback'),
+        this.activeBranchOffers(branch.id, timeZone),
+      ]);
+
     return {
       // Without QR ordering in the plan the page is a browse-only menu.
-      orderingEnabled: await this.entitlement.canUseFeature(
-        branch.restaurantId,
-        'qr_ordering',
-      ),
+      orderingEnabled,
+      feedbackEnabled,
       restaurantName: branch.restaurant.name,
       logoUrl: branch.restaurant.logoUrl,
+      currency: branch.restaurant.currency,
       branchName: branch.name,
+      branchAddress: branch.address,
+      branchPhone: branch.phone,
+      googleReviewUrl: branch.googleReviewUrl,
+      upiEnabled: Boolean(branch.upiVpa),
       tableName: table.name ?? `Table ${table.number}`,
       tableId: table.id,
       branchId: branch.id,
       restaurantId: branch.restaurantId,
       tableSessionToken,
+      activeOffers: offersEnabled ? activeOffers : [],
       categories: await this.categories(branch.id, timeZone),
     };
+  }
+
+  private normalizePhone(raw: string): { normalized: string; tail10: string } {
+    const cleaned = raw.trim().replace(/[\s()-]/g, '');
+    const digits = cleaned.replace(/\D/g, '');
+    const tail10 = digits.length >= 10 ? digits.slice(-10) : digits;
+    return { normalized: cleaned.startsWith('+') ? cleaned : tail10 || cleaned, tail10 };
+  }
+
+  async checkInGuest(qrToken: string, dto: GuestCheckInDto) {
+    const table = await this.resolveTable(qrToken);
+    const branch = table.floor.branch;
+    if (dto.tableSessionToken) {
+      this.verifyTableSessionToken(dto.tableSessionToken, branch.id, table.id);
+    }
+
+    const { normalized, tail10 } = this.normalizePhone(dto.phone);
+    const birthdayDate = dto.birthday
+      ? new Date(`${dto.birthday}T12:00:00.000Z`)
+      : undefined;
+
+    const existing = await this.prisma.customer.findFirst({
+      where: {
+        branchId: branch.id,
+        OR: [
+          { phone: normalized },
+          ...(tail10.length >= 8 ? [{ phone: { endsWith: tail10 } }] : []),
+        ],
+      },
+    });
+
+    const customer = existing
+      ? await this.prisma.customer.update({
+          where: { id: existing.id },
+          data: {
+            name: dto.name.trim(),
+            phone: existing.phone ?? normalized,
+            ...(birthdayDate ? { birthday: birthdayDate } : {}),
+            marketingOptIn: dto.marketingOptIn,
+            lastQrCheckInAt: new Date(),
+          },
+        })
+      : await this.prisma.customer.create({
+          data: {
+            branchId: branch.id,
+            name: dto.name.trim(),
+            phone: normalized,
+            birthday: birthdayDate,
+            marketingOptIn: dto.marketingOptIn,
+            source: 'QR_TABLE',
+            lastQrCheckInAt: new Date(),
+          },
+        });
+
+    // Attach this checked-in guest to any open order on the table that has no customer yet.
+    await this.prisma.order.updateMany({
+      where: {
+        branchId: branch.id,
+        tableId: table.id,
+        status: { in: ['OPEN', 'PARTIALLY_PAID'] },
+        customerId: null,
+      },
+      data: {
+        customerId: customer.id,
+        guestName: customer.name ?? dto.name.trim(),
+      },
+    });
+
+    const guestPayload: QrGuestSessionPayload = {
+      type: 'table_guest_session',
+      restaurantId: branch.restaurantId,
+      branchId: branch.id,
+      tableId: table.id,
+      customerId: customer.id,
+      customerName: customer.name ?? dto.name.trim(),
+      customerPhone: customer.phone ?? normalized,
+    };
+
+    const guestSessionToken = this.jwt.sign(guestPayload, {
+      expiresIn: '6h',
+    });
+
+    return {
+      guestSessionToken,
+      customer: {
+        id: customer.id,
+        name: customer.name ?? dto.name.trim(),
+        phone: customer.phone ?? normalized,
+        birthday: customer.birthday
+          ? customer.birthday.toISOString().slice(0, 10)
+          : null,
+        loyaltyPoints: customer.loyaltyPoints,
+        marketingOptIn: customer.marketingOptIn,
+      },
+    };
+  }
+
+  private async activeBranchOffers(branchId: string, timeZone: string) {
+    const now = new Date();
+    const today = dayKey(now, timeZone);
+    const weekday = weekdayOf(today);
+    const minute = minutesOfDay(now, timeZone);
+
+    const offers = await this.prisma.offer.findMany({
+      where: { branchId, isActive: true },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        type: true,
+        value: true,
+        minOrder: true,
+        maxDiscount: true,
+        startsAt: true,
+        endsAt: true,
+        daysOfWeek: true,
+        startTime: true,
+        endTime: true,
+        usageLimit: true,
+        usedCount: true,
+      },
+    });
+
+    return offers
+      .filter((o) => {
+        if (o.startsAt && now < o.startsAt) return false;
+        if (o.endsAt && now >= o.endsAt) return false;
+        if (o.usageLimit !== null && o.usedCount >= o.usageLimit) return false;
+        if (o.daysOfWeek.length > 0 && !o.daysOfWeek.includes(weekday)) return false;
+        if (o.startTime && o.endTime) {
+          const start = Number(o.startTime.slice(0, 2)) * 60 + Number(o.startTime.slice(3, 5));
+          const end = Number(o.endTime.slice(0, 2)) * 60 + Number(o.endTime.slice(3, 5));
+          const overnight = end <= start;
+          if (overnight ? minute < start && minute >= end : minute < start || minute >= end) {
+            return false;
+          }
+        }
+        return true;
+      })
+      .map((o) => ({
+        id: o.id,
+        code: o.code,
+        name: o.name,
+        type: o.type,
+        value: Number(o.value),
+        minOrder: Number(o.minOrder),
+        maxDiscount: o.maxDiscount ? Number(o.maxDiscount) : null,
+      }));
   }
 
   /** What a guest may order right now, whichever public page is asking. */
@@ -232,6 +403,28 @@ export class PublicMenuService {
     } catch (err) {
       if (err instanceof ForbiddenException) throw err;
       throw new ForbiddenException('Invalid or expired table session token');
+    }
+  }
+
+  verifyGuestSessionToken(
+    token: string,
+    expectedBranchId: string,
+    expectedTableId: string,
+  ): QrGuestSessionPayload {
+    try {
+      const payload = this.jwt.verify<QrGuestSessionPayload>(token);
+      if (
+        payload.type !== 'table_guest_session' ||
+        payload.branchId !== expectedBranchId ||
+        payload.tableId !== expectedTableId ||
+        !payload.customerId
+      ) {
+        throw new ForbiddenException('Guest session mismatch for this table');
+      }
+      return payload;
+    } catch (err) {
+      if (err instanceof ForbiddenException) throw err;
+      throw new ForbiddenException('Invalid or expired guest check-in session');
     }
   }
 }

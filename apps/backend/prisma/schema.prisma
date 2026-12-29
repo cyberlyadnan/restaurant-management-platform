@@ -703,6 +703,7 @@ model Table {
   reservations    Reservation[]
   waitlistEntries WaitlistEntry[]
   serviceRequests ServiceRequest[]
+  feedbacks       Feedback[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1323,6 +1324,9 @@ model Customer {
 
   loyaltyPoints   Int       @default(0)
   walletBalance   Decimal   @default(0) @db.Decimal(12, 2) // store credit
+  marketingOptIn  Boolean   @default(true)
+  source          String    @default("POS")
+  lastQrCheckInAt DateTime?
   // Set when staff open a win-back message for this guest, so the same guest
   // is not contacted again the next day.
   lastContactedAt DateTime?
@@ -1331,6 +1335,7 @@ model Customer {
   orders      Order[]
   giftCards   GiftCard[]
   memberships Membership[]
+  feedbacks   Feedback[]
 
   @@index([branchId, phone])
   @@map("customers")
@@ -1842,11 +1847,15 @@ model Expense {
 // ---------------------------------------------------------------------------
 
 model Feedback {
-  id       String  @id @default(cuid())
-  branchId String
-  branch   Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  orderId  String? @unique
-  order    Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  id         String    @id @default(cuid())
+  branchId   String
+  branch     Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  orderId    String?   @unique
+  order      Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  tableId    String?
+  table      Table?    @relation(fields: [tableId], references: [id], onDelete: SetNull)
 
   rating     Int // 1-5 overall
   food       Int?
@@ -1861,6 +1870,7 @@ model Feedback {
   createdAt    DateTime  @default(now())
 
   @@index([branchId, createdAt])
+  @@index([customerId])
   @@map("feedback")
 }
 
@@ -1869,6 +1879,7 @@ enum ServiceRequestType {
   WATER
   BILL
   CLEANING
+  PAYMENT_VERIFY
 }
 
 model ServiceRequest {
@@ -1878,9 +1889,11 @@ model ServiceRequest {
   tableId  String
   table    Table  @relation(fields: [tableId], references: [id], onDelete: Cascade)
 
-  type       ServiceRequestType
-  createdAt  DateTime           @default(now())
-  resolvedAt DateTime?
+  type         ServiceRequestType
+  note         String?
+  customerName String?
+  createdAt    DateTime           @default(now())
+  resolvedAt   DateTime?
 
   @@index([branchId, resolvedAt])
   @@map("service_requests")

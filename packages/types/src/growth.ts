@@ -44,7 +44,11 @@ export const feedbackSchema = z.object({
 });
 export type FeedbackDto = z.infer<typeof feedbackSchema>;
 
-export const serviceRequestSchema = z.object({ type: z.enum(["WAITER", "WATER", "BILL", "CLEANING"]) });
+export const serviceRequestSchema = z.object({
+  type: z.enum(["WAITER", "WATER", "BILL", "CLEANING", "PAYMENT_VERIFY"]),
+  note: z.string().trim().max(250).optional(),
+  guestSessionToken: z.string().optional(),
+});
 
 export const DELIVERY_CHANNELS = ["DIRECT", "WEBSITE", "ZOMATO", "SWIGGY", "OTHER"] as const;
 export const deliverySchema = z.object({

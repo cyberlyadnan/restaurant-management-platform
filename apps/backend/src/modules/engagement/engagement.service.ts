@@ -24,6 +24,9 @@ export class EngagementService {
           birthday: true,
           anniversary: true,
           loyaltyPoints: true,
+          marketingOptIn: true,
+          source: true,
+          lastQrCheckInAt: true,
           lastContactedAt: true,
         },
       }),
@@ -94,10 +97,27 @@ export class EngagementService {
       .filter((o) => o.inDays <= 14)
       .sort((a, b) => a.inDays - b.inDays);
 
+    const qrCheckIns = customers
+      .filter(
+        (c) =>
+          (c.source === 'QR_TABLE' || c.lastQrCheckInAt) &&
+          c.marketingOptIn &&
+          !stats.has(c.id),
+      )
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        phone: c.phone,
+        birthday: c.birthday,
+        lastQrCheckInAt: c.lastQrCheckInAt,
+        lastContactedAt: c.lastContactedAt,
+      }));
+
     return {
       segments,
       guests: guests.sort((a, b) => b.spent - a.spent).slice(0, 500),
       occasions,
+      qrCheckIns: qrCheckIns.slice(0, 100),
       withoutVisits: customers.length - guests.length,
     };
   }

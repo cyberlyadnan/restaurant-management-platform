@@ -55,7 +55,9 @@ export class TablesService {
 
   async createTable(branchId: string, dto: TableDto) {
     await this.assertFloorInBranch(branchId, dto.floorId);
-    const table = await this.prisma.table.create({ data: dto });
+    const table = await this.prisma.table.create({
+      data: { ...dto, qrToken: randomBytes(16).toString('hex') },
+    });
     this.realtime.emitToBranch(branchId, 'table.updated', table);
     return table;
   }
@@ -93,6 +95,7 @@ export class TablesService {
             capacity: dto.capacity,
             shape: dto.shape,
             color: dto.color,
+            qrToken: randomBytes(16).toString('hex'),
             posX: 20 + (index % 5) * 100,
             posY: 20 + Math.floor(index / 5) * 100,
           },

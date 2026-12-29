@@ -64,9 +64,11 @@ export type AddOrderItemsDto = z.infer<typeof addOrderItemsSchema>;
 // Guest self-order from a table's QR code — no account, so a name is the
 // only way staff can tell whose order this is (shown on KDS/order lists).
 export const publicOrderSchema = z.object({
-  guestName: z.string().trim().min(1, "Please enter your name").max(60),
+  guestName: z.string().trim().min(1, "Please enter your name").max(80),
   items: z.array(cartItemSchema).min(1).max(50),
+  notes: z.string().trim().max(250).optional(),
   tableSessionToken: z.string().optional(),
+  guestSessionToken: z.string().optional(),
 });
 export type PublicOrderDto = z.infer<typeof publicOrderSchema>;
 

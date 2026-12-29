@@ -1,6 +1,6 @@
 "use client";
 
-import { Cake, MessageCircle } from "lucide-react";
+import { Cake, MessageCircle, QrCode } from "lucide-react";
 import { useState } from "react";
 import { FeatureGate } from "@/components/kit/feature-gate";
 import { NativeSelect } from "@/components/kit/form";
@@ -19,7 +19,8 @@ import { whatsappLink } from "@/lib/whatsapp";
 type Segment = "CHAMPION" | "REGULAR" | "NEW" | "AT_RISK" | "LOST";
 interface Guest { id: string; name: string | null; phone: string | null; loyaltyPoints: number; lastContactedAt: string | null; visits: number; spent: number; averageBill: number; lastVisit: string; segment: Segment }
 interface Occasion { id: string; name: string | null; phone: string | null; lastContactedAt: string | null; type: "BIRTHDAY" | "ANNIVERSARY"; inDays: number }
-interface Engagement { segments: { segment: Segment; count: number; spent: number }[]; guests: Guest[]; occasions: Occasion[] }
+interface QrCheckInGuest { id: string; name: string | null; phone: string | null; birthday: string | null; lastQrCheckInAt: string | null; lastContactedAt: string | null }
+interface Engagement { segments: { segment: Segment; count: number; spent: number }[]; guests: Guest[]; occasions: Occasion[]; qrCheckIns?: QrCheckInGuest[] }
 
 const SEGMENTS: Record<Segment, { label: string; who: string; message: string }> = {
   AT_RISK: { label: "Slipping away", who: "Came often, not seen for over 30 days", message: "Hi {name}, it has been a while! We miss you at {restaurant}. Show this message on your next visit and dessert is on us." },
@@ -78,6 +79,24 @@ function WinBack() {
                           <span className="block text-xs text-muted-foreground">{o.type === "BIRTHDAY" ? "Birthday" : "Anniversary"} {o.inDays === 0 ? "today" : o.inDays === 1 ? "tomorrow" : `in ${o.inDays} days`}</span>
                         </span>
                         <Button variant="outline" size="icon-sm" disabled={!o.phone} aria-label={`Message ${o.name ?? o.phone}`} onClick={() => send(o, `Hi {name}, happy ${o.type.toLowerCase()} from all of us at {restaurant}! Celebrate with us and the cake is our treat.`)}><MessageCircle /></Button>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+              {(data.qrCheckIns?.length ?? 0) > 0 && (
+                <Panel title="Recent QR table check-ins" description="Guests who scanned at a table and opted in for offers." flush>
+                  <ul className="scroll-slim flex gap-3 overflow-x-auto px-5 pt-1 pb-5">
+                    {data.qrCheckIns!.map((q) => (
+                      <li key={q.id} className="flex w-64 shrink-0 items-center gap-3 rounded-xl bg-muted/60 p-3 text-sm ring-1 ring-border">
+                        <QrCode className="size-5 shrink-0 text-primary" strokeWidth={1.7} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{q.name ?? q.phone}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {q.lastQrCheckInAt ? `Checked in ${timeAgo(q.lastQrCheckInAt)}` : q.phone}
+                          </span>
+                        </span>
+                        <Button variant="outline" size="icon-sm" disabled={!q.phone} aria-label={`Send offer to ${q.name ?? q.phone}`} onClick={() => send(q, "Hi {name}, thank you for dining at {restaurant}! Enjoy this special offer on your next visit.")}><MessageCircle /></Button>
                       </li>
                     ))}
                   </ul>
