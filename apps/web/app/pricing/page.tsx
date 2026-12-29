@@ -13,7 +13,7 @@ export default function PricingPage() {
     <>
       <MarketingNav />
       <main>
-        <PageTop title="Pay for the restaurant you run today" text="Start with billing and the kitchen. Move up when you want stock, guests, forecasts or more outlets." />
+        <PageTop photo="places/dining-room" title="Pay for the restaurant you run today" text="Start with billing and the kitchen. Move up when you want stock, guests, forecasts or more outlets." />
         <div className="mx-auto max-w-6xl px-5 pt-12 pb-20 sm:px-8 lg:pb-28">
           <PlanColumns />
           <h2 className="mt-24 mb-8 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Every feature, side by side</h2>

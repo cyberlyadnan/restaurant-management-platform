@@ -222,7 +222,8 @@
       "apps/web/lib/downloads.ts",
       "apps/web/components/auth/demo-logins.tsx",
       "apps/web/components/auth/menu-preview.tsx",
-      "apps/web/components/marketing"
+      "apps/web/components/marketing",
+      "apps/web/public/photos/marketing"
     ],
     "sample data": [
       "apps/backend/prisma/seed.ts",

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MadeBy } from "@/components/kit/made-by";
+import { Photo } from "@/components/kit/photo";
 import { Logo } from "@/components/layout/logo";
 
 /** The form on a card, a piece of the product beside it. On a phone the colour becomes a band on top. */
@@ -18,9 +20,14 @@ export function AuthFrame({ title, text, children, side, footer }: { title: stri
             <div className="mt-7">{children}</div>
           </div>
           {footer && <p className="mt-6 text-center text-sm text-muted-foreground">{footer}</p>}
+          <p className="mt-4 text-center text-xs text-muted-foreground"><MadeBy /></p>
         </div>
       </div>
-      <aside className="hidden items-center justify-center overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex">{side}</aside>
+      <aside className="relative isolate hidden items-center justify-center overflow-hidden bg-sidebar p-12 text-white lg:flex">
+        <Photo name="places/dining-room" eager sizes="50vw" className="absolute inset-0 -z-20 size-full" />
+        <div className="absolute inset-0 -z-10 bg-sidebar/45" />
+        {side}
+      </aside>
     </main>
   );
 }

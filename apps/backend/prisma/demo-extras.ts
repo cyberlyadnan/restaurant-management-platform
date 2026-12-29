@@ -48,7 +48,7 @@ async function website(prisma: PrismaClient, b: DemoExtras) {
   const { branchId, prefix } = b;
   if ((await prisma.storefrontSite.count({ where: { branchId } })) === 0) {
     await prisma.storefrontSite.create({
-      data: { branchId, ...b.site, isPublished: true, opensAt: '11:00', closesAt: '23:30', acceptsPickup: true, acceptsDelivery: true, acceptsBookings: true, minOrder: 200, prepMinutes: 30 },
+      data: { branchId, ...b.site, heroUrl: '/photos/places/dining-room.webp', isPublished: true, opensAt: '11:00', closesAt: '23:30', acceptsPickup: true, acceptsDelivery: true, acceptsBookings: true, minOrder: 200, prepMinutes: 30 },
     });
   }
   if ((await prisma.onlineOrder.count({ where: { branchId } })) > 0) return;

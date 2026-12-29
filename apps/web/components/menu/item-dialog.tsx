@@ -1,5 +1,6 @@
 "use client";
 
+import { DishImage } from "@/components/guest/dish-image";
 import type { MenuItemDto } from "@nodedr-restaurant/types";
 import { ImagePlus, X } from "lucide-react";
 import { useState } from "react";
@@ -94,12 +95,8 @@ export function ItemDialog({ branchId, categories, item, categoryId, onClose }: 
           <div className="flex gap-4">
             <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted">
               <label className="flex size-full cursor-pointer flex-col items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-                {form.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- served by the backend
-                  <img src={form.imageUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  <><ImagePlus className="size-5" />{upload.isPending ? "Uploading…" : "Photo"}</>
-                )}
+                <DishImage name={form.name} category={categories?.find((c) => c.id === form.categoryId)?.name} imageUrl={form.imageUrl} className="absolute inset-0 size-full" />
+                {!form.imageUrl && <span className="relative mt-auto flex w-full items-center justify-center gap-1 bg-black/65 py-1.5 text-white"><ImagePlus className="size-3.5" /> {upload.isPending ? "Uploading…" : "Add yours"}</span>}
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/gif"

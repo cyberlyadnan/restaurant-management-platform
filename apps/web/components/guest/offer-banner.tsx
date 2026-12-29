@@ -1,7 +1,7 @@
 import { money } from "@/lib/format";
 import type { GuestActiveOffer } from "@/lib/guest-menu";
 import { cn } from "@/lib/utils";
-import { DishImage } from "./dish-art";
+import { DishImage } from "./dish-image";
 
 const LOOKS = [
   { card: "bg-hero text-white", code: "border-white/45", quiet: "text-white/85", band: "var(--hero-line)" },
@@ -24,7 +24,7 @@ export function OfferBanner({ offer, index = 0, dish, className }: { offer: Omit
   return (
     <article className={cn("relative isolate flex h-44 min-w-0 flex-col justify-between overflow-hidden rounded-3xl p-5", look.card, className)}>
       <svg aria-hidden viewBox="0 0 320 176" preserveAspectRatio="xMaxYMid slice" className="absolute inset-0 -z-10 size-full" fill="none"><circle cx="292" cy="96" r="92" fill={look.band} /></svg>
-      <DishImage name={dish?.name ?? "Biryani"} imageUrl={dish?.imageUrl} className="absolute -right-8 bottom-1/2 -z-10 size-34 translate-y-1/2 rounded-full shadow-xl [&>svg]:size-full" />
+      <DishImage name={dish?.name ?? "Biryani"} imageUrl={dish?.imageUrl} className="absolute -right-8 bottom-1/2 -z-10 size-34 translate-y-1/2 rounded-full shadow-xl" />
       <div className="max-w-[68%]">
         <p className={cn("line-clamp-1 text-sm font-medium", look.quiet)}>{occasion(offer.name)}</p>
         <p className="mt-0.5 font-heading text-[2.1rem] leading-none font-bold tracking-tight">{offer.type === "PERCENT" ? `${offer.value}%` : money(offer.value)} off</p>

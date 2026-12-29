@@ -2,13 +2,15 @@
 
 import { MapPin, Phone, Search, Star, UtensilsCrossed, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { HeroCurve } from "@/components/kit/hero";
+import { MadeBy } from "@/components/kit/made-by";
+import { Photo } from "@/components/kit/photo";
 import { DietaryBadge } from "@/components/pos/dietary-badge";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { money } from "@/lib/format";
 import type { CheckedInGuest, GuestDish, GuestMenu } from "@/lib/guest-menu";
 import { cn } from "@/lib/utils";
-import { DishImage, kindOf } from "./dish-art";
+import { isPosterDish } from "@/lib/dish-photos";
+import { DishImage } from "./dish-image";
 import { AddControl, DishRow, DishSheet } from "./dish-row";
 import { OfferRail } from "./offer-banner";
 import type { GuestCart } from "./use-guest-cart";
@@ -52,7 +54,8 @@ export function MenuApp({
   const best = new Set(popular.slice(0, 6).map((p) => p.dish.id));
   const favourites = popular.filter((p) => !vegOnly || p.dish.isVeg).slice(0, 8);
   // Plates look better on a poster than bread does.
-  const posters = favourites.filter((f) => !["bread", "drink", "tea"].includes(kindOf(f.dish.name, f.category))).map((f) => f.dish);
+  const posters = favourites.filter((f) => isPosterDish(f.dish.name, f.category)).map((f) => f.dish);
+  const sampled = menu.categories.some((c) => c.items.some((i) => !i.imageUrl));
   const jump = (id: string) => {
     setIndex(false);
     // After the sheet has let go of the page.
@@ -62,7 +65,8 @@ export function MenuApp({
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl min-w-0 bg-background sm:border-x">
       <header className="relative isolate overflow-hidden bg-hero px-4 pt-[calc(env(safe-area-inset-top)+1.1rem)] pb-16 text-white">
-        <HeroCurve />
+        <Photo name="places/spices" eager sizes="36rem" className="absolute inset-0 -z-20 size-full" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-hero from-25% via-hero/85 to-hero/45" />
         <div className="flex items-center gap-3">
           <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white font-heading text-xl font-bold text-hero shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element -- any host the restaurant uses */}
@@ -175,7 +179,9 @@ export function MenuApp({
           {menu.branchAddress && <p className="mt-3 flex gap-2"><MapPin className="mt-0.5 size-4 shrink-0" /> {menu.branchAddress}</p>}
           {menu.branchPhone && <a href={`tel:${menu.branchPhone}`} className="mt-2 flex items-center gap-2 hover:text-foreground"><Phone className="size-4 shrink-0" /> {menu.branchPhone}</a>}
           {onReview && <button type="button" onClick={onReview} className="mt-4 flex h-11 items-center gap-2 rounded-xl border bg-card px-4 font-semibold text-foreground"><Star className="size-4 fill-marigold-400 text-marigold-400" /> Rate your visit</button>}
-          <p className="mt-6 text-xs">Prices include GST. Menu by RestroPulse.</p>
+          {sampled && <p className="mt-6 text-xs">Some photos show the kind of dish. Yours may look different.</p>}
+          <p className={cn("text-xs", sampled ? "mt-1.5" : "mt-6")}>Prices include GST. Menu by RestroPulse.</p>
+          <p className="mt-1.5 text-xs"><MadeBy /></p>
         </footer>
       </main>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { DishImage } from "@/components/guest/dish-image";
 import { BookOpen, Layers, MoreHorizontal, Pencil, Plus, Search, SlidersHorizontal, Trash2, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -77,12 +78,8 @@ export default function MenuPage() {
               {visible.map((item) => (
                 <li key={item.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                   <button type="button" onClick={() => setEditing(item)} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    {item.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- served by the backend
-                      <img src={item.imageUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
-                    ) : (
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted"><DietaryBadge isVeg={item.isVeg} size="sm" /></span>
-                    )}
+                    <DishImage name={item.name} category={item.category.name} imageUrl={item.imageUrl} className={cn("size-12 shrink-0 rounded-xl", !item.isActive && "opacity-50 grayscale")} />
+                    <DietaryBadge isVeg={item.isVeg} size="sm" className="shrink-0" />
                     <span className={cn("min-w-0", !item.isActive && "text-muted-foreground")}>
                       <span className="flex items-center gap-2"><span className="truncate font-medium">{item.name}</span>{item.isCombo && <Pill>Combo</Pill>}</span>
                       <span className="block truncate text-sm text-muted-foreground">

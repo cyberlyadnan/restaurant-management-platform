@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Segmented } from "@/components/kit/form";
+import { DishImage } from "@/components/guest/dish-image";
 import { DietaryBadge } from "@/components/pos/dietary-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories, useMenuItems, type MenuItem } from "@/hooks/use-menu";
@@ -111,7 +112,7 @@ export function ProductGrid({
       </div>
       <div className="scroll-slim min-h-0 flex-1 overflow-y-auto px-3 pb-24 sm:px-4 lg:pb-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
-          {!items && Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+          {!items && Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-40 rounded-xl" />)}
           {visible.map((item) => {
             const quantity = quantities.get(item.id) ?? 0;
             return (
@@ -120,11 +121,12 @@ export function ProductGrid({
                 type="button"
                 onClick={() => onSelect(item)}
                 className={cn(
-                  "relative flex min-h-24 flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left outline-none transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent",
+                  "relative flex min-h-24 flex-col items-start justify-between gap-2 overflow-hidden rounded-xl border p-3 text-left outline-none transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent",
                   quantity > 0 ? "border-primary bg-accent/60" : "bg-card",
                 )}
               >
-                <span className="flex w-full items-start gap-2 pr-5 text-sm leading-snug font-medium">
+                <DishImage name={item.name} category={categories?.find((c) => c.id === item.categoryId)?.name} imageUrl={item.imageUrl} className="-mx-3 -mt-3 h-20 w-[calc(100%+1.5rem)] max-w-none" />
+                <span className="flex w-full items-start gap-2 text-sm leading-snug font-medium">
                   <DietaryBadge isVeg={item.isVeg} size="sm" className="mt-0.5" />
                   <span className="min-w-0 break-words">{item.name}</span>
                 </span>
@@ -134,7 +136,7 @@ export function ProductGrid({
                   {item.isCombo && ", combo"}
                 </span>
                 {quantity > 0 && (
-                  <span className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground tabular-nums">
+                  <span className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-md tabular-nums">
                     {quantity}
                   </span>
                 )}
