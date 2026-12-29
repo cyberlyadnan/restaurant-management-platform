@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useBranchMutation, useBranchQuery } from "@/hooks/use-branch-api";
 import { timeAgo } from "@/lib/format";
+import { copyText } from "@/lib/copy";
 
 type Connection = "NETWORK" | "USB" | "AGENT";
 interface Printer { id: string; name: string; connection: Connection; host: string | null; port: number; paperWidth: 58 | 80; role: "RECEIPT" | "KOT" | "BOTH"; stationId: string | null; autoPrint: boolean; openDrawer: boolean; isActive: boolean }
@@ -215,7 +216,7 @@ function AgentDialog({ onClose }: { onClose: () => void }) {
               In the folder you saved it to, run:
               <div className="mt-2 flex items-start gap-2 rounded-lg bg-muted p-3">
                 <code className="min-w-0 flex-1 text-xs break-all">{command}</code>
-                <Button variant="ghost" size="icon-sm" aria-label="Copy the command" onClick={() => navigator.clipboard.writeText(command).then(() => toast.success("Copied"))}><Copy /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Copy the command" onClick={() => copyText(command).then(() => toast.success("Copied"))}><Copy /></Button>
               </div>
             </li>
             <li>This page says “Connected” within a few seconds.</li>

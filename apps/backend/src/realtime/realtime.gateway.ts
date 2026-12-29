@@ -7,6 +7,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
+import { corsOrigin } from '../common/cors-origin';
 import { BranchAccessService } from '../common/services/branch-access.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -25,7 +26,7 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 @WebSocketGateway({
   cors: {
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:1995',
+    origin: corsOrigin(),
     credentials: true,
   },
 })

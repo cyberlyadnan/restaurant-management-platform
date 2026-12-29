@@ -11,7 +11,7 @@ export function PhoneScene() {
   const dishes = [{ name: "Paneer Tikka", price: 280, veg: true, n: 2 }, { name: "Butter Chicken", price: 480, veg: false, n: 1 }, { name: "Butter Naan", price: 70, veg: true, n: 4 }];
   return (
     <div className="w-72 overflow-hidden rounded-[2rem] bg-card shadow-card ring-8 ring-sidebar">
-      <div className="bg-sidebar px-5 pt-6 pb-4"><p className="font-heading text-lg font-semibold text-white">Saffron Table</p><p className="text-xs text-marigold-400">Table 4</p></div>
+      <div className="bg-sidebar px-5 pt-6 pb-4"><p className="font-heading text-lg font-semibold text-white">Saffron Table</p><p className="text-xs text-sidebar-primary">Table 4</p></div>
       <ul className="divide-y px-4">
         {dishes.map((d) => <li key={d.name} className="flex items-center gap-2.5 py-3 text-sm"><DietaryBadge isVeg={d.veg} size="sm" /><span className="flex-1 font-medium">{d.name}<span className="block font-normal text-muted-foreground">₹{d.price}</span></span><span className="rounded-lg px-3 py-1 font-semibold ring-1 ring-border tabular-nums">{d.n}</span></li>)}
       </ul>

@@ -1,13 +1,15 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import type { ServiceRequestType } from '@prisma/client';
-import type { CartItemDto, PublicOrderDto } from '@nodedr-restaurant/types';
+import type {
+  GuestPaymentIntentDto,
+  GuestTableFeedbackDto,
+  PublicOrderDto,
+} from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
-import { minutesOfDay, withinHours } from '../../common/time';
 import { EntitlementService } from '../../common/services/entitlement.service';
+import { upiLink } from '../../common/upi';
+import { AlertsService } from '../../notifications/alerts.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
@@ -19,7 +21,18 @@ const REQUEST_LABELS: Record<ServiceRequestType, string> = {
   WATER: 'asked for water',
   BILL: 'asked for the bill',
   CLEANING: 'asked for the table to be cleaned',
+  PAYMENT_VERIFY: 'sent a payment confirmation',
 };
+
+type PipelineStage =
+  | 'IDLE'
+  | 'PLACED'
+  | 'ACCEPTED'
+  | 'PREPARING'
+  | 'READY'
+  | 'SERVED'
+  | 'BILLED'
+  | 'PAID';
 
 @Injectable()
 export class QrOrderingService {
@@ -30,6 +43,7 @@ export class QrOrderingService {
     private readonly entitlement: EntitlementService,
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService,
+    private readonly alerts: AlertsService,
   ) {}
 
   private async table(qrToken: string) {
@@ -41,54 +55,17 @@ export class QrOrderingService {
     return table;
   }
 
-  // Staff may bend the menu's rules at the till; a guest's phone may not.
-  private async assertOrderable(
+  private resolveGuest(
+    token: string | undefined,
     branchId: string,
-    timeZone: string,
-    items: CartItemDto[],
+    tableId: string,
   ) {
-    const menu = await this.prisma.menuItem.findMany({
-      where: {
-        id: { in: items.map((i) => i.menuItemId) },
-        branchId,
-        isActive: true,
-      },
-      include: {
-        modifierGroups: {
-          include: { modifierGroup: { include: { modifiers: true } } },
-        },
-      },
-    });
-    const now = minutesOfDay(new Date(), timeZone);
-    const byId = new Map(menu.map((m) => [m.id, m]));
-    for (const item of items) {
-      const dish = byId.get(item.menuItemId);
-      if (!dish || !withinHours(now, dish.availableFrom, dish.availableTo)) {
-        throw new BadRequestException(
-          'A dish in your cart is no longer available',
-        );
-      }
-      let matched = 0;
-      for (const { modifierGroup: group } of dish.modifierGroups) {
-        const chosen = group.modifiers.filter((m) =>
-          item.modifierIds.includes(m.id),
-        ).length;
-        matched += chosen;
-        const least = group.isRequired ? Math.max(1, group.minSelect) : 0;
-        if (chosen < least || chosen > group.maxSelect) {
-          throw new BadRequestException(
-            `Check your choice of ${group.name} for ${dish.name}`,
-          );
-        }
-      }
-      if (matched !== item.modifierIds.length) {
-        throw new BadRequestException(`Check your choices for ${dish.name}`);
-      }
-    }
+    if (!token) return null;
+    return this.menu.verifyGuestSessionToken(token, branchId, tableId);
   }
 
   async order(qrToken: string, dto: PublicOrderDto) {
-    const { items, guestName } = dto;
+    const { items, guestName, notes } = dto;
     const table = await this.table(qrToken);
     if (dto.tableSessionToken) {
       this.menu.verifyTableSessionToken(
@@ -97,11 +74,17 @@ export class QrOrderingService {
         table.id,
       );
     }
+    const guest = this.resolveGuest(
+      dto.guestSessionToken,
+      table.floor.branchId,
+      table.id,
+    );
+
     await this.entitlement.assertActiveSubscription(
       table.floor.branch.restaurantId,
     );
     const branchId = table.floor.branchId;
-    await this.assertOrderable(
+    await this.menu.priceOrder(
       branchId,
       table.floor.branch.restaurant.timezone || 'Asia/Kolkata',
       items,
@@ -110,55 +93,91 @@ export class QrOrderingService {
     const open = await this.prisma.order.findFirst({
       where: { branchId, tableId: table.id, status: 'OPEN' },
     });
-    if (open)
+    if (open) {
+      if (guest && !open.customerId) {
+        await this.prisma.order.update({
+          where: { id: open.id },
+          data: { customerId: guest.customerId, guestName: guest.customerName },
+        });
+      }
       return this.receipt(await this.orders.addItems(branchId, open.id, items));
+    }
 
     const createdById =
-      table.assignedWaiterId ??
-      (
-        await this.prisma.userBranch.findFirst({
-          where: { branchId, user: { isActive: true } },
-          orderBy: { userId: 'asc' },
-        })
-      )?.userId;
-    if (!createdById)
-      throw new NotFoundException(
-        'This branch has no staff to receive the order',
-      );
+      table.assignedWaiterId ?? (await this.menu.houseUserId(branchId));
 
     return this.receipt(
       await this.orders.createOrder(branchId, createdById, {
         type: 'QR_ORDER',
         tableId: table.id,
-        guestName,
+        customerId: guest?.customerId,
+        guestName: guest?.customerName ?? guestName,
+        notes,
         items,
       }),
     );
   }
 
-  // The staff-side order carries costs, staff ids and guest data. A phone at
-  // the table only needs its own order number.
   private receipt(order: { orderNumber: string }) {
     return { orderNumber: order.orderNumber };
   }
 
-  async status(qrToken: string) {
+  private computePipelineStage(
+    orders: { status: string; items: { status: string }[] }[],
+  ): PipelineStage {
+    if (orders.length === 0) return 'IDLE';
+    if (orders.every((o) => o.status === 'PAID')) return 'PAID';
+    if (orders.some((o) => o.status === 'BILLED')) return 'BILLED';
+
+    const activeStatuses = orders
+      .flatMap((o) => o.items.map((i) => i.status))
+      .filter((s) => s !== 'CANCELLED');
+
+    if (activeStatuses.length === 0) return 'PLACED';
+    if (activeStatuses.every((s) => s === 'SERVED')) return 'SERVED';
+    if (activeStatuses.some((s) => s === 'READY')) return 'READY';
+    if (activeStatuses.some((s) => s === 'PREPARING')) return 'PREPARING';
+    if (activeStatuses.some((s) => s === 'ACCEPTED')) return 'ACCEPTED';
+    return 'PLACED';
+  }
+
+  /**
+   * What is on the table now. A paid order stays visible for two hours, but only
+   * to a phone that names its bill: the table may already have new guests.
+   */
+  async status(qrToken: string, bill?: string) {
     const table = await this.table(qrToken);
-    const [orders, requests] = await Promise.all([
+    const branch = table.floor.branch;
+    const recentCutoff = new Date(Date.now() - 2 * 60 * 60 * 1000);
+
+    const [activeOrders, requests, recentTableFeedback] = await Promise.all([
       this.prisma.order.findMany({
         where: {
           tableId: table.id,
-          status: { in: ['OPEN', 'PARTIALLY_PAID'] },
+          status: { in: ['OPEN', 'PARTIALLY_PAID', 'BILLED'] },
         },
         orderBy: { createdAt: 'asc' },
         select: {
+          id: true,
           orderNumber: true,
+          status: true,
+          publicToken: true,
+          subtotal: true,
+          discountAmount: true,
+          loyaltyDiscountAmount: true,
+          taxAmount: true,
           totalAmount: true,
+          createdAt: true,
+          updatedAt: true,
+          payments: { select: { amount: true } },
+          feedback: { select: { id: true } },
           items: {
             select: {
+              id: true,
               nameSnapshot: true,
               quantity: true,
               lineTotal: true,
+              kitchenNote: true,
               kotItems: {
                 select: { status: true },
                 orderBy: { id: 'desc' },
@@ -170,44 +189,233 @@ export class QrOrderingService {
       }),
       this.prisma.serviceRequest.findMany({
         where: { tableId: table.id, resolvedAt: null },
-        select: { type: true },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          type: true,
+          note: true,
+          createdAt: true,
+          acceptedByName: true,
+        },
+      }),
+      this.prisma.feedback.findFirst({
+        where: { tableId: table.id, createdAt: { gte: recentCutoff } },
+        select: { id: true },
       }),
     ]);
-    return {
-      total: round2(orders.reduce((s, o) => s + Number(o.totalAmount), 0)),
-      orderNumbers: orders.map((o) => o.orderNumber),
-      items: orders.flatMap((o) =>
-        o.items.map((i) => ({
-          name: i.nameSnapshot,
-          quantity: i.quantity,
-          lineTotal: Number(i.lineTotal),
+
+    let orders = activeOrders;
+    if (orders.length === 0 && bill) {
+      orders = await this.prisma.order.findMany({
+        where: {
+          tableId: table.id,
+          status: 'PAID',
+          publicToken: bill,
+          updatedAt: { gte: recentCutoff },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: {
+          id: true,
+          orderNumber: true,
+          status: true,
+          publicToken: true,
+          subtotal: true,
+          discountAmount: true,
+          loyaltyDiscountAmount: true,
+          taxAmount: true,
+          totalAmount: true,
+          createdAt: true,
+          updatedAt: true,
+          payments: { select: { amount: true } },
+          feedback: { select: { id: true } },
+          items: {
+            select: {
+              id: true,
+              nameSnapshot: true,
+              quantity: true,
+              lineTotal: true,
+              kitchenNote: true,
+              kotItems: {
+                select: { status: true },
+                orderBy: { id: 'desc' },
+                take: 1,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // Lazily ensure the primary order has a publicToken so the guest can open /bill/:token.
+    let publicBillToken = orders[0]?.publicToken ?? null;
+    if (orders[0] && !publicBillToken) {
+      publicBillToken = randomBytes(18).toString('base64url');
+      await this.prisma.order.update({
+        where: { id: orders[0].id },
+        data: { publicToken: publicBillToken },
+      });
+    }
+
+    const subtotal = round2(
+      orders.reduce((s, o) => s + Number(o.subtotal), 0),
+    );
+    const discount = round2(
+      orders.reduce(
+        (s, o) =>
+          s + Number(o.discountAmount) + Number(o.loyaltyDiscountAmount),
+        0,
+      ),
+    );
+    const tax = round2(orders.reduce((s, o) => s + Number(o.taxAmount), 0));
+    const total = round2(
+      orders.reduce((s, o) => s + Number(o.totalAmount), 0),
+    );
+    const paid = round2(
+      orders.reduce(
+        (s, o) =>
+          s + o.payments.reduce((ps, p) => ps + Number(p.amount), 0),
+        0,
+      ),
+    );
+    const due = Math.max(
+      0,
+      round2(
+        orders
+          .filter((o) => o.status !== 'PAID')
+          .reduce(
+            (s, o) =>
+              s +
+              Math.max(
+                0,
+                Number(o.totalAmount) -
+                  o.payments.reduce((ps, p) => ps + Number(p.amount), 0),
+              ),
+            0,
+          ),
+      ),
+    );
+
+    const mappedItems = orders.flatMap((o) =>
+      o.items.map((i) => ({
+        id: i.id,
+        name: i.nameSnapshot,
+        quantity: i.quantity,
+        lineTotal: Number(i.lineTotal),
+        kitchenNote: i.kitchenNote,
+        orderNumber: o.orderNumber,
+        status: i.kotItems[0]?.status ?? 'NEW',
+      })),
+    );
+
+    const stage = this.computePipelineStage(
+      orders.map((o) => ({
+        status: o.status,
+        items: o.items.map((i) => ({
           status: i.kotItems[0]?.status ?? 'NEW',
         })),
-      ),
+      })),
+    );
+
+    const orderNumbers = orders.map((o) => o.orderNumber);
+
+    return {
+      total,
+      orderNumbers,
+      summary: {
+        subtotal,
+        discount,
+        tax,
+        total,
+        paid,
+        due,
+        stage,
+      },
+      orders: orders.map((o) => {
+        const orderPaid = round2(
+          o.payments.reduce((ps, p) => ps + Number(p.amount), 0),
+        );
+        return {
+          id: o.id,
+          orderNumber: o.orderNumber,
+          status: o.status,
+          publicToken:
+            o.id === orders[0]?.id ? publicBillToken : o.publicToken,
+          total: Number(o.totalAmount),
+          paid: orderPaid,
+          due: Math.max(0, round2(Number(o.totalAmount) - orderPaid)),
+          createdAt: o.createdAt,
+        };
+      }),
+      items: mappedItems,
+      upiLink:
+        due > 0 && branch.upiVpa
+          ? upiLink({
+              vpa: branch.upiVpa,
+              name: branch.restaurant.name,
+              amount: due,
+              note: orderNumbers.length
+                ? `Table ${table.number} · ${orderNumbers.join(', ')}`
+                : `Table ${table.number}`,
+            })
+          : null,
+      upiVpa: branch.upiVpa ?? null,
+      currency: branch.restaurant.currency,
+      publicBillToken,
       openRequests: requests.map((r) => r.type),
+      // Guests see a first name only.
+      requestDetails: requests.map((r) => ({
+        ...r,
+        acceptedByName: r.acceptedByName?.split(' ')[0] ?? null,
+      })),
+      feedbackGiven:
+        Boolean(recentTableFeedback) || orders.some((o) => Boolean(o.feedback)),
+      googleReviewUrl: branch.googleReviewUrl ?? null,
     };
   }
 
-  async request(qrToken: string, type: ServiceRequestType) {
+  async request(
+    qrToken: string,
+    type: ServiceRequestType,
+    note?: string,
+    guestSessionToken?: string,
+  ) {
     const table = await this.table(qrToken);
     const branchId = table.floor.branchId;
-    // Pressing the button five times is one request, not five alerts.
+    const guest = this.resolveGuest(guestSessionToken, branchId, table.id);
+
     const open = await this.prisma.serviceRequest.findFirst({
       where: { tableId: table.id, type, resolvedAt: null },
     });
-    if (open) return { ok: true };
+    if (open) {
+      if (type === 'PAYMENT_VERIFY' && note) {
+        await this.prisma.serviceRequest.update({
+          where: { id: open.id },
+          data: { note, customerName: guest?.customerName ?? open.customerName },
+        });
+      }
+      return { ok: true };
+    }
 
-    await this.prisma.serviceRequest.create({
-      data: { branchId, tableId: table.id, type },
+    const created = await this.prisma.serviceRequest.create({
+      data: {
+        branchId,
+        tableId: table.id,
+        type,
+        note: note ?? null,
+        customerName: guest?.customerName ?? null,
+      },
     });
+    void this.alerts.ring('call', [created.id]);
     this.realtime.emitToBranch(branchId, 'service.requested', {
       tableId: table.id,
       type,
+      note,
     });
+    const tableLabel = table.name ?? `Table ${table.number}`;
     const payload = {
       type: 'service.requested',
-      title: table.name ?? `Table ${table.number}`,
-      body: `${table.name ?? `Table ${table.number}`} ${REQUEST_LABELS[type]}`,
+      title: tableLabel,
+      body: `${tableLabel}${guest ? ` (${guest.customerName})` : ''} ${REQUEST_LABELS[type]}${note ? ` — ${note}` : ''}`,
       entity: 'Table',
       entityId: table.id,
     };
@@ -225,6 +433,114 @@ export class QrOrderingService {
       );
     }
     return { ok: true };
+  }
+
+  async paymentIntent(qrToken: string, dto: GuestPaymentIntentDto) {
+    const table = await this.table(qrToken);
+    const branchId = table.floor.branchId;
+    const guest = this.resolveGuest(dto.guestSessionToken, branchId, table.id);
+
+    const openOrders = await this.prisma.order.findMany({
+      where: {
+        tableId: table.id,
+        status: { in: ['OPEN', 'PARTIALLY_PAID', 'BILLED'] },
+      },
+      include: { payments: { select: { amount: true } } },
+    });
+    const due = round2(
+      openOrders.reduce(
+        (s, o) =>
+          s +
+          Math.max(
+            0,
+            Number(o.totalAmount) -
+              o.payments.reduce((ps, p) => ps + Number(p.amount), 0),
+          ),
+        0,
+      ),
+    );
+    if (due <= 0) {
+      throw new BadRequestException('There is no unpaid balance on this table');
+    }
+
+    const amount = round2(Math.min(dto.amount, due));
+    const currency = table.floor.branch.restaurant.currency || 'INR';
+    const amountLabel = `${currency} ${amount.toFixed(2)}`;
+    const note =
+      dto.method === 'UPI'
+        ? `UPI paid ${amountLabel}${dto.reference ? ` · Ref: ${dto.reference}` : ''}`
+        : dto.method === 'CARD'
+          ? `Card machine requested at table · ${amountLabel}`
+          : `Cash payment ready at table · ${amountLabel}`;
+
+    await this.request(qrToken, 'PAYMENT_VERIFY', note, dto.guestSessionToken);
+    await this.notifications.notifyByPermission(branchId, 'orders.create', {
+      type: 'payment.claimed',
+      title: `${table.name ?? `Table ${table.number}`} payment`,
+      body: `${guest ? `${guest.customerName}: ` : ''}${note}`,
+      entity: 'Table',
+      entityId: table.id,
+    });
+
+    return {
+      ok: true,
+      amount,
+      method: dto.method,
+      reference: dto.reference ?? null,
+      note,
+    };
+  }
+
+  async submitTableFeedback(qrToken: string, dto: GuestTableFeedbackDto) {
+    const table = await this.table(qrToken);
+    const branch = table.floor.branch;
+    const guest = this.resolveGuest(
+      dto.guestSessionToken,
+      branch.id,
+      table.id,
+    );
+
+    const recentCutoff = new Date(Date.now() - 6 * 60 * 60 * 1000);
+    const latestOrder = await this.prisma.order.findFirst({
+      where: {
+        tableId: table.id,
+        createdAt: { gte: recentCutoff },
+        feedback: { is: null },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, orderNumber: true },
+    });
+
+    const feedback = await this.prisma.feedback.create({
+      data: {
+        branchId: branch.id,
+        tableId: table.id,
+        orderId: latestOrder?.id ?? null,
+        customerId: guest?.customerId ?? null,
+        rating: dto.rating,
+        food: dto.food,
+        service: dto.service,
+        ambience: dto.ambience,
+        comment: dto.comment,
+        guestName: guest?.customerName ?? dto.guestName,
+        guestPhone: guest?.customerPhone ?? dto.guestPhone,
+      },
+    });
+
+    if (dto.rating <= 2) {
+      await this.notifications.notifyByPermission(branch.id, 'feedback.view', {
+        type: 'feedback.low',
+        title: `${dto.rating}-star feedback`,
+        body: `${table.name ?? `Table ${table.number}`}${dto.comment ? `: ${dto.comment.slice(0, 100)}` : ''}`,
+        entity: 'Feedback',
+        entityId: feedback.id,
+      });
+    }
+
+    return {
+      ok: true,
+      googleReviewUrl: branch.googleReviewUrl ?? null,
+    };
   }
 
   openRequests(branchId: string) {

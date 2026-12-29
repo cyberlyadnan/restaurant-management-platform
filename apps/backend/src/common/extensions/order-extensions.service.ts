@@ -34,6 +34,27 @@ export interface OrderExtension {
     tx: Tx,
     input: { offerId: string; orderId: string; amount: number },
   ): Promise<void>;
+  /** What a guest's paid membership takes off this bill. */
+  memberDiscount?(
+    branchId: string,
+    customerId: string,
+    subtotal: number,
+  ): Promise<number>;
+  /** Puts a payment on a house account and returns the account's name for the bill. */
+  chargeHouseAccount?(
+    tx: Tx,
+    input: {
+      branchId: string;
+      orderId: string;
+      userId: string;
+      accountId: string;
+      amount: number;
+    },
+  ): Promise<string>;
+  refundHouseAccount?(
+    tx: Tx,
+    input: { orderId: string; userId: string; amount: number; note?: string },
+  ): Promise<void>;
   /** After commit, best effort. */
   onKotsCreated?(branchId: string, kotIds: string[]): Promise<void>;
   onOrderPaid?(branchId: string, orderId: string): Promise<void>;
@@ -74,6 +95,30 @@ export class OrderExtensionsService {
     ...args: Parameters<NonNullable<OrderExtension['redeemOffer']>>
   ) {
     await this.extensions.find((e) => e.redeemOffer)?.redeemOffer!(...args);
+  }
+
+  memberDiscount(
+    ...args: Parameters<NonNullable<OrderExtension['memberDiscount']>>
+  ) {
+    const ext = this.extensions.find((e) => e.memberDiscount);
+    if (!ext) throw new BadRequestException('Memberships are not available');
+    return ext.memberDiscount!(...args);
+  }
+
+  chargeHouseAccount(
+    ...args: Parameters<NonNullable<OrderExtension['chargeHouseAccount']>>
+  ) {
+    const ext = this.extensions.find((e) => e.chargeHouseAccount);
+    if (!ext) throw new BadRequestException('House accounts are not available');
+    return ext.chargeHouseAccount!(...args);
+  }
+
+  refundHouseAccount(
+    ...args: Parameters<NonNullable<OrderExtension['refundHouseAccount']>>
+  ) {
+    const ext = this.extensions.find((e) => e.refundHouseAccount);
+    if (!ext) throw new BadRequestException('House accounts are not available');
+    return ext.refundHouseAccount!(...args);
   }
 
   // The order has already committed when these run: a jammed printer must

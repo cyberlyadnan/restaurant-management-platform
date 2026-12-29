@@ -9,6 +9,7 @@ import {
   type StaffRole,
 } from '@nodedr-restaurant/types';
 import { seedDemoBranch } from './demo-data';
+import { seedDemoExtras, seedDemoFloorCalls, type DemoExtras } from './demo-extras';
 
 // Nothing here may import from ../src: the runtime image ships only dist and
 // prisma, and this script runs there through `npx ts-node prisma/seed.ts`.
@@ -47,6 +48,13 @@ const TENANTS: { key: string; name: string; plan: PlanTier; emailPrefix: string;
   { key: 'demo-pro', name: 'The Curry Leaf', plan: 'professional', emailPrefix: 'pro.', branches: [{ key: 'dpro', name: 'Main Branch', address: '31 Park Lane, Pune', days: 21, ordersPerDay: 16, tables: 10, dishes: 24 }] },
   { key: 'demo-starter', name: 'Chai & Co.', plan: 'starter', emailPrefix: 'starter.', branches: [{ key: 'dstart', name: 'Main Branch', address: '7 Station Road, Jaipur', days: 14, ordersPerDay: 14, tables: 8, dishes: 16 }] },
 ];
+
+// Websites and state codes for the plans that include them.
+const SITES: Record<string, Pick<DemoExtras, 'site' | 'stateCode'>> = {
+  demo: { stateCode: '29', site: { slug: 'saffron-table', theme: 'saffron', headline: 'North Indian cooking, slow and over charcoal', about: 'We opened on Church Street with one tandoor and a pot of dal that never leaves the fire. The dal still cooks overnight, the breads are still rolled to order, and there is always a table for a family of ten.', deliveryNote: 'We deliver within 5 km of Church Street' } },
+  demo2: { stateCode: '29', site: { slug: 'saffron-table-lakeside', theme: 'evergreen', headline: 'The same kitchen, now by the lake', about: 'Our second home has open windows, a longer evening menu and the kebabs you know from Church Street.', deliveryNote: 'We deliver around the lake, up to 4 km' } },
+  dprem: { stateCode: '27', site: { slug: 'copper-tawa', theme: 'terracotta', headline: 'Tawa, tandoor and a good long lunch', about: 'A neighbourhood kitchen on Hill Road. Come for the biryani on Sundays and stay for the kulfi.', deliveryNote: 'Free delivery between Hill Road and the station' } },
+};
 
 async function main() {
   console.log('Permissions...');
@@ -152,13 +160,19 @@ async function main() {
       const branchId = b.key === 'demo' ? 'demo-branch' : `${b.key}-branch`;
       await prisma.branch.upsert({ where: { id: branchId }, update: {}, create: { id: branchId, restaurantId, name: b.name, address: b.address, phone: '080 0000 0000' } });
       await prisma.userBranch.createMany({ data: ids.map((id) => ({ userId: id, branchId })), skipDuplicates: true });
-      if ((await prisma.order.count({ where: { branchId } })) > 0) continue;
+      const isNew = (await prisma.order.count({ where: { branchId } })) === 0;
       const waiters = ['waiter', 'waiter2'].flatMap((k) => userId.get(k) ?? []);
-      const orders = await seedDemoBranch(prisma, {
-        prefix: b.key, branchId, days: b.days, ordersPerDay: b.ordersPerDay, dishes: b.dishes, tables: b.tables, full: tenant.plan !== 'starter',
-        staff: { managerId: userId.get('manager') ?? userId.get('owner')!, cashierId: userId.get('cashier')!, waiters, riders: [userId.get('rider')].filter((x): x is string => Boolean(x)), all: ids },
-      });
-      console.log(`  ${b.name}: ${orders} past orders`);
+      if (isNew) {
+        const orders = await seedDemoBranch(prisma, {
+          prefix: b.key, branchId, days: b.days, ordersPerDay: b.ordersPerDay, dishes: b.dishes, tables: b.tables, full: tenant.plan !== 'starter',
+          staff: { managerId: userId.get('manager') ?? userId.get('owner')!, cashierId: userId.get('cashier')!, waiters, riders: [userId.get('rider')].filter((x): x is string => Boolean(x)), all: ids },
+        });
+        console.log(`  ${b.name}: ${orders} past orders`);
+      }
+      if (tenant.plan !== 'starter') await seedDemoFloorCalls(prisma, b.key, branchId);
+      if (SITES[b.key]) {
+        await seedDemoExtras(prisma, { ...SITES[b.key], prefix: b.key, branchId, staff: { managerId: userId.get('manager') ?? userId.get('owner')!, cashierId: userId.get('cashier')! } });
+      }
     }
   }
 

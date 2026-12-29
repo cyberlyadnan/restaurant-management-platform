@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import type { SessionUser } from '@nodedr-restaurant/types';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { toUiTheme } from '../common/theme';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface JwtPayload {
@@ -37,6 +38,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.sub },
       include: {
         role: { include: { permissions: { include: { permission: true } } } },
+        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
       },
     });
 
@@ -51,6 +53,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       roleId: user.roleId,
       roleName: user.role.name,
       permissions: user.role.permissions.map((rp) => rp.permission.key),
+      theme: toUiTheme(user.restaurant),
     };
   }
 }

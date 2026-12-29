@@ -10,7 +10,7 @@ import { Async, Pill } from "@/components/kit/page";
 import { Button } from "@/components/ui/button";
 import { useBranch } from "@/hooks/use-branch";
 import { useKdsTickets, type KotTicket } from "@/hooks/use-kds";
-import { playNotificationFeedback } from "@/lib/notification-feedback";
+import { setAlertPrefs, useAlertPrefs } from "@/lib/alert-prefs";
 
 const COLUMNS: { status: KotStatusDto; label: string; empty: string }[] = [
   { status: "NEW", label: "New", empty: "New orders land here." },
@@ -23,7 +23,9 @@ export default function KdsPage() {
   const { branchId } = useBranch();
   const query = useKdsTickets(branchId);
   const [station, setStation] = useState("ALL");
-  const [sound, setSound] = useState(true);
+  // The ringing itself is in components/alerts/ringer.tsx, on every screen.
+  const { off, sound: loud } = useAlertPrefs();
+  const sound = loud && !off.includes("order");
   const screen = useRef<HTMLDivElement>(null);
 
   const [now, setNow] = useState(() => Date.now());
@@ -31,15 +33,6 @@ export default function KdsPage() {
     const timer = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(timer);
   }, []);
-
-  // Chime when a ticket arrives that this screen has not shown before.
-  const seen = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    if (!query.data) return;
-    const ids = query.data.map((t) => t.id);
-    if (seen.current && sound && ids.some((id) => !seen.current!.has(id))) playNotificationFeedback();
-    seen.current = new Set(ids);
-  }, [query.data, sound]);
 
   const all = query.data ?? [];
   const stations = [...new Map(all.flatMap((t) => (t.station ? [[t.station.id, t.station.name] as const] : [])))];
@@ -61,7 +54,7 @@ export default function KdsPage() {
         )}
         <PerformanceWidget branchId={branchId} />
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="icon" aria-pressed={sound} aria-label={sound ? "Mute new ticket sound" : "Play a sound for new tickets"} onClick={() => setSound(!sound)}>
+          <Button variant="outline" size="icon" aria-pressed={sound} aria-label={sound ? "Stop ringing for new tickets" : "Ring for new tickets"} onClick={() => setAlertPrefs(sound ? { off: [...off, "order"] } : { sound: true, off: off.filter((k) => k !== "order") })}>
             {sound ? <Volume2 /> : <VolumeX />}
           </Button>
           <Button

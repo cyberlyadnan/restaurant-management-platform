@@ -15,6 +15,7 @@ import {
   type SessionUser,
 } from '@nodedr-restaurant/types';
 import * as bcrypt from 'bcrypt';
+import { toUiTheme, type ThemeColumns } from '../common/theme';
 import { SELF_HOSTED } from '../editions/edition';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -31,6 +32,7 @@ export class AuthService {
     name: string;
     roleId: string;
     role: { name: string; permissions: { permission: { key: string } }[] };
+    restaurant?: ThemeColumns | null;
   }): SessionUser {
     return {
       id: user.id,
@@ -39,6 +41,7 @@ export class AuthService {
       roleId: user.roleId,
       roleName: user.role.name,
       permissions: user.role.permissions.map((rp) => rp.permission.key),
+      theme: toUiTheme(user.restaurant),
     };
   }
 
@@ -47,6 +50,7 @@ export class AuthService {
       where: { email: dto.email, isActive: true },
       include: {
         role: { include: { permissions: { include: { permission: true } } } },
+        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
       },
     });
 
@@ -133,6 +137,7 @@ export class AuthService {
         },
         include: {
           role: { include: { permissions: { include: { permission: true } } } },
+          restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
         },
       });
 
@@ -151,6 +156,7 @@ export class AuthService {
       where: { id: dto.userId },
       include: {
         role: { include: { permissions: { include: { permission: true } } } },
+        restaurant: { select: { themeMode: true, themeColor: true, themeCustomColor: true, themeSidebarStyle: true } },
       },
     });
 

@@ -34,6 +34,9 @@ export const PERMISSIONS = [
   { key: "delivery.manage", label: "Manage Deliveries", category: "Orders" },
   { key: "printers.manage", label: "Manage Printers", category: "Admin" },
   { key: "insights.view", label: "View Business Insights", category: "Reports" },
+  { key: "accounts.manage", label: "Manage House Accounts", category: "Back office" },
+  { key: "events.manage", label: "Manage Banquets & Catering", category: "Growth" },
+  { key: "checklists.fill", label: "Fill Food Safety Checklists", category: "Kitchen" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];
@@ -68,16 +71,17 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
     "cash_drawer.view", "cash_drawer.manage",
     "offers.manage", "feedback.view", "expenses.manage", "attendance.manage",
     "delivery.manage", "printers.manage", "insights.view",
+    "accounts.manage", "events.manage", "checklists.fill",
   ],
   CASHIER: [
     "orders.create", "orders.edit", "bills.print", "discounts.apply",
     "sales.view", "customers.manage", "cash_drawer.view", "cash_drawer.manage",
   ],
   WAITER: ["orders.create", "orders.edit", "tables.manage", "bills.print"],
-  KITCHEN_STAFF: ["kds.manage"],
-  CHEF: ["kds.manage", "menu.manage"],
+  KITCHEN_STAFF: ["kds.manage", "checklists.fill"],
+  CHEF: ["kds.manage", "menu.manage", "checklists.fill"],
   BARTENDER: ["orders.create", "kds.manage"],
   DELIVERY_STAFF: ["orders.edit", "delivery.manage"],
-  ACCOUNTANT: ["sales.view", "reports.access", "reports.financial.view", "data.export", "cash_drawer.view", "expenses.manage", "insights.view"],
+  ACCOUNTANT: ["sales.view", "reports.access", "reports.financial.view", "data.export", "cash_drawer.view", "expenses.manage", "insights.view", "accounts.manage"],
   INVENTORY_MANAGER: ["inventory.manage", "reports.access"],
 };

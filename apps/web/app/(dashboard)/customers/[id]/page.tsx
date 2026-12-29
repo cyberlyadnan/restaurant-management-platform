@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft, CalendarDays, IndianRupee, MessageCircle, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { use } from "react";
 import { FeatureGate } from "@/components/kit/feature-gate";
@@ -42,10 +42,10 @@ function Guest({ guest }: { guest: CustomerDetail }) {
       </PageHeader>
       <div className="space-y-5">
         <StatStrip>
-          <Stat label="Recent spend" value={money(spent)}>over {guest.orders.length} {guest.orders.length === 1 ? "bill" : "bills"}</Stat>
-          <Stat label="Last visit" value={guest.orders[0] ? timeAgo(guest.orders[0].billedAt) : "—"} />
-          <Stat label="Points" value={count(guest.loyaltyPoints)} />
-          <Stat label="Store credit" value={money(Number(guest.walletBalance))} />
+          <Stat icon={IndianRupee} label="Recent spend" value={money(spent)}>over {guest.orders.length} {guest.orders.length === 1 ? "bill" : "bills"}</Stat>
+          <Stat icon={CalendarDays} label="Last visit" value={guest.orders[0] ? timeAgo(guest.orders[0].billedAt) : "—"} />
+          <Stat icon={Star} label="Points" value={count(guest.loyaltyPoints)} />
+          <Stat icon={Wallet} label="Store credit" value={money(Number(guest.walletBalance))} />
         </StatStrip>
         <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
           <Panel flush title="Bills">

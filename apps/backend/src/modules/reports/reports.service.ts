@@ -103,7 +103,8 @@ export class ReportsService {
       SELECT extract(dow FROM t)::int AS dow, extract(hour FROM t)::int AS hour,
              count(*)::int AS orders, sum(amount) AS revenue
       FROM (
-        SELECT "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone} AS t, "totalAmount" AS amount
+        SELECT "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone} AS t,
+               CASE WHEN status = 'PAID' THEN "totalAmount" ELSE 0 END AS amount
         FROM orders
         WHERE "branchId" = ${branchId} AND status <> 'CANCELLED'
           AND "createdAt" >= ${range.start} AND "createdAt" < ${range.end}

@@ -21,14 +21,14 @@ export function FeatureGate({ feature, children }: { feature: FeatureKey; childr
   const canBuy = user?.permissions.includes("settings.manage") && !data.selfHosted;
 
   return (
-    <div className="mx-auto mt-6 max-w-2xl overflow-hidden rounded-2xl bg-sidebar text-sidebar-foreground sm:mt-12">
+    <div className="mx-auto mt-6 max-w-2xl overflow-hidden rounded-2xl bg-hero text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border sm:mt-12">
       <div className="p-7 sm:p-10">
-        <p className="text-sm text-sidebar-primary">Included in {plan}</p>
+        <p className="text-sm font-medium text-sidebar-primary">Included in {plan}</p>
         <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight text-white">{definition.label}</h1>
         <p className="mt-2 text-base">{definition.description}.</p>
         {siblings.length > 0 && (
           <>
-            <p className="mt-7 text-sm text-white">The same plan also gives you</p>
+            <p className="mt-7 text-sm font-medium text-white">The same plan also gives you</p>
             <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
               {siblings.map((f) => (
                 <li key={f.key} className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export function FeatureGate({ feature, children }: { feature: FeatureKey; childr
         )}
         <div className="mt-8">
           {canBuy ? (
-            <Link href="/settings/billing" className={buttonVariants({ size: "lg", className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-marigold-300" })}>
+            <Link href="/settings/billing" className={buttonVariants({ size: "lg", className: "bg-sidebar-primary text-sidebar-primary-foreground hover:opacity-90" })}>
               Compare plans
             </Link>
           ) : (

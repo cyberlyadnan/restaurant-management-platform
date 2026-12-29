@@ -2,10 +2,13 @@
 
 import { useBranchMutation, useBranchQuery } from "./use-branch-api";
 
-export type ServiceRequestType = "WAITER" | "WATER" | "BILL" | "CLEANING";
+export type ServiceRequestType = "WAITER" | "WATER" | "BILL" | "CLEANING" | "PAYMENT_VERIFY";
 export interface ServiceRequest {
   id: string;
   type: ServiceRequestType;
+  note: string | null;
+  customerName: string | null;
+  acceptedByName: string | null;
   createdAt: string;
   table: { id: string; number: string; name: string | null };
 }
@@ -15,10 +18,14 @@ export const REQUEST_LABEL: Record<ServiceRequestType, string> = {
   WATER: "wants water",
   BILL: "wants the bill",
   CLEANING: "needs cleaning",
+  PAYMENT_VERIFY: "sent payment confirmation",
 };
 
 export function useServiceRequests(enabled: boolean) {
-  return useBranchQuery<ServiceRequest[]>("service-requests", "/service-requests", { enabled, refetchInterval: 60_000 });
+  return useBranchQuery<ServiceRequest[]>("service-requests", "/service-requests", {
+    enabled,
+    refetchInterval: 20_000,
+  });
 }
 
 export function useResolveServiceRequest() {

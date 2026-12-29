@@ -29,6 +29,7 @@ export const paymentMethodSchema = z.enum([
   "BANK_TRANSFER",
   "GIFT_CARD",
   "STORE_CREDIT",
+  "HOUSE_ACCOUNT",
 ]);
 export type PaymentMethodDto = z.infer<typeof paymentMethodSchema>;
 
@@ -63,9 +64,11 @@ export type AddOrderItemsDto = z.infer<typeof addOrderItemsSchema>;
 // Guest self-order from a table's QR code — no account, so a name is the
 // only way staff can tell whose order this is (shown on KDS/order lists).
 export const publicOrderSchema = z.object({
-  guestName: z.string().trim().min(1, "Please enter your name").max(60),
+  guestName: z.string().trim().min(1, "Please enter your name").max(80),
   items: z.array(cartItemSchema).min(1).max(50),
+  notes: z.string().trim().max(250).optional(),
   tableSessionToken: z.string().optional(),
+  guestSessionToken: z.string().optional(),
 });
 export type PublicOrderDto = z.infer<typeof publicOrderSchema>;
 
@@ -81,6 +84,7 @@ export type OrderStatusDto = z.infer<typeof orderStatusSchema>;
 export const paymentEntrySchema = z.object({
   method: paymentMethodSchema,
   amount: z.coerce.number().positive(),
+  /** UPI or card reference. For HOUSE_ACCOUNT, the id of the account to charge. */
   reference: z.string().optional(),
   payerName: z.string().trim().max(60).optional(),
   notes: z.string().trim().max(255).optional(),
@@ -95,6 +99,8 @@ export const checkoutSchema = z.object({
   loyaltyPointsToRedeem: z.number().int().min(0).optional(),
   giftCardCode: z.string().optional(),
   offerCode: z.string().trim().max(24).optional(),
+  /** Take the guest's paid membership off this bill. */
+  useMembership: z.boolean().optional(),
   splitType: z.enum(["EQUAL", "BY_ITEM", "CUSTOM"]).optional(),
   payments: z.array(paymentEntrySchema).default([]),
 });

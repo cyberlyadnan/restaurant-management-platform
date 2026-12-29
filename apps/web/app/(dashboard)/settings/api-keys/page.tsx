@@ -10,7 +10,7 @@ import { FeatureGate } from "@/components/kit/feature-gate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/kit/table";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import {
   useIntegrationApiKeys,
@@ -63,8 +63,8 @@ function StaffApiKeysCard() {
         <div>
           <h2 className="font-heading text-base font-semibold">Personal API keys &amp; MCP</h2>
           <p className="text-sm text-muted-foreground">
-            Personal access tokens that act as you, with your exact permissions. Use one to connect an MCP client
-            (Claude Desktop, etc.) or any script.
+            Personal access tokens that act as you, with your exact permissions. Use one to connect an MCP client (Claude Desktop, etc.) or
+            any script.
           </p>
         </div>
         <Button size="sm" onClick={() => setShowCreate(true)}>
@@ -78,44 +78,54 @@ function StaffApiKeysCard() {
           {typeof window !== "undefined" ? window.location.origin : ""}/api/v1/mcp
         </code>
         <p className="mt-2">
-          Point your MCP client at that URL with header <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>.
-          See <a href="/docs/api" className="underline">API docs</a> for the full tool list.
+          Point your MCP client at that URL with header <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>. See{" "}
+          <a href="/docs/api" className="underline">
+            API docs
+          </a>{" "}
+          for the full tool list.
         </p>
       </div>
 
       {isLoading ? (
         <Skeleton className="h-24 rounded-lg" />
       ) : keys && keys.length > 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Key</TableHead>
-              <TableHead>Last used</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {keys.map((key) => (
-              <TableRow key={key.id}>
-                <TableCell className="font-medium text-foreground">{key.name}</TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">…{key.lastFour}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : "Never"}
-                </TableCell>
-                <TableCell className="text-right">
-                  {key.revokedAt ? (
-                    <Badge variant="outline">Revoked</Badge>
-                  ) : (
-                    <Button size="sm" variant="destructive" onClick={() => onRevoke(key)}>
-                      Revoke
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <div className="-mx-6 -mb-6">
+          <DataTable
+            rows={keys}
+            rowKey={(key) => key.id}
+            columns={[
+              { key: "name", header: "Name", cell: (key) => <span className="font-medium">{key.name}</span> },
+              {
+                key: "key",
+                header: "Key",
+                cell: (key) => <span className="font-mono text-xs text-muted-foreground">…{key.lastFour}</span>,
+              },
+              {
+                key: "last-used",
+                header: "Last used",
+                cell: (key) => (
+                  <span className="text-muted-foreground">{key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : "Never"}</span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "",
+                align: "right",
+                cell: (key) => (
+                  <>
+                    {key.revokedAt ? (
+                      <Badge variant="outline">Revoked</Badge>
+                    ) : (
+                      <Button size="sm" variant="destructive" onClick={() => onRevoke(key)}>
+                        Revoke
+                      </Button>
+                    )}
+                  </>
+                ),
+              },
+            ]}
+          />
+        </div>
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">No personal API keys yet.</p>
       )}
@@ -154,8 +164,8 @@ function IntegrationApiKeysCard() {
         <div>
           <h2 className="font-heading text-base font-semibold">Integration API keys</h2>
           <p className="text-sm text-muted-foreground">
-            Credentials for an external website or system to use RestroPulse as a backend — browse the menu, place
-            orders, and book tables for a location. Not tied to any staff account.
+            Credentials for an external website or system to use RestroPulse as a backend — browse the menu, place orders, and book tables
+            for a location. Not tied to any staff account.
           </p>
         </div>
         <Button size="sm" onClick={() => setShowCreate(true)}>
@@ -166,44 +176,56 @@ function IntegrationApiKeysCard() {
       {isLoading ? (
         <Skeleton className="h-24 rounded-lg" />
       ) : keys && keys.length > 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Key</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead>Permissions</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {keys.map((key) => (
-              <TableRow key={key.id}>
-                <TableCell className="font-medium text-foreground">{key.name}</TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">…{key.lastFour}</TableCell>
-                <TableCell className="text-muted-foreground">{key.branch?.name ?? "All locations"}</TableCell>
-                <TableCell className="text-muted-foreground">
-                  <div className="flex flex-wrap gap-1">
-                    {key.scopes.map((s) => (
-                      <Badge key={s} variant="outline" className="text-xs">
-                        {s}
-                      </Badge>
-                    ))}
+        <div className="-mx-6 -mb-6">
+          <DataTable
+            rows={keys}
+            rowKey={(key) => key.id}
+            columns={[
+              { key: "name", header: "Name", cell: (key) => <span className="font-medium">{key.name}</span> },
+              {
+                key: "key",
+                header: "Key",
+                cell: (key) => <span className="font-mono text-xs text-muted-foreground">…{key.lastFour}</span>,
+              },
+              {
+                key: "location",
+                header: "Location",
+                cell: (key) => <span className="text-muted-foreground">{key.branch?.name ?? "All locations"}</span>,
+              },
+              {
+                key: "permissions",
+                header: "Permissions",
+                cell: (key) => (
+                  <div className="text-muted-foreground">
+                    <div className="flex flex-wrap gap-1">
+                      {key.scopes.map((s) => (
+                        <Badge key={s} variant="outline" className="text-xs">
+                          {s}
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell className="text-right">
-                  {key.revokedAt ? (
-                    <Badge variant="outline">Revoked</Badge>
-                  ) : (
-                    <Button size="sm" variant="destructive" onClick={() => onRevoke(key)}>
-                      Revoke
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                ),
+              },
+              {
+                key: "actions",
+                header: "",
+                align: "right",
+                cell: (key) => (
+                  <>
+                    {key.revokedAt ? (
+                      <Badge variant="outline">Revoked</Badge>
+                    ) : (
+                      <Button size="sm" variant="destructive" onClick={() => onRevoke(key)}>
+                        Revoke
+                      </Button>
+                    )}
+                  </>
+                ),
+              },
+            ]}
+          />
+        </div>
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground">No integration API keys yet.</p>
       )}

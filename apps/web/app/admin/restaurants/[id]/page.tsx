@@ -1,6 +1,6 @@
 "use client";
 
-import { FEATURE_CATALOG, PLAN_TIERS, PLAN_TIER_LABELS, type BillingPeriod, type RestaurantStatus, type SubscriptionPaymentMethod } from "@nodedr-restaurant/types";
+import { FEATURE_CATALOG, PLAN_TIERS, PLAN_TIER_LABELS, type BillingPeriod, type RestaurantStatus, type SubscriptionPaymentMethod, type UpdateThemeSettingsDto } from "@nodedr-restaurant/types";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
@@ -8,6 +8,7 @@ import { MethodSelect, PAYMENT_METHODS, shortDate, StatusPill } from "@/componen
 import { SubscriptionActions } from "@/components/admin/subscription-actions";
 import { Field, NativeSelect } from "@/components/kit/form";
 import { Async, PageHeader, Panel, Pill } from "@/components/kit/page";
+import { ThemeCustomizer } from "@/components/kit/theme-customizer";
 import { DataTable } from "@/components/kit/table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -33,6 +34,7 @@ export default function RestaurantPage({ params }: { params: Promise<{ id: strin
 function Detail({ restaurant }: { restaurant: Restaurant }) {
   const current = restaurant.subscriptions.find((s) => ["ACTIVE", "TRIAL"].includes(s.status));
   const setStatus = usePlatformAction((status: RestaurantStatus) => api.patch(`/platform/restaurants/${restaurant.id}/status`, { status }), "Status changed");
+  const saveTheme = usePlatformAction((dto: UpdateThemeSettingsDto) => api.patch(`/platform/restaurants/${restaurant.id}/theme`, dto), "Restaurant theme saved");
   const suspended = restaurant.status === "SUSPENDED";
   return (
     <>
@@ -61,6 +63,19 @@ function Detail({ restaurant }: { restaurant: Restaurant }) {
             />
           </Panel>
           <Features key={[...restaurant.featureGrants, "|", ...restaurant.featureBlocks].join()} restaurant={restaurant} planFeatures={current?.plan.features ?? []} />
+          <ThemeCustomizer
+            title="Look and colours"
+            description="What this restaurant's team sees. They can change it in their own settings too."
+            initialTheme={{
+              mode: restaurant.themeMode,
+              color: restaurant.themeColor,
+              customColor: restaurant.themeCustomColor,
+              sidebarStyle: restaurant.themeSidebarStyle,
+            }}
+            saving={saveTheme.isPending}
+            livePreview={false}
+            onSave={(dto) => saveTheme.mutate(dto)}
+          />
         </div>
         <div className="space-y-5">
           <Panel title="Outlets">

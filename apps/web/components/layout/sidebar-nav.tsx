@@ -1,13 +1,36 @@
 "use client";
 
 import type { SessionUser } from "@nodedr-restaurant/types";
-import { Lock } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { NAV_ITEMS } from "@/editions/nav";
 import { NAV_GROUPS, type NavItem } from "@/editions/nav/types";
 import { planFor, useEntitlements } from "@/hooks/use-entitlements";
 import { cn } from "@/lib/utils";
+
+const CLOSED_KEY = "restropulse_nav_closed";
+const listeners = new Set<() => void>();
+
+/** Groups someone has folded away, remembered on this device. */
+function useClosedGroups() {
+  const stored = useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+    () => localStorage.getItem(CLOSED_KEY) ?? "",
+    () => "",
+  );
+  const closed = stored ? stored.split("|") : [];
+  const toggle = (group: string) => {
+    const next = closed.includes(group) ? closed.filter((g) => g !== group) : [...closed, group];
+    localStorage.setItem(CLOSED_KEY, next.join("|"));
+    listeners.forEach((notify) => notify());
+  };
+  return { closed, toggle };
+}
 
 /** The longest matching href wins, so /settings/staff does not also light up /settings. */
 export function activeNavItem(pathname: string | null): NavItem | undefined {
@@ -32,21 +55,25 @@ export function SidebarNav({
   const active = activeNavItem(usePathname());
   const { data: entitlements } = useEntitlements();
   const items = visibleNav(user);
+  const { closed, toggle } = useClosedGroups();
 
   return (
     <nav aria-label="Main" className={cn("flex flex-col gap-5 pb-4", collapsed ? "px-3" : "px-3")}>
       {NAV_GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group).sort((a, b) => a.order - b.order);
         if (groupItems.length === 0) return null;
+        const folded = !collapsed && closed.includes(group);
         return (
           <div key={group}>
             {collapsed ? (
               <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border first:hidden" />
             ) : (
-              <p className="mb-1 px-2.5 text-xs text-sidebar-foreground/55">{group}</p>
+              <button type="button" aria-expanded={!folded} onClick={() => toggle(group)} className="mb-1.5 flex h-6 w-full items-center justify-between rounded-md px-3 text-[0.8rem] text-sidebar-foreground/75 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+                {group} <ChevronDown className={cn("size-3.5 transition-transform", folded && "-rotate-90")} />
+              </button>
             )}
             <ul className="flex flex-col gap-0.5">
-              {groupItems.map((item) => {
+              {groupItems.filter((item) => !folded || item === active).map((item) => {
                 const isActive = active?.href === item.href;
                 const locked = !!item.feature && !!entitlements && !entitlements.features.includes(item.feature);
                 const Icon = item.icon;
@@ -60,17 +87,16 @@ export function SidebarNav({
                         locked ? `${item.label}: included in ${planFor(item.feature!)}` : collapsed ? item.label : undefined
                       }
                       className={cn(
-                        "group relative flex h-9 items-center rounded-lg text-[0.84rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                        collapsed ? "justify-center" : "gap-2.5 px-2.5",
+                        "group relative flex h-10 items-center rounded-xl text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                        collapsed ? "justify-center" : "gap-3 px-3",
                         isActive
                           ? "bg-sidebar-accent text-white"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white",
-                        locked && !isActive && "text-sidebar-foreground/50",
+                          : "text-sidebar-foreground hover:bg-white/[0.06] hover:text-white",
+                        locked && !isActive && "text-sidebar-foreground/60",
                       )}
                     >
-                      {isActive && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />}
                       <Icon
-                        className={cn("size-[1.05rem] shrink-0", isActive && "text-sidebar-primary")}
+                        className={cn("size-[1.15rem] shrink-0", isActive && "text-sidebar-primary")}
                         strokeWidth={1.9}
                       />
                       {collapsed ? (

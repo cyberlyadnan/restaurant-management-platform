@@ -2,8 +2,12 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  guestPaymentIntentSchema,
+  guestTableFeedbackSchema,
   publicOrderSchema,
   serviceRequestSchema,
+  type GuestPaymentIntentDto,
+  type GuestTableFeedbackDto,
   type PublicOrderDto,
 } from '@nodedr-restaurant/types';
 import type { ServiceRequestType } from '@prisma/client';
@@ -32,8 +36,8 @@ export class QrOrderingController {
   }
 
   @Get('public/menu/:qrToken/status')
-  status(@Param('qrToken') qrToken: string) {
-    return this.qr.status(qrToken);
+  status(@Param('qrToken') qrToken: string, @Query('bill') bill?: string) {
+    return this.qr.status(qrToken, typeof bill === 'string' ? bill : undefined);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -41,9 +45,38 @@ export class QrOrderingController {
   request(
     @Param('qrToken') qrToken: string,
     @Body(new ZodValidationPipe(serviceRequestSchema))
-    dto: { type: ServiceRequestType },
+    dto: {
+      type: ServiceRequestType;
+      note?: string;
+      guestSessionToken?: string;
+    },
   ) {
-    return this.qr.request(qrToken, dto.type);
+    return this.qr.request(
+      qrToken,
+      dto.type,
+      dto.note,
+      dto.guestSessionToken,
+    );
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('public/menu/:qrToken/payment-intent')
+  paymentIntent(
+    @Param('qrToken') qrToken: string,
+    @Body(new ZodValidationPipe(guestPaymentIntentSchema as never))
+    dto: GuestPaymentIntentDto,
+  ) {
+    return this.qr.paymentIntent(qrToken, dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('public/menu/:qrToken/feedback')
+  feedback(
+    @Param('qrToken') qrToken: string,
+    @Body(new ZodValidationPipe(guestTableFeedbackSchema as never))
+    dto: GuestTableFeedbackDto,
+  ) {
+    return this.qr.submitTableFeedback(qrToken, dto);
   }
 
   @BranchAuth('orders.create')

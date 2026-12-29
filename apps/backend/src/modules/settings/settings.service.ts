@@ -31,16 +31,20 @@ export class SettingsService {
     userId: string,
     dto: RestaurantSettingsDto,
   ) {
+    const data: RestaurantSettingsDto = {
+      ...dto,
+      ...(dto.themeCustomColor === '' ? { themeCustomColor: null } : {}),
+    };
     const updated = await this.prisma.restaurant.update({
       where: { id: restaurantId },
-      data: dto,
+      data,
     });
     await this.audit.record({
       userId,
       action: 'settings.restaurant_updated',
       entity: 'Restaurant',
       entityId: restaurantId,
-      metadata: { changes: dto },
+      metadata: { changes: data },
     });
     return updated;
   }

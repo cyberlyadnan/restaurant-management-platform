@@ -1,7 +1,7 @@
 "use client";
 
 import type { PaymentMethodDto } from "@nodedr-restaurant/types";
-import { ArrowLeft, Banknote, CheckCircle2, CreditCard, Printer, QrCode, Split, Wallet } from "lucide-react";
+import { ArrowLeft, Banknote, BookUser, CheckCircle2, CreditCard, Printer, QrCode, Split, Wallet } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BillActions, CheckoutExtrasFields } from "@/editions/slots/professional";
+import { PayOnAccount } from "@/editions/slots/premium";
 import { useCurrentUser } from "@/hooks/use-auth";
+import { useEntitlements } from "@/hooks/use-entitlements";
 import { useCancelOrder, useCheckoutOrder, useOrder, type CreatedOrder, type OrderCustomer, type OrderDetail } from "@/hooks/use-orders";
 import { useSettings } from "@/hooks/use-settings";
 import { formatCurrency, humanize } from "@/lib/format";
@@ -56,7 +58,10 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
   const checkout = useCheckoutOrder(branchId);
   const cancel = useCancelOrder(branchId);
 
+  const { has } = useEntitlements();
+  const methods = PayOnAccount && has("house_accounts") ? [...METHODS, { id: "HOUSE_ACCOUNT" as const, label: "Account", icon: BookUser }] : METHODS;
   const [method, setMethod] = useState<PaymentMethodDto>("CASH");
+  const [accountId, setAccountId] = useState("");
   const [discount, setDiscount] = useState({ kind: "PERCENT" as "PERCENT" | "FLAT", value: "" });
   const [tip, setTip] = useState("");
   const [received, setReceived] = useState("");
@@ -69,7 +74,7 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
   const pointValue = Number(settings?.restaurant.loyaltyPointValue ?? 1);
   const typed = Math.max(0, Number(discount.value) || 0);
   const manual = round2(Math.min(subtotal, discount.kind === "PERCENT" ? (subtotal * Math.min(typed, 100)) / 100 : typed));
-  const afterDiscounts = round2(Math.max(0, subtotal - manual - (extras.offer?.amount ?? 0)));
+  const afterDiscounts = round2(Math.max(0, subtotal - manual - (extras.offer?.amount ?? 0) - extras.memberDiscount));
   const pointsOff = round2(Math.min(extras.points * pointValue, afterDiscounts));
   const tipAmount = Math.max(0, Number(tip) || 0);
   const total = round2(afterDiscounts - pointsOff + tipAmount);
@@ -78,7 +83,7 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
   const due = round2(Math.max(0, total - paid - card));
   const cash = Number(received) || 0;
   const change = method === "CASH" && cash > due ? round2(cash - due) : 0;
-  const adjusted = manual > 0 || pointsOff > 0 || tipAmount > 0 || !!extras.offer || !!extras.giftCard;
+  const adjusted = manual > 0 || pointsOff > 0 || tipAmount > 0 || !!extras.offer || !!extras.giftCard || extras.memberDiscount > 0;
   const vpa = settings?.branch.upiVpa;
 
   const settle = () =>
@@ -92,7 +97,8 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
           loyaltyPointsToRedeem: extras.points > 0 ? extras.points : undefined,
           offerCode: extras.offer?.code,
           giftCardCode: extras.giftCard?.code,
-          payments: due > 0 ? [{ method, amount: due }] : [],
+          useMembership: extras.memberDiscount > 0 || undefined,
+          payments: due > 0 ? [{ method, amount: due, reference: method === "HOUSE_ACCOUNT" ? accountId : undefined }] : [],
         },
       },
       {
@@ -195,8 +201,8 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
 
         <div>
           <p className="mb-1.5 text-sm font-medium">Paid by</p>
-          <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Payment method">
-            {METHODS.map(({ id, label, icon: Icon }) => (
+          <div className={cn("grid gap-2", methods.length > 4 ? "grid-cols-5" : "grid-cols-4")} role="radiogroup" aria-label="Payment method">
+            {methods.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -230,6 +236,7 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
               </div>
             </div>
           )}
+          {PayOnAccount && method === "HOUSE_ACCOUNT" && due > 0 && <PayOnAccount due={due} value={accountId} onChange={setAccountId} />}
           {method === "UPI" && due > 0 && (
             <div className="mt-3 flex items-center gap-4 rounded-xl bg-muted p-3 text-sm">
               {vpa ? (
@@ -280,12 +287,13 @@ function Checkout({ order, branchId, initialCustomer, onBack, onDone }: Checkout
           <Line label={`Subtotal, with ${formatCurrency(order.taxAmount)} tax`} value={subtotal} />
           {manual > 0 && <Line label="Discount" value={-manual} />}
           {extras.offer && <Line label={`Offer ${extras.offer.code}`} value={-extras.offer.amount} />}
+          {extras.memberDiscount > 0 && <Line label="Membership" value={-extras.memberDiscount} />}
           {pointsOff > 0 && <Line label={`${extras.points} points`} value={-pointsOff} />}
           {tipAmount > 0 && <Line label="Tip" value={tipAmount} />}
           {card > 0 && <Line label="Gift card" value={-card} />}
           {paid > 0 && <Line label="Already paid" value={-paid} />}
         </dl>
-        <Button size="lg" className="h-12 w-full text-base" disabled={checkout.isPending} onClick={settle}>
+        <Button size="lg" className="h-12 w-full text-base" disabled={checkout.isPending || (due > 0 && method === "HOUSE_ACCOUNT" && !accountId)} onClick={settle}>
           {checkout.isPending ? "Settling…" : due > 0 ? `Settle ${formatCurrency(due)}` : "Close the bill"}
         </Button>
       </div>

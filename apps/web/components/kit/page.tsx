@@ -42,17 +42,17 @@ export function Panel({
   flush?: boolean;
 }) {
   return (
-    <section className={cn("flex min-w-0 flex-col rounded-2xl bg-card shadow-card ring-1 ring-border", className)}>
+    <section className={cn("flex min-w-0 flex-col rounded-2xl border bg-card shadow-card", flush && "overflow-hidden", className)}>
       {(title || action) && (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
           <div className="min-w-0">
-            {title && <h2 className="font-heading text-base font-semibold">{title}</h2>}
+            {title && <h2 className="font-heading text-[1.05rem] leading-snug font-semibold">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
           </div>
           {action}
         </div>
       )}
-      <div className={cn("min-w-0 flex-1", flush ? "pt-3" : "p-5", title && !flush && "pt-4", bodyClassName)}>{children}</div>
+      <div className={cn("min-w-0 flex-1", flush ? (title || action) && "pt-3" : "p-5", title && !flush && "pt-4", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -97,36 +97,43 @@ export function Delta({
 export function Stat({
   label,
   value,
+  icon: Icon,
   children,
   className,
 }: {
   label: string;
   value: React.ReactNode;
+  icon?: LucideIcon;
   /** A Delta or a short note. */
   children?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 px-5 py-4", className)}>
-      <p className="truncate text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 font-heading text-2xl font-semibold tracking-tight break-words">{value}</p>
-      {children && <div className="mt-1 text-xs text-muted-foreground">{children}</div>}
+    <div className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-card sm:p-5", className)}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm leading-snug text-muted-foreground">{label}</p>
+        {Icon && (
+          <span className="-mt-1 -mr-1 hidden size-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_oklab,var(--tone,var(--primary))_13%,transparent)] text-(--tone,var(--primary)) min-[420px]:flex">
+            <Icon className="size-[1.15rem]" strokeWidth={2} />
+          </span>
+        )}
+      </div>
+      <p className="mt-2 font-heading text-[1.6rem] leading-none font-semibold tracking-tight break-words sm:text-[1.85rem]">{value}</p>
+      {children && <div className="mt-2.5 text-xs text-muted-foreground">{children}</div>}
     </div>
   );
 }
 
-/** Related figures share one surface with hairlines, rather than a row of separate boxes. */
+/** Four figures that belong together. Each place in the row keeps its own colour. */
 export function StatStrip({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border">
-      <div
-        className={cn(
-          "-mb-px -mr-px grid grid-cols-2 *:border-b *:border-r *:border-border lg:grid-cols-4",
-          className,
-        )}
-      >
-        {children}
-      </div>
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 [&>:nth-child(4n+1)]:[--tone:var(--chart-1)] [&>:nth-child(4n+2)]:[--tone:var(--warning)] [&>:nth-child(4n+3)]:[--tone:var(--chart-3)] [&>:nth-child(4n+4)]:[--tone:var(--chart-4)]",
+        className,
+      )}
+    >
+      {children}
     </div>
   );
 }
@@ -144,7 +151,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      {Icon && <Icon className="mb-3 size-7 text-muted-foreground/70" strokeWidth={1.6} />}
+      {Icon && <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground"><Icon className="size-6" strokeWidth={1.8} /></span>}
       <p className="font-heading text-base font-semibold">{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>}
       {action && <div className="mt-4">{action}</div>}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { BillingPeriod, PlanDto, PlatformDashboardStats, PlatformLoginDto, PlatformSessionUser, RestaurantStatus, SubscriptionPaymentMethod, SubscriptionStatus } from "@nodedr-restaurant/types";
+import type { BillingPeriod, PlanDto, PlatformDashboardStats, PlatformLoginDto, PlatformSessionUser, RestaurantStatus, SidebarStyle, SubscriptionPaymentMethod, SubscriptionStatus, ThemeColorPreset, ThemeMode, UiTheme, UpdateThemeSettingsDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -63,6 +63,10 @@ export interface AdminInvoice {
 export interface AdminRestaurantDetail {
   restaurant: Omit<AdminRestaurant, "branchCount" | "userCount" | "activeSubscription"> & {
     legalName: string | null;
+    themeMode?: ThemeMode;
+    themeColor?: ThemeColorPreset;
+    themeCustomColor?: string | null;
+    themeSidebarStyle?: SidebarStyle;
     featureGrants: string[];
     featureBlocks: string[];
     branches: { id: string; name: string; address: string | null; phone: string | null }[];
@@ -110,4 +114,21 @@ export function usePlatformLogin() {
 export function usePlatformLogout() {
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: () => api.post("/platform/auth/logout"), onSuccess: () => queryClient.clear() });
+}
+
+export function usePlatformTheme() {
+  return usePlatformQuery<{ theme: UiTheme }>("theme");
+}
+
+export function useUpdatePlatformTheme() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: UpdateThemeSettingsDto) => api.patch<{ theme: UiTheme }>("/platform/theme", dto),
+    onSuccess: () => {
+      toast.success("Platform theme saved");
+      queryClient.invalidateQueries({ queryKey: ["platform", "theme"] });
+      queryClient.invalidateQueries({ queryKey: ["public", "theme"] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
 }

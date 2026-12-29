@@ -16,7 +16,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   if (branches.length === 0) return null;
 
   const box = cn(
-    "flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/50 text-left text-sm font-medium text-white",
+    "flex items-center rounded-xl bg-sidebar-accent text-left text-sm font-medium text-white",
     collapsed ? "mx-auto size-10 justify-center" : "h-10 w-full gap-2.5 px-3",
   );
   const face = (
@@ -32,7 +32,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Outlet: ${current?.name ?? "none"}. Change outlet`}
-        className={cn(box, "outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring")}
+        className={cn(box, "outline-none transition-colors hover:brightness-110 focus-visible:ring-2 focus-visible:ring-sidebar-ring")}
       >
         {face}
         {!collapsed && <ChevronsUpDown className="size-3.5 shrink-0 text-sidebar-foreground/60" />}

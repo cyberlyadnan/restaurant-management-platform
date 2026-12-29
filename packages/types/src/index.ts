@@ -20,3 +20,7 @@ export * from "./features";
 export * from "./platform";
 export * from "./growth";
 export * from "./shifts";
+export * from "./advanced";
+export * from "./theme";
+export * from "./qr-guest";
+export * from "./alerts";

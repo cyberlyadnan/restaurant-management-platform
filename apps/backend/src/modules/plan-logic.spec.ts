@@ -1,3 +1,4 @@
+import { eventTotals } from '@nodedr-restaurant/types';
 import { addDays, dayRange, minutesOfDay, startOfDay } from '../common/time';
 import { periodEnd } from './billing/plan-pricing';
 import { daysUntilAnnual, segmentOf } from './engagement/segments';
@@ -5,6 +6,11 @@ import { forecastDays } from './insights/forecast';
 import { classifyMenu } from './insights/menu-matrix';
 import { offerDiscount, offerProblem } from './offers/offers.service';
 import { isLanAddress } from './printing/network-printer';
+import { ageing } from './house-accounts/ageing';
+import { membershipDiscount } from './memberships/memberships.service';
+import { overlaps, shiftHours } from './roster/roster-math';
+import { siteOpen } from './storefront/site-hours';
+import { voucherLines } from './tax-filing/tally';
 import { toCsv } from './reports/reports.service';
 
 const TZ = 'Asia/Kolkata';
@@ -145,4 +151,79 @@ it('neutralises spreadsheet formulas in exports', () => {
   expect(toCsv(['a'], [['=cmd()'], ['x, "y"'], [-5]])).toBe(
     '\ufeffa\r\n\'=cmd()\r\n"x, ""y"""\r\n-5\r\n',
   );
+});
+
+describe('advanced modules', () => {
+  const evening = { opensAt: '18:00', closesAt: '02:00', closedDays: [6] }; // shut on Saturday
+  it('keeps an evening that runs past midnight on the day it started', () => {
+    // 2026-03-13 is a Friday
+    expect(siteOpen(evening, at('2026-03-13T20:00:00+05:30'), TZ)).toBe(true);
+    expect(siteOpen(evening, at('2026-03-14T01:00:00+05:30'), TZ)).toBe(true);
+    expect(siteOpen(evening, at('2026-03-14T20:00:00+05:30'), TZ)).toBe(false);
+    expect(siteOpen(evening, at('2026-03-15T01:00:00+05:30'), TZ)).toBe(false);
+    expect(siteOpen(evening, at('2026-03-13T12:00:00+05:30'), TZ)).toBe(false);
+  });
+  it('settles the oldest bills first when ageing a balance', () => {
+    const now = at('2026-03-31T00:00:00Z');
+    const charges = [
+      { amount: 100, createdAt: at('2026-01-01T00:00:00Z') },
+      { amount: 200, createdAt: at('2026-02-10T00:00:00Z') },
+      { amount: 300, createdAt: at('2026-03-20T00:00:00Z') },
+    ];
+    expect(ageing(550, charges, now)).toEqual({
+      days30: 300,
+      days60: 200,
+      older: 50,
+    });
+    expect(ageing(300, charges, now)).toEqual({
+      days30: 300,
+      days60: 0,
+      older: 0,
+    });
+    expect(ageing(0, charges, now)).toEqual({ days30: 0, days60: 0, older: 0 });
+  });
+  it('caps a membership discount', () => {
+    expect(
+      membershipDiscount({ discountPercent: 10, maxDiscount: 50 }, 900),
+    ).toBe(50);
+    expect(
+      membershipDiscount({ discountPercent: 10, maxDiscount: null }, 900),
+    ).toBe(90);
+  });
+  it('measures shifts that cross midnight', () => {
+    const night = { startTime: '18:00', endTime: '02:00' };
+    expect(shiftHours(night)).toBe(8);
+    expect(overlaps(night, { startTime: '23:00', endTime: '23:30' })).toBe(
+      true,
+    );
+    expect(overlaps(night, { startTime: '10:00', endTime: '18:00' })).toBe(
+      false,
+    );
+  });
+  it('writes Tally vouchers that add up to zero', () => {
+    const lines = voucherLines({
+      day: '2026-03-01',
+      bills: 2,
+      tips: 10,
+      cgst: 2.38,
+      sgst: 2.38,
+      received: [{ ledger: 'Cash', amount: 110 }],
+      taxable: [{ rate: 5, amount: 95.23 }],
+    });
+    expect(lines.reduce((sum, l) => sum + l.amount, 0)).toBeCloseTo(0, 5);
+    expect(lines.at(-1)).toEqual({ ledger: 'Round Off', amount: 0.01 });
+  });
+  it('totals a banquet quote', () => {
+    expect(
+      eventTotals({
+        guests: 100,
+        discount: 1000,
+        taxPercent: 5,
+        lines: [
+          { name: 'Buffet', rate: 500, quantity: 1, perGuest: true },
+          { name: 'Stage', rate: 6000, quantity: 1, perGuest: false },
+        ],
+      }),
+    ).toEqual({ subtotal: 56000, tax: 2750, total: 57750 });
+  });
 });

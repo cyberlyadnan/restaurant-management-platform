@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Printer } from "lucide-react";
+import { Download, IndianRupee, Landmark, Printer, Scale, Wallet } from "lucide-react";
 import { useState } from "react";
 import { BarList, ShareBar, TrendChart } from "@/components/kit/charts";
 import { FeatureGate } from "@/components/kit/feature-gate";
@@ -78,10 +78,10 @@ function Reports() {
         {(data) => (
           <div className="space-y-5">
             <StatStrip>
-              <Stat label="Net sales" value={money(data.totals.netSales)}>After discounts and refunds</Stat>
-              <Stat label="Collected" value={money(data.totals.collected)}>{count(data.totals.orders)} bills</Stat>
-              <Stat label="Average bill" value={money(data.totals.averageTicket)}>{count(data.totals.guests)} guests</Stat>
-              <Stat label="GST" value={money(data.totals.tax)}>{money(data.totals.discounts)} given in discounts</Stat>
+              <Stat icon={IndianRupee} label="Net sales" value={money(data.totals.netSales)}>After discounts and refunds</Stat>
+              <Stat icon={Wallet} label="Collected" value={money(data.totals.collected)}>{count(data.totals.orders)} bills</Stat>
+              <Stat icon={Scale} label="Average bill" value={money(data.totals.averageTicket)}>{count(data.totals.guests)} guests</Stat>
+              <Stat icon={Landmark} label="GST" value={money(data.totals.tax)}>{money(data.totals.discounts)} given in discounts</Stat>
             </StatStrip>
             <Segmented label="Report" value={view} onChange={setView} options={VIEWS} className="print:hidden" />
             {view === "summary" && <Summary data={data} />}

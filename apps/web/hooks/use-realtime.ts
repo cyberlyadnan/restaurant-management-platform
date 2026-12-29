@@ -21,14 +21,19 @@ export function useRealtime(branchId: string | null) {
       keys.forEach((key) => queryClient.invalidateQueries({ queryKey: key }));
     };
 
-    socket.on("kot.created", () => invalidate([["kds"], ["dashboard"]]));
-    socket.on("kot.updated", () => invalidate([["kds"], ["dashboard"]]));
+    // Whatever happened while the phone was asleep or off the Wi-Fi.
+    socket.on("connect", () => invalidate([["alerts"], ["kds"], ["service-requests"]]));
+    socket.on("kot.created", () => invalidate([["alerts"], ["kds"], ["dashboard"]]));
+    socket.on("kot.updated", () => invalidate([["alerts"], ["kds"], ["dashboard"], ["floors", branchId]]));
     socket.on("table.updated", () => invalidate([["floors", branchId]]));
     socket.on("table.layout.updated", () => invalidate([["floors", branchId]]));
     socket.on("order.created", () => invalidate([["dashboard"], ["floors", branchId]]));
     socket.on("order.updated", () => invalidate([["dashboard"], ["floors", branchId]]));
-    socket.on("service.requested", () => invalidate([["service-requests"]]));
-    socket.on("service.resolved", () => invalidate([["service-requests"]]));
+    socket.on("service.requested", () => invalidate([["alerts"], ["service-requests"]]));
+    socket.on("alert.accepted", () => invalidate([["alerts"], ["service-requests"]]));
+    socket.on("service.resolved", () => invalidate([["alerts"], ["service-requests"]]));
+    // Higher-plan modules say which list went stale, so this file need not know them.
+    socket.on("data.changed", ({ key }: { key: string }) => invalidate([["alerts"], [key]]));
     socket.on("delivery.updated", () => invalidate([["deliveries"]]));
 
     return () => {

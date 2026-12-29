@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SIDEBAR_STYLES, THEME_COLOR_PRESETS, THEME_MODES, hexColorSchema } from "./theme";
 
 export const restaurantSettingsSchema = z.object({
   name: z.string().min(1).optional(),
@@ -7,6 +8,10 @@ export const restaurantSettingsSchema = z.object({
   timezone: z.string().optional(),
   loyaltyPointValue: z.coerce.number().min(0).optional(),
   loyaltyEarnPerCurrency: z.coerce.number().int().positive().optional(),
+  themeMode: z.enum(THEME_MODES).optional(),
+  themeColor: z.enum(THEME_COLOR_PRESETS).optional(),
+  themeCustomColor: z.union([hexColorSchema, z.literal(""), z.null()]).optional(),
+  themeSidebarStyle: z.enum(SIDEBAR_STYLES).optional(),
 });
 export type RestaurantSettingsDto = z.infer<typeof restaurantSettingsSchema>;
 

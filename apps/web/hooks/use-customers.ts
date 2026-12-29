@@ -16,6 +16,9 @@ export interface Customer {
   notes: string | null;
   loyaltyPoints: number;
   walletBalance: string;
+  marketingOptIn?: boolean;
+  source?: string;
+  lastQrCheckInAt?: string | null;
   createdAt: string;
 }
 

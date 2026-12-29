@@ -1,14 +1,16 @@
 "use client";
 
+import { Copy, ExternalLink } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useRotateQrToken, type RestaurantTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
 import { downloadSvg } from "@/lib/download";
 import { tableName } from "./table-status";
+import { copyText } from "@/lib/copy";
 
 export function TableQrDialog({
   table,
@@ -52,11 +54,30 @@ export function TableQrDialog({
             </p>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             {orderUrl && (
-              <Button variant="outline" onClick={() => svg.current && downloadSvg(svg.current, `${tableName(table)} QR.svg`)}>
-                Download
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    copyText(orderUrl);
+                    toast.success("QR link copied");
+                  }}
+                >
+                  <Copy className="size-4" /> Copy link
+                </Button>
+                <a
+                  href={orderUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  <ExternalLink className="size-4" /> Open
+                </a>
+                <Button variant="outline" onClick={() => svg.current && downloadSvg(svg.current, `${tableName(table)} QR.svg`)}>
+                  Download
+                </Button>
+              </>
             )}
             <Button
               variant={orderUrl ? "outline" : "default"}

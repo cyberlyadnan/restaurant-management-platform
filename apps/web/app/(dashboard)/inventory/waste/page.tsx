@@ -4,38 +4,28 @@ import { LogWasteDialog } from "@/components/inventory/log-waste-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/kit/table";
 import { useBranch } from "@/hooks/use-branch";
 import { useWasteLogs } from "@/hooks/use-inventory";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, humanize } from "@/lib/format";
 
 export default function WastePage() {
   const { branchId } = useBranch();
   const { data: logs, isLoading } = useWasteLogs(branchId);
 
-  const totalCost = logs?.reduce(
-    (sum, l) => sum + Number(l.quantity) * Number(l.unitCostAtWaste),
-    0,
-  );
+  const totalCost = logs?.reduce((sum, l) => sum + Number(l.quantity) * Number(l.unitCostAtWaste), 0);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex justify-end"><LogWasteDialog branchId={branchId} /></div>
+      <div className="flex justify-end">
+        <LogWasteDialog branchId={branchId} />
+      </div>
 
       {typeof totalCost === "number" && logs && logs.length > 0 && (
         <Card className="flex items-center gap-3 p-5">
           <div>
             <p className="text-xs text-muted-foreground">Total cost of waste on record</p>
-            <p className="text-xl font-semibold tabular-nums text-destructive">
-              {formatCurrency(totalCost)}
-            </p>
+            <p className="text-xl font-semibold tabular-nums text-destructive">{formatCurrency(totalCost)}</p>
           </div>
         </Card>
       )}
@@ -48,44 +38,42 @@ export default function WastePage() {
             ))}
           </div>
         ) : logs && logs.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ingredient</TableHead>
-                <TableHead className="text-right">Quantity</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-                <TableHead>Logged by</TableHead>
-                <TableHead>Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className="font-medium text-foreground">{log.ingredient.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">
+          <DataTable
+            rows={logs}
+            rowKey={(log) => log.id}
+            columns={[
+              { key: "ingredient", header: "Ingredient", cell: (log) => <span className="font-medium">{log.ingredient.name}</span> },
+              {
+                key: "quantity",
+                header: "Quantity",
+                align: "right",
+                cell: (log) => (
+                  <>
                     {log.quantity} {log.ingredient.unit}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{log.reason.replace("_", " ")}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-destructive">
-                    {formatCurrency(Number(log.quantity) * Number(log.unitCostAtWaste))}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{log.createdBy.name}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {new Date(log.createdAt).toLocaleDateString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </>
+                ),
+              },
+              { key: "reason", header: "Reason", cell: (log) => <Badge variant="outline">{humanize(log.reason)}</Badge> },
+              {
+                key: "cost",
+                header: "Cost",
+                align: "right",
+                cell: (log) => (
+                  <span className="text-destructive">{formatCurrency(Number(log.quantity) * Number(log.unitCostAtWaste))}</span>
+                ),
+              },
+              { key: "logged-by", header: "Logged by", cell: (log) => <span className="text-muted-foreground">{log.createdBy.name}</span> },
+              {
+                key: "date",
+                header: "Date",
+                cell: (log) => <span className="text-muted-foreground">{new Date(log.createdAt).toLocaleDateString()}</span>,
+              },
+            ]}
+          />
         ) : (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <p className="text-sm font-medium text-foreground">No waste logged</p>
-            <p className="text-sm text-muted-foreground">
-              Log spoiled, damaged, or expired stock to track cost of waste.
-            </p>
+            <p className="text-sm text-muted-foreground">Log spoiled, damaged, or expired stock to track cost of waste.</p>
           </div>
         )}
       </Card>

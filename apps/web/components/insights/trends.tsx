@@ -1,5 +1,6 @@
 "use client";
 
+import { IndianRupee, ReceiptText, Scale, Users } from "lucide-react";
 import { Heatmap, hourLabel, TrendChart } from "@/components/kit/charts";
 import { Async, Delta, Panel, Stat, StatStrip } from "@/components/kit/page";
 import type { DateRange } from "@/components/kit/range";
@@ -29,10 +30,10 @@ export function Trends({ range }: { range: DateRange }) {
         return (
           <div className="space-y-5">
             <StatStrip>
-              <Stat label="Net sales" value={money(data.current.netSales)}><Delta now={data.current.netSales} before={data.previous.netSales} label={versus} /></Stat>
-              <Stat label="Bills" value={count(data.current.orders)}><Delta now={data.current.orders} before={data.previous.orders} label={versus} /></Stat>
-              <Stat label="Average bill" value={money(data.current.averageTicket)}><Delta now={data.current.averageTicket} before={data.previous.averageTicket} label={versus} /></Stat>
-              <Stat label="Guests" value={count(data.current.guests)}><Delta now={data.current.guests} before={data.previous.guests} label={versus} /></Stat>
+              <Stat icon={IndianRupee} label="Net sales" value={money(data.current.netSales)}><Delta now={data.current.netSales} before={data.previous.netSales} label={versus} /></Stat>
+              <Stat icon={ReceiptText} label="Bills" value={count(data.current.orders)}><Delta now={data.current.orders} before={data.previous.orders} label={versus} /></Stat>
+              <Stat icon={Scale} label="Average bill" value={money(data.current.averageTicket)}><Delta now={data.current.averageTicket} before={data.previous.averageTicket} label={versus} /></Stat>
+              <Stat icon={Users} label="Guests" value={count(data.current.guests)}><Delta now={data.current.guests} before={data.previous.guests} label={versus} /></Stat>
             </StatStrip>
             <Panel title="Sales against the period before">
               <TrendChart

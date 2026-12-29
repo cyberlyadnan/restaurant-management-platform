@@ -109,7 +109,9 @@ export class ShiftsService {
     });
     if (!shift) throw new NotFoundException('Shift not found');
     if (shift.status !== 'OPEN') {
-      throw new BadRequestException('Cannot record movements on a closed shift.');
+      throw new BadRequestException(
+        'Cannot record movements on a closed shift.',
+      );
     }
 
     const result = await this.prisma.$transaction(async (tx) => {
@@ -159,6 +161,36 @@ export class ShiftsService {
     });
 
     return this.getCurrentShift(branchId);
+  }
+
+  /** Cash that reached the drawer without a bill, such as an advance or a settled account. */
+  async recordOtherCash(
+    tx: Prisma.TransactionClient,
+    branchId: string,
+    userId: string,
+    amount: number,
+    reason: string,
+  ) {
+    const shift = await tx.registerShift.findFirst({
+      where: { branchId, status: 'OPEN' },
+    });
+    if (!shift) return;
+    await tx.shiftCashMovement.create({
+      data: {
+        shiftId: shift.id,
+        type: 'PAID_IN',
+        amount,
+        reason,
+        recordedById: userId,
+      },
+    });
+    await tx.registerShift.update({
+      where: { id: shift.id },
+      data: {
+        paidIn: { increment: amount },
+        expectedCash: { increment: amount },
+      },
+    });
   }
 
   async recordOrderPayment(
@@ -226,7 +258,10 @@ export class ShiftsService {
     }
   }
 
-  async generateXReport(branchId: string, shiftId: string): Promise<XReportDto> {
+  async generateXReport(
+    branchId: string,
+    shiftId: string,
+  ): Promise<XReportDto> {
     const shift = await this.prisma.registerShift.findFirst({
       where: { id: shiftId, branchId },
       include: {

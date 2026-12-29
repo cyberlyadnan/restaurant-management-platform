@@ -38,6 +38,8 @@ export const FEATURE_CATALOG = [
   { key: "offers", label: "Offers & happy hours", group: "Growth", tier: "professional", description: "Coupon codes with day and time rules" },
   { key: "reservations", label: "Reservations", group: "Front of house", tier: "professional", description: "Bookings with table assignment" },
   { key: "waitlist", label: "Waitlist", group: "Front of house", tier: "professional", description: "Quoted waits and seat-when-ready" },
+  { key: "captain", label: "Captain app", group: "Front of house", tier: "professional", description: "Waiters take orders at the table and see what is ready, on their own phone" },
+  { key: "tax_filing", label: "GST return & Tally export", group: "Back office", tier: "professional", description: "The month's GST figures by rate, B2B bills and daily vouchers for Tally" },
   { key: "expenses", label: "Expenses & profit view", group: "Back office", tier: "professional", description: "Track spend and see monthly profit" },
 
   // Premium — decisions backed by the restaurant's own data
@@ -49,10 +51,20 @@ export const FEATURE_CATALOG = [
   { key: "engagement", label: "Win-back campaigns", group: "Growth", tier: "premium", description: "Finds slipping regulars and drafts the WhatsApp message" },
   { key: "delivery", label: "Delivery desk", group: "Front of house", tier: "premium", description: "One board for direct and aggregator orders, with riders" },
   { key: "order_display", label: "Order-ready screen", group: "Guest experience", tier: "premium", description: "Pickup token board for any TV" },
+  { key: "storefront", label: "Own website with direct orders", group: "Guest experience", tier: "premium", description: "Your menu, pickup, delivery and table booking on your own page, with no commission" },
+  { key: "kiosk", label: "Self-order kiosk", group: "Guest experience", tier: "premium", description: "Turns any tablet into an ordering counter with token numbers" },
+  { key: "memberships", label: "Paid memberships", group: "Growth", tier: "premium", description: "Sell a yearly card that takes a set percentage off every bill" },
+  { key: "events", label: "Banquets & catering", group: "Growth", tier: "premium", description: "Enquiry, quotation, online acceptance, advance and balance in one place" },
+  { key: "house_accounts", label: "House accounts (khata)", group: "Back office", tier: "premium", description: "Companies and regulars eat now and pay monthly, with limits and statements" },
+  { key: "stock_count", label: "Stock count & missing stock", group: "Back office", tier: "premium", description: "Count the shelf and see what sales and waste cannot explain, in rupees" },
+  { key: "roster", label: "Duty roster & pay sheet", group: "Back office", tier: "premium", description: "Plan the week, compare it with clock-ins and get the pay sheet" },
+  { key: "food_safety", label: "Food safety checklists", group: "Kitchen", tier: "premium", description: "Fridge temperatures and hygiene rounds, with alerts and a printable log" },
   { key: "attendance", label: "Attendance & labour cost", group: "Back office", tier: "premium", description: "PIN clock-in and hours against sales" },
 
   // Enterprise — many outlets, one standard
   { key: "multi_branch", label: "Multi-outlet command centre", group: "Enterprise", tier: "enterprise", description: "Compare every outlet side by side" },
+  { key: "stock_transfer", label: "Central kitchen & transfers", group: "Enterprise", tier: "enterprise", description: "Outlets ask, the central kitchen sends, and short deliveries show up" },
+  { key: "central_menu", label: "Central menu", group: "Enterprise", tier: "enterprise", description: "Send dishes and prices from one outlet to all the others" },
   { key: "procurement", label: "Procurement approvals", group: "Enterprise", tier: "enterprise", description: "Purchase requests, quotations and vendor invoices" },
   { key: "custom_roles", label: "Custom roles", group: "Enterprise", tier: "enterprise", description: "Build roles permission by permission" },
   { key: "audit_log", label: "Audit log", group: "Enterprise", tier: "enterprise", description: "Who changed what, and when" },

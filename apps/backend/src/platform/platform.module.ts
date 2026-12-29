@@ -13,6 +13,7 @@ import { PlatformSubscriptionsController } from './platform-subscriptions.contro
 import { PlatformPaymentsController } from './platform-payments.controller';
 import { PlatformInvoicesController } from './platform-invoices.controller';
 import { PlatformSupportController } from './platform-support.controller';
+import { PlatformSettingsController } from './platform-settings.controller';
 import { SupportModule } from '../modules/support/support.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { SupportModule } from '../modules/support/support.module';
     PlatformPaymentsController,
     PlatformInvoicesController,
     PlatformSupportController,
+    PlatformSettingsController,
   ],
   providers: [PlatformJwtStrategy, PlatformAuthGuard],
   exports: [PlatformAuthGuard],

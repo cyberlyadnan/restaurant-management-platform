@@ -178,7 +178,7 @@ function OrderBody({ order, branchId }: { order: OrderDetail; branchId: string }
           <Button variant="outline" className="flex-1" onClick={() => openReceiptPrint(order.id, branchId)}><Printer /> Bill</Button>
           <Button variant="outline" className="flex-1" onClick={() => openKotPrint(order.id, branchId)}><Printer /> KOT</Button>
           {order.status === "PAID" && refundable > 0 && user?.permissions.includes("refunds.process") && (
-            <RefundDialog branchId={branchId} orderId={order.id} orderNumber={order.orderNumber} maxAmount={refundable} />
+            <RefundDialog branchId={branchId} orderId={order.id} orderNumber={order.orderNumber} maxAmount={refundable} onAccount={order.payments.some((p) => p.method === "HOUSE_ACCOUNT")} />
           )}
         </div>
         <BillActions branchId={branchId} orderId={order.id} orderNumber={order.orderNumber} total={Number(order.totalAmount)} />

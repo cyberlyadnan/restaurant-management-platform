@@ -17,14 +17,17 @@ import {
   createRestaurantEnrollmentSchema,
   updateRestaurantStatusSchema,
   activateSubscriptionSchema,
+  updateThemeSettingsSchema,
   DEFAULT_ROLE_PERMISSIONS,
   PERMISSIONS,
   STAFF_ROLES,
   type CreateRestaurantEnrollmentDto,
   type UpdateRestaurantStatusDto,
   type ActivateSubscriptionDto,
+  type UpdateThemeSettingsDto,
   type PlatformSessionUser,
 } from '@nodedr-restaurant/types';
+import { toUiTheme } from '../common/theme';
 import { PrismaService } from '../prisma/prisma.service';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { PlatformAuthGuard } from './auth/platform-auth.guard';
@@ -334,6 +337,50 @@ export class PlatformRestaurantsController {
     });
 
     return restaurant;
+  }
+
+  @Patch(':id/theme')
+  @UsePipes(new ZodValidationPipe(updateThemeSettingsSchema))
+  async updateTheme(
+    @Param('id') id: string,
+    @Body() dto: UpdateThemeSettingsDto,
+    @CurrentPlatformUser() platformUser: PlatformSessionUser,
+  ) {
+    const existing = await this.prisma.restaurant.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Restaurant not found');
+    }
+
+    const restaurant = await this.prisma.restaurant.update({
+      where: { id },
+      data: {
+        ...(dto.themeMode !== undefined ? { themeMode: dto.themeMode } : {}),
+        ...(dto.themeColor !== undefined ? { themeColor: dto.themeColor } : {}),
+        ...(dto.themeCustomColor !== undefined
+          ? { themeCustomColor: dto.themeCustomColor }
+          : {}),
+        ...(dto.themeSidebarStyle !== undefined
+          ? { themeSidebarStyle: dto.themeSidebarStyle }
+          : {}),
+      },
+    });
+
+    await this.prisma.platformAuditLog.create({
+      data: {
+        platformUserId: platformUser.id,
+        action: 'RESTAURANT_THEME_UPDATED',
+        targetType: 'RESTAURANT',
+        targetId: id,
+        metadata: {
+          themeMode: restaurant.themeMode,
+          themeColor: restaurant.themeColor,
+          themeCustomColor: restaurant.themeCustomColor,
+          themeSidebarStyle: restaurant.themeSidebarStyle,
+        },
+      },
+    });
+
+    return { theme: toUiTheme(restaurant), restaurant };
   }
 
   @Post(':id/subscriptions')

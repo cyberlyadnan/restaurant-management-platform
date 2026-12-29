@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Logo } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { useCurrentUser } from "@/hooks/use-auth";
-import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/features", label: "Features" },
@@ -20,15 +19,15 @@ export function MarketingNav() {
   const [open, setOpen] = useState(false);
   const signedIn = !!useCurrentUser().data?.user;
   const actions = signedIn ? (
-    <Link href="/dashboard" className={cn(buttonVariants(), "bg-marigold-400 text-[#1c1203] hover:bg-marigold-300")}>Open your dashboard</Link>
+    <Link href="/dashboard" className={buttonVariants({ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:opacity-90" })}>Open your dashboard</Link>
   ) : (
     <>
-      <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-white outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring">Sign in</Link>
-      <Link href="/register" className={cn(buttonVariants(), "bg-marigold-400 text-[#1c1203] hover:bg-marigold-300")}>Start free</Link>
+      <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-white outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-sidebar-ring">Sign in</Link>
+      <Link href="/register" className={buttonVariants({ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:opacity-90" })}>Start free</Link>
     </>
   );
   return (
-    <header className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground">
+    <header className="sticky top-0 z-40 border-b border-sidebar-border/80 bg-sidebar text-sidebar-foreground">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
         <Link href="/" aria-label="RestroPulse home" className="flex items-center"><Logo tone="light" size={32} /></Link>
         <nav aria-label="Site" className="hidden items-center gap-7 md:flex">
@@ -39,8 +38,8 @@ export function MarketingNav() {
       </div>
       {open && (
         <div className="border-t border-sidebar-border px-5 pt-3 pb-5 md:hidden">
-          <nav aria-label="Site" className="flex flex-col">
-            {LINKS.map((l) => <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex items-center text-base font-medium">{l.label}</Link>)}
+          <nav aria-label="Site" className="flex flex-col gap-2">
+            {LINKS.map((l) => <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex items-center py-1 text-base font-medium text-white">{l.label}</Link>)}
           </nav>
           <div className="mt-3 flex gap-3">{actions}</div>
         </div>

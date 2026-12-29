@@ -40,7 +40,7 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
   const pathname = usePathname();
   const canManage = user?.permissions.includes("settings.manage") ?? false;
   // Billing and the kitchen screen are worked at arm's length: give them the full width.
-  const edgeToEdge = pathname?.startsWith("/pos") || pathname?.startsWith("/kds");
+  const edgeToEdge = pathname?.startsWith("/pos") || pathname?.startsWith("/kds") || pathname?.startsWith("/captain");
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
@@ -58,11 +58,11 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       >
         <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
           <Link href="/dashboard" aria-label="RestroPulse, today">
-            <Logo collapsed={collapsed} tone="light" size={32} />
+            <Logo collapsed={collapsed} tone="sidebar" size={32} />
           </Link>
           {!collapsed && <CollapseButton collapsed={collapsed} onClick={toggle} />}
         </div>
-        <div className="shrink-0 px-3 pb-4">
+        <div className="shrink-0 px-3 pt-1 pb-4">
           <BranchSwitcher collapsed={collapsed} />
         </div>
         <div className="scroll-slim min-h-0 flex-1 overflow-y-auto text-sidebar-foreground">
@@ -80,13 +80,13 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
-          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent"
+          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-white/10"
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-16 shrink-0 items-center px-4">
-            <Logo tone="light" size={32} />
+          <div className="flex h-16 shrink-0 items-center  px-4">
+            <Logo tone="sidebar" size={32} />
           </div>
-          <div className="shrink-0 px-3 pb-4">
+          <div className="shrink-0 px-3 pt-1 pb-4">
             <BranchSwitcher />
           </div>
           <div className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -103,7 +103,7 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
         <main
           id="main"
           className={cn(
-            "scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain print:overflow-visible print:p-0",
+            "scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain print:overflow-visible print:bg-none print:p-0",
             edgeToEdge ? "p-3 sm:p-4" : "px-4 py-5 sm:px-6 sm:py-7 xl:px-8",
           )}
         >
@@ -121,7 +121,7 @@ function CollapseButton({ collapsed, onClick }: { collapsed: boolean; onClick: (
       type="button"
       onClick={onClick}
       aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/70 outline-none hover:bg-sidebar-accent hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+      className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/75 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring"
     >
       <Icon className="size-4" />
     </button>

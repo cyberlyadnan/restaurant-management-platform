@@ -27,7 +27,7 @@ export function DietaryBadge({
     return (
       <span
         title="Vegetarian"
-        className={`inline-flex shrink-0 items-center justify-center rounded-sm border-emerald-600 bg-emerald-50/50 dark:border-emerald-500 dark:bg-emerald-950/30 ${outerSize} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-[3px] border-emerald-600 bg-emerald-50/50 dark:border-emerald-500 dark:bg-emerald-950/30 ${outerSize} ${className}`}
         aria-label="Vegetarian"
       >
         <span className={`rounded-full bg-emerald-600 dark:bg-emerald-500 ${innerSize}`} />
@@ -38,7 +38,7 @@ export function DietaryBadge({
   return (
     <span
       title="Non-Vegetarian"
-      className={`inline-flex shrink-0 items-center justify-center rounded-sm border-rose-600 bg-rose-50/50 dark:border-rose-500 dark:bg-rose-950/30 ${outerSize} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[3px] border-rose-600 bg-rose-50/50 dark:border-rose-500 dark:bg-rose-950/30 ${outerSize} ${className}`}
       aria-label="Non-Vegetarian"
     >
       <span

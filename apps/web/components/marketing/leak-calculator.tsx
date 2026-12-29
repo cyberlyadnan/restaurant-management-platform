@@ -24,11 +24,11 @@ export function LeakCalculator() {
             {CHECKS.map(([name, text]) => <div key={name} className="grid gap-x-6 py-4 sm:grid-cols-[9rem_1fr]"><dt className="font-medium text-white">{name}</dt><dd>{text}</dd></div>)}
           </dl>
         </div>
-        <div className="self-center rounded-3xl bg-sidebar-accent p-7 sm:p-10">
+        <div className="self-center rounded-3xl bg-sidebar-accent p-7 ring-1 ring-white/10 sm:p-10">
           <Slider label="Your sales in a month" display={sales >= 100 ? "₹1 crore" : `₹${sales} lakh`} min={1} max={100} value={sales} onChange={setSales} />
           <Slider label="Slipping away" display={`${share}%`} min={0.5} max={6} step={0.5} value={share} onChange={setShare} />
           <p className="mt-9 text-sm">That is, every year</p>
-          <p className="font-heading text-[clamp(2.75rem,6vw,4.25rem)] leading-tight font-semibold tracking-[-0.03em] text-marigold-400 tabular-nums">{money(month * 12)}</p>
+          <p className="font-heading text-[clamp(2.75rem,6vw,4.25rem)] leading-tight font-semibold tracking-[-0.03em] text-sidebar-primary tabular-nums">{money(month * 12)}</p>
           <p className="mt-1 text-sm">or {money(month)} a month. This is only your numbers multiplied; your own share may be lower or higher.</p>
         </div>
       </div>
@@ -41,7 +41,7 @@ function Slider({ label, display, value, onChange, ...range }: { label: string; 
   return (
     <div className="mb-7">
       <div className="flex items-baseline justify-between"><label htmlFor={id}>{label}</label><output htmlFor={id} className="font-heading text-xl font-semibold text-white tabular-nums">{display}</output></div>
-      <input id={id} type="range" {...range} value={value} aria-valuetext={display} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full accent-marigold-400" />
+      <input id={id} type="range" {...range} value={value} aria-valuetext={display} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full accent-sidebar-primary" />
     </div>
   );
 }

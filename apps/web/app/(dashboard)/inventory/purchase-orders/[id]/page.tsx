@@ -9,22 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/kit/table";
 import { useBranch } from "@/hooks/use-branch";
-import {
-  usePurchaseOrder,
-  useUpdatePurchaseOrderStatus,
-  type PurchaseOrderDetail,
-} from "@/hooks/use-inventory";
+import { usePurchaseOrder, useUpdatePurchaseOrderStatus, type PurchaseOrderDetail } from "@/hooks/use-inventory";
 import { ApiError } from "@/lib/api";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, humanize } from "@/lib/format";
 
 export default function PurchaseOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -57,20 +46,16 @@ export default function PurchaseOrderDetailPage({ params }: { params: Promise<{ 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link
-          href="/inventory/purchase-orders"
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
+        <Link href="/inventory/purchase-orders" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" />
           Purchase orders
         </Link>
         <div className="mt-2 flex items-center gap-3">
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{po.poNumber}</h1>
-          <Badge>{po.status.replace("_", " ")}</Badge>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{po.poNumber}</h1>
+          <Badge>{humanize(po.status)}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          {po.supplier.name} · created by {po.createdBy.name} on{" "}
-          {new Date(po.createdAt).toLocaleDateString()}
+          {po.supplier.name} · created by {po.createdBy.name} on {new Date(po.createdAt).toLocaleDateString()}
         </p>
       </div>
 
@@ -80,9 +65,7 @@ export default function PurchaseOrderDetailPage({ params }: { params: Promise<{ 
             Mark as sent
           </Button>
         )}
-        {(po.status === "SENT" || po.status === "PARTIALLY_RECEIVED") && (
-          <ReceivePoDialog branchId={branchId} po={po} />
-        )}
+        {(po.status === "SENT" || po.status === "PARTIALLY_RECEIVED") && <ReceivePoDialog branchId={branchId} po={po} />}
         {(po.status === "DRAFT" || po.status === "SENT") && (
           <Button size="sm" variant="outline" onClick={cancel} disabled={updateStatus.isPending}>
             Cancel order
@@ -91,36 +74,44 @@ export default function PurchaseOrderDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <Card className="overflow-hidden p-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Ingredient</TableHead>
-              <TableHead className="text-right">Ordered</TableHead>
-              <TableHead className="text-right">Received</TableHead>
-              <TableHead className="text-right">Cost / unit</TableHead>
-              <TableHead className="text-right">Line total</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {po.items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell className="font-medium text-foreground">
-                  {item.ingredient?.name ?? item.ingredientId}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
+        <DataTable
+          rows={po.items}
+          rowKey={(item) => item.id}
+          columns={[
+            {
+              key: "ingredient",
+              header: "Ingredient",
+              cell: (item) => <span className="font-medium">{item.ingredient?.name ?? item.ingredientId}</span>,
+            },
+            {
+              key: "ordered",
+              header: "Ordered",
+              align: "right",
+              cell: (item) => (
+                <>
                   {item.quantityOrdered} {item.ingredient?.unit}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
+                </>
+              ),
+            },
+            {
+              key: "received",
+              header: "Received",
+              align: "right",
+              cell: (item) => (
+                <>
                   {item.quantityReceived} {item.ingredient?.unit}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{formatCurrency(item.unitCost)}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatCurrency(Number(item.quantityOrdered) * Number(item.unitCost))}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </>
+              ),
+            },
+            { key: "cost-unit", header: "Cost / unit", align: "right", cell: (item) => formatCurrency(item.unitCost) },
+            {
+              key: "line-total",
+              header: "Line total",
+              align: "right",
+              cell: (item) => formatCurrency(Number(item.quantityOrdered) * Number(item.unitCost)),
+            },
+          ]}
+        />
         <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3 text-sm">
           <span className="text-muted-foreground">Total</span>
           <span className="font-semibold text-foreground">{formatCurrency(po.totalAmount)}</span>

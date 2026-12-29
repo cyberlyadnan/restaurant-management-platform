@@ -8,14 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/kit/table";
 import { useBranch } from "@/hooks/use-branch";
 import { useIngredients } from "@/hooks/use-inventory";
 import { formatCurrency } from "@/lib/format";
@@ -25,19 +18,12 @@ export default function InventoryPage() {
   const [search, setSearch] = useState("");
   const { data: ingredients, isLoading } = useIngredients(branchId);
 
-  const filtered = ingredients?.filter((i) =>
-    i.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = ingredients?.filter((i) => i.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Input
-          placeholder="Search ingredients…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
-        />
+        <Input placeholder="Search ingredients…" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />
         <AddIngredientDialog branchId={branchId} />
       </div>
 
@@ -49,59 +35,49 @@ export default function InventoryPage() {
             ))}
           </div>
         ) : filtered && filtered.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ingredient</TableHead>
-                <TableHead>Unit</TableHead>
-                <TableHead className="text-right">Current stock</TableHead>
-                <TableHead className="text-right">Reorder level</TableHead>
-                <TableHead className="text-right">Avg. cost / unit</TableHead>
-                <TableHead className="text-right">Stock value</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((i) => {
-                const isLow = Number(i.currentStock) <= Number(i.reorderLevel);
-                return (
-                  <TableRow key={i.id}>
-                    <TableCell className="font-medium text-foreground">
-                      <div className="flex items-center gap-2">
-                        {i.name}
-                        {isLow && (
-                          <Badge variant="destructive" className="gap-1">
-                            <AlertTriangle className="h-3 w-3" />
-                            Low stock
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{i.unit}</TableCell>
-                    <TableCell className="text-right tabular-nums">{i.currentStock}</TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {i.reorderLevel}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCurrency(i.costPerUnit)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatCurrency(Number(i.currentStock) * Number(i.costPerUnit))}
-                    </TableCell>
-                    <TableCell>
-                      <AdjustStockDialog branchId={branchId} ingredient={i} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <DataTable
+            rows={filtered}
+            rowKey={(i) => i.id}
+            columns={[
+              {
+                key: "ingredient",
+                header: "Ingredient",
+                cell: (i) => (
+                  <div className="font-medium">
+                    <div className="flex items-center gap-2">
+                      {i.name}
+                      {Number(i.currentStock) <= Number(i.reorderLevel) && (
+                        <Badge variant="destructive" className="gap-1">
+                          <AlertTriangle className="h-3 w-3" />
+                          Low stock
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ),
+              },
+              { key: "unit", header: "Unit", cell: (i) => <span className="text-muted-foreground">{i.unit}</span> },
+              { key: "current-stock", header: "Current stock", align: "right", cell: (i) => i.currentStock },
+              {
+                key: "reorder-level",
+                header: "Reorder level",
+                align: "right",
+                cell: (i) => <span className="text-muted-foreground">{i.reorderLevel}</span>,
+              },
+              { key: "avg-cost-unit", header: "Avg. cost / unit", align: "right", cell: (i) => formatCurrency(i.costPerUnit) },
+              {
+                key: "stock-value",
+                header: "Stock value",
+                align: "right",
+                cell: (i) => formatCurrency(Number(i.currentStock) * Number(i.costPerUnit)),
+              },
+              { key: "actions", header: "", cell: (i) => <AdjustStockDialog branchId={branchId} ingredient={i} /> },
+            ]}
+          />
         ) : (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <p className="text-sm font-medium text-foreground">No ingredients yet</p>
-            <p className="text-sm text-muted-foreground">
-              Add your raw materials to start recipe costing and stock tracking.
-            </p>
+            <p className="text-sm text-muted-foreground">Add your raw materials to start recipe costing and stock tracking.</p>
           </div>
         )}
       </Card>

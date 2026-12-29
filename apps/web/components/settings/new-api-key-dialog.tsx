@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { copyText } from "@/lib/copy";
 
 // Shown exactly once, right after creating a Staff or Integration API key —
 // the raw token is never retrievable again after this dialog closes (only
@@ -13,7 +14,7 @@ export function NewApiKeyDialog({ token, onClose }: { token: string; onClose: ()
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
-    await navigator.clipboard.writeText(token);
+    await copyText(token);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
