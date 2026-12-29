@@ -11,6 +11,8 @@
 // Latin letters down to their base letter and replaces anything else with
 // "?" — a real, documented trade-off of the USB path specifically.
 
+import { BRAND } from '../../common/brand';
+
 const ESC = 0x1b;
 const GS = 0x1d;
 
@@ -262,7 +264,7 @@ export function buildTestSlip(): Buffer {
     Buffer.from([ESC, 0x40]),
     Buffer.from([ESC, 0x61, 0x01]),
     Buffer.from([ESC, 0x45, 0x01]),
-    Buffer.from('RestroPulse\n'),
+    Buffer.from(`${BRAND}\n`),
     Buffer.from([ESC, 0x45, 0x00]),
     Buffer.from('Printer test OK\n'),
     Buffer.from([ESC, 0x61, 0x00]),

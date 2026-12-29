@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { MapPin, Phone, Search, Star, UtensilsCrossed, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { MadeBy } from "@/components/kit/made-by";
@@ -180,7 +181,7 @@ export function MenuApp({
           {menu.branchPhone && <a href={`tel:${menu.branchPhone}`} className="mt-2 flex items-center gap-2 hover:text-foreground"><Phone className="size-4 shrink-0" /> {menu.branchPhone}</a>}
           {onReview && <button type="button" onClick={onReview} className="mt-4 flex h-11 items-center gap-2 rounded-xl border bg-card px-4 font-semibold text-foreground"><Star className="size-4 fill-marigold-400 text-marigold-400" /> Rate your visit</button>}
           {sampled && <p className="mt-6 text-xs">Some photos show the kind of dish. Yours may look different.</p>}
-          <p className={cn("text-xs", sampled ? "mt-1.5" : "mt-6")}>Prices include GST. Menu by RestroPulse.</p>
+          <p className={cn("text-xs", sampled ? "mt-1.5" : "mt-6")}>Prices include GST. Menu by {BRAND}.</p>
           <p className="mt-1.5 text-xs"><MadeBy /></p>
         </footer>
       </main>

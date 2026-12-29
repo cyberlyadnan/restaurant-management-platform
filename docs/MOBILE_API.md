@@ -1,4 +1,4 @@
-# Building a mobile app on the RestroPulse API
+# Building a mobile app on the Growth Restro API
 
 Base address: `https://<your address>/api/v1`. Interactive docs are at
 `/api/docs` on the API port when the server is not in production mode. Request

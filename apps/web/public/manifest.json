@@ -1,6 +1,6 @@
 {
-  "name": "RestroPulse",
-  "short_name": "RestroPulse",
+  "name": "Growth Restro",
+  "short_name": "Growth Restro",
   "description": "Restaurant billing, kitchen, QR ordering, stock and profit reports.",
   "start_url": "/dashboard",
   "scope": "/",

@@ -90,7 +90,7 @@ write("package.json", [JSON.stringify(rootPackage, null, 2)]);
 
 const name = tier[0].toUpperCase() + tier.slice(1);
 write("README.md", [
-  `# RestroPulse ${name}`,
+  `# Growth Restro ${name}`,
   "",
   "Runs on one server or computer with Docker.",
   "",

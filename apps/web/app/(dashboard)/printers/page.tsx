@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { Copy, MonitorSmartphone, Plus, Printer as PrinterIcon, RotateCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -157,7 +158,7 @@ function PrinterDialog({ printer, direct, onClose }: { printer: Printer | null; 
           <div className="col-span-2">
             <p className="mb-1.5 text-sm font-medium">How is it connected?</p>
             <Segmented label="Connection" value={connection} onChange={setConnection} options={[...(direct ? [{ value: "NETWORK" as const, label: "LAN or Wi-Fi" }, { value: "USB" as const, label: "USB" }] : []), { value: "AGENT", label: "Print agent" }]} />
-            {connection === "USB" && <p className="mt-1.5 text-xs text-muted-foreground">Plugged into the computer that runs RestroPulse.</p>}
+            {connection === "USB" && <p className="mt-1.5 text-xs text-muted-foreground">Plugged into the computer that runs {BRAND}.</p>}
           </div>
           {connection !== "USB" && (
             <>

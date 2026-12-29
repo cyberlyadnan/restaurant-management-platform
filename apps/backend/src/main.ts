@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { AppModule } from './app.module';
 import { uploadsDir } from './common/upload/image-upload.config';
+import { BRAND } from './common/brand';
 
 // Known example/placeholder secrets that appear verbatim in this repo's own
 // .env.example, docker-compose.yml, and the CasaOS/ZimaOS app-store
@@ -124,8 +125,8 @@ async function bootstrap() {
     process.env.ENABLE_SWAGGER === 'true'
   ) {
     const config = new DocumentBuilder()
-      .setTitle('RestroPulse API')
-      .setDescription('REST API for the RestroPulse management system')
+      .setTitle(`${BRAND} API`)
+      .setDescription(`REST API for ${BRAND}`)
       .setVersion('1.0')
       .addCookieAuth('nodedr_session')
       .build();
@@ -135,6 +136,6 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 4000;
   await app.listen(port);
-  console.log(`RestroPulse API listening on :${port} (docs at /api/docs)`);
+  console.log(`${BRAND} API listening on :${port} (docs at /api/docs)`);
 }
 void bootstrap();

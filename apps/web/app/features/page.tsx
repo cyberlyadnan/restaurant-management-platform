@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { FEATURE_CATALOG, PLAN_TIER_LABELS } from "@nodedr-restaurant/types";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -7,7 +8,7 @@ import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { PageTop } from "@/components/marketing/page-top";
 import { BillScene, CloseScene, KitchenScene, MessageScene, OutletScene, PhoneScene, StockScene } from "@/components/marketing/scenes";
 
-export const metadata: Metadata = { title: "Features", description: "Everything RestroPulse does, from the first order to the month's profit." };
+export const metadata: Metadata = { title: "Features", description: `Everything ${BRAND} does, from the first order to the month's profit.` };
 
 const GROUPS: { group: string; title: string; scene: ReactNode }[] = [
   { group: "Front of house", title: "At the counter and on the floor", scene: <BillScene /> },

@@ -1,4 +1,4 @@
-# RestroPulse
+# Growth Restro
 
 Billing, kitchen, table QR, stock, guests and profit reports for restaurants,
 cafes and cloud kitchens. It runs as a hosted service with paid plans, or on a
@@ -49,8 +49,8 @@ as whole files. The folder has its own README and starts with
 | Way | Use it when |
 |---|---|
 | Browser | Any printer the computer already knows. All plans |
-| LAN or USB | RestroPulse runs on a server inside the restaurant |
-| Print agent | RestroPulse is hosted online. Run `print-agent.mjs` (Node.js 18+) on one computer in the restaurant; get it and its key under Printers |
+| LAN or USB | Growth Restro runs on a server inside the restaurant |
+| Print agent | Growth Restro is hosted online. Run `print-agent.mjs` (Node.js 18+) on one computer in the restaurant; get it and its key under Printers |
 
 Slips are ESC/POS, 58 or 80 mm. Not every printer model has been tried, so test
 a client's printer before you promise it.

@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
 import { ArrowUpCircle, CalendarClock, ChevronRight, CircleAlert, IndianRupee, LifeBuoy, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,7 @@ export default function AdminOverviewPage() {
   const router = useRouter();
   return (
     <>
-      <PageHeader title="Overview" description="Every restaurant on RestroPulse, and what they pay.">
+      <PageHeader title="Overview" description={`Every restaurant on ${BRAND}, and what they pay.`}>
         <Link href="/admin/restaurants?new=1" className={buttonVariants()}>Add a restaurant</Link>
       </PageHeader>
       <Async query={query}>
@@ -35,7 +36,7 @@ export default function AdminOverviewPage() {
                 </HeroCard>
                 <StatStrip className="lg:grid-cols-2">
                   <Stat icon={IndianRupee} label="Collected so far" value={money(s.totalRevenue)}>all subscription payments</Stat>
-                  <Stat icon={Store} label="Restaurants" value={count(s.totalRestaurants)}>on RestroPulse</Stat>
+                  <Stat icon={Store} label="Restaurants" value={count(s.totalRestaurants)}>on {BRAND}</Stat>
                   <Stat icon={CalendarClock} label="Ending this week" value={count(s.expiringIn7Days)}>plans to renew</Stat>
                   <Stat icon={CircleAlert} label="Lapsed" value={count(s.expiredRestaurants + s.suspendedRestaurants)}>{s.expiredRestaurants} expired, {s.suspendedRestaurants} suspended</Stat>
                 </StatStrip>

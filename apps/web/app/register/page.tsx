@@ -31,7 +31,7 @@ function RegisterForm() {
   const at = plans && plan ? plans.indexOf(plan) : 0;
   const before = new Set(at > 0 ? plans![at - 1].features : []);
   const highlights = plan ? FEATURE_CATALOG.filter((f) => plan.features.includes(f.key) && !before.has(f.key)).slice(0, 7) : [];
-  const text = (key: keyof typeof form) => ({ value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }), className: "h-12" });
+  const text = (key: keyof typeof form) => ({ value: form[key], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value }), className: "h-14 rounded-2xl px-4 text-base md:text-base" });
 
   return (
     <AuthFrame
@@ -42,7 +42,7 @@ function RegisterForm() {
         <div className="w-full max-w-md">
           <p className="font-heading text-5xl font-semibold tracking-[-0.03em] text-white">{plan.name}</p>
           <p className="mt-3 text-lg leading-relaxed">{plan.description}</p>
-          <ul className="mt-8 divide-y divide-sidebar-border border-y border-sidebar-border">{highlights.map((f) => <li key={f.key} className="flex gap-3 py-3"><Check className="mt-0.5 size-4 shrink-0 text-sidebar-primary" /><span><span className="font-medium text-white">{f.label}</span><span className="block text-sm">{f.description}</span></span></li>)}</ul>
+          <ul className="mt-8 divide-y divide-white/20 border-y border-white/20">{highlights.map((f) => <li key={f.key} className="flex gap-3 py-3"><Check className="mt-0.5 size-4 shrink-0 text-sidebar-primary" /><span><span className="font-medium text-white">{f.label}</span><span className="block text-sm">{f.description}</span></span></li>)}</ul>
           <p className="mt-6">After the trial, {money(plan.monthlyPrice)} a month, or {money(plan.yearlyPrice)} a year.</p>
         </div>
       )}
@@ -60,10 +60,10 @@ function RegisterForm() {
         </div>
         {step === 1 ? (
           <>
-            <Field label="What is your restaurant called?">{(id) => <Input key="name" id={id} required minLength={2} autoFocus autoComplete="organization" placeholder="Saffron Table" {...text("restaurantName")} className="h-13 text-lg font-medium" />}</Field>
+            <Field label="What is your restaurant called?">{(id) => <Input key="name" id={id} required minLength={2} autoFocus autoComplete="organization" placeholder="Saffron Table" {...text("restaurantName")} className="h-14 rounded-2xl px-4 text-lg font-medium md:text-lg" />}</Field>
             <Field label="Your name">{(id) => <Input id={id} required minLength={2} autoComplete="name" {...text("ownerName")} />}</Field>
             <Field label="Mobile number (optional)">{(id) => <Input id={id} type="tel" inputMode="tel" autoComplete="tel" {...text("phone")} />}</Field>
-            <Button type="submit" size="lg" className="h-12 w-full">Next</Button>
+            <Button type="submit" size="lg" className="h-14 w-full">Next</Button>
           </>
         ) : (
           <>
@@ -84,8 +84,8 @@ function RegisterForm() {
             </fieldset>
             {signUp.error && <p role="alert" className="text-sm text-destructive">{signUp.error.message}</p>}
             <div className="flex gap-2">
-              <Button type="button" variant="outline" size="lg" className="h-12 w-12 shrink-0 px-0" aria-label="Back" onClick={() => setStep(1)}><ArrowLeft /></Button>
-              <Button type="submit" size="lg" className="h-12 flex-1" disabled={signUp.isPending || !plan}>{signUp.isPending ? "Setting up…" : "Start my free trial"}</Button>
+              <Button type="button" variant="outline" size="lg" className="h-14 w-14 shrink-0 px-0" aria-label="Back" onClick={() => setStep(1)}><ArrowLeft /></Button>
+              <Button type="submit" size="lg" className="h-14 flex-1" disabled={signUp.isPending || !plan}>{signUp.isPending ? "Setting up…" : "Start my free trial"}</Button>
             </div>
           </>
         )}

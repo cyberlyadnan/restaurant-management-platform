@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -20,7 +21,7 @@ const display = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: { default: "RestroPulse: restaurant billing, kitchen and growth in one place", template: "%s · RestroPulse" },
+  title: { default: `${BRAND}: restaurant billing, kitchen and growth in one place`, template: `%s · ${BRAND}` },
   description: "Billing, kitchen screens, QR ordering, stock, loyalty and profit reports for restaurants, cafes and cloud kitchens.",
   manifest: "/manifest.json",
   icons: {

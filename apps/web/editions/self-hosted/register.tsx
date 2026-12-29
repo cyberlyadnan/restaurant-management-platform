@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Field } from "@/components/kit/form";
-import { SampleBill } from "@/components/kit/sample-bill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
@@ -23,12 +22,11 @@ export default function SetupPage() {
       router.push("/dashboard");
     },
   });
-  const field = "h-11 bg-card";
+  const field = "h-14 rounded-2xl px-4 text-base md:text-base";
   return (
     <AuthFrame
       title="Set up your restaurant"
       text="This creates the owner's login. You can add outlets and staff later."
-      side={<div className="w-72 rotate-2 shadow-2xl"><SampleBill /></div>}
       footer={<>Already done? <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link></>}
     >
       <form onSubmit={(e) => { e.preventDefault(); setup.mutate(Object.fromEntries(new FormData(e.currentTarget))); }} className="space-y-5">
