@@ -9,6 +9,7 @@ import { useEntitlements } from "@/hooks/use-entitlements";
 import { useSettings } from "@/hooks/use-settings";
 import { formatCurrency } from "@/lib/format";
 import { whatsappLink } from "@/lib/whatsapp";
+import { copyText } from "@/lib/copy";
 
 /** WhatsApp bill and thermal print, offered once a bill exists. */
 export function BillActions({ branchId, orderId, orderNumber, total }: BillActionsProps) {
@@ -26,7 +27,7 @@ export function BillActions({ branchId, orderId, orderNumber, total }: BillActio
       const text = `Thank you for visiting ${settings?.restaurant.name ?? "us"}! Your bill of ${formatCurrency(total)}: ${url}`;
       if (tab) tab.location.href = whatsappLink(phone, text);
       else {
-        await navigator.clipboard.writeText(url);
+        await copyText(url);
         toast.success(`Link to bill #${orderNumber} copied`);
       }
     } catch {

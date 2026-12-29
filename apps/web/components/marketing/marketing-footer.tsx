@@ -9,7 +9,7 @@ const COLUMNS = [
 
 export function MarketingFooter() {
   return (
-    <footer className="bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] text-sidebar-foreground">
+    <footer className="bg-sidebar text-sidebar-foreground">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-[2fr_1fr_1fr] sm:px-8">
         <div><Logo tone="light" /><p className="mt-4 max-w-xs text-sm leading-relaxed">Billing, kitchen, stock and guests for restaurants, cafes and cloud kitchens.</p></div>
         {COLUMNS.map((column) => (

@@ -55,6 +55,7 @@
     "rxjs": "^7.8.2",
     "socket.io": "^4.8.3",
     "usb": "2.18.0",
+    "web-push": "^3.6.7",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -72,6 +73,7 @@
     "@types/node": "^24.13.3",
     "@types/passport-jwt": "^4.0.1",
     "@types/supertest": "^7.2.1",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",

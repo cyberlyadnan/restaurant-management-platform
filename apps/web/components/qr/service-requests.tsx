@@ -34,7 +34,7 @@ export function ServiceRequests({ user }: { user?: SessionUser }) {
               {request.note && (
                 <span className="mt-0.5 block text-xs font-medium text-primary">{request.note}</span>
               )}
-              <span className="block text-xs text-muted-foreground">{timeAgo(request.createdAt)}</span>
+              <span className="block text-xs text-muted-foreground">{timeAgo(request.createdAt)}{request.acceptedByName && `, ${request.acceptedByName} is on it`}</span>
             </span>
             <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-primary">
               <Check className="size-4" /> Done

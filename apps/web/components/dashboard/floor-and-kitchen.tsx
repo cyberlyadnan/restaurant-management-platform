@@ -23,7 +23,7 @@ export function FloorCard({ tables }: { tables: DashboardOverview["tables"] }) {
       <div className="mt-4 flex flex-wrap gap-1.5" aria-hidden>
         {TABLES.flatMap(({ key, color }) =>
           Array.from({ length: tables[key] ?? 0 }, (_, i) => (
-            <span key={`${key}-${i}`} className="size-5 rounded-[5px]" style={{ background: color }} />
+            <span key={`${key}-${i}`} className="size-6 rounded-md" style={{ background: color }} />
           )),
         )}
       </div>
@@ -40,21 +40,21 @@ export function FloorCard({ tables }: { tables: DashboardOverview["tables"] }) {
 }
 
 const STAGES = [
-  { keys: ["NEW", "ACCEPTED"], label: "Waiting" },
-  { keys: ["PREPARING"], label: "Cooking" },
-  { keys: ["READY"], label: "Ready to serve" },
+  { keys: ["NEW", "ACCEPTED"], label: "Waiting", tone: "var(--warning)" },
+  { keys: ["PREPARING"], label: "Cooking", tone: "var(--chart-3)" },
+  { keys: ["READY"], label: "Ready to serve", tone: "var(--success)" },
 ];
 
 export function KitchenCard({ kitchen, prep }: { kitchen: DashboardOverview["kitchen"]; prep: DashboardOverview["prep"] }) {
   return (
     <Panel title="Kitchen" action={<More href="/kds">Open kitchen screen</More>}>
-      <ol className="grid grid-cols-3 gap-1">
-        {STAGES.map(({ keys, label }) => {
+      <ol className="grid grid-cols-3 gap-2 sm:gap-3">
+        {STAGES.map(({ keys, label, tone }) => {
           const tickets = keys.reduce((sum, k) => sum + (kitchen[k] ?? 0), 0);
           return (
-            <li key={label} className="rounded-lg bg-muted px-3 py-3">
-              <p className="font-heading text-2xl font-semibold">{tickets}</p>
-              <p className="text-xs text-muted-foreground">{label}</p>
+            <li key={label} className="rounded-xl bg-[color-mix(in_oklab,var(--tone)_10%,transparent)] px-3 py-3.5 sm:px-4" style={{ "--tone": tone } as React.CSSProperties}>
+              <p className="font-heading text-[1.75rem] leading-none font-semibold text-(--tone)">{tickets}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{label}</p>
             </li>
           );
         })}

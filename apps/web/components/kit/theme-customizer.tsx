@@ -1,434 +1,197 @@
 "use client";
 
-import {
-  DEFAULT_UI_THEME,
-  SIDEBAR_STYLES,
-  THEME_MODES,
-  type SidebarStyle,
-  type ThemeColorPreset,
-  type ThemeMode,
-  type UiTheme,
-  type UpdateThemeSettingsDto,
-} from "@nodedr-restaurant/types";
-import { Check, Monitor, Moon, Palette, RotateCcw, Sparkles, Sun } from "lucide-react";
+import { DEFAULT_UI_THEME, type SidebarStyle, type ThemeColorPreset, type ThemeMode, type UiTheme, type UpdateThemeSettingsDto } from "@nodedr-restaurant/types";
+import { Check, Monitor, Moon, Pipette, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Panel } from "@/components/kit/page";
 import { useServerTheme } from "@/components/providers/theme-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { THEME_PRESETS, resolvePalette, resolveSidebarTokens } from "@/lib/theme-engine";
+import { brandOf, isHex, THEME_PRESETS, themeTokens, type ThemeTokens } from "@/lib/theme-engine";
 import { cn } from "@/lib/utils";
 
-const MODE_OPTIONS: { value: ThemeMode; label: string; description: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", description: "Clean canvas + colored sidebar", icon: Sun },
-  { value: "dark", label: "Dark", description: "Low-glare dark workspace", icon: Moon },
-  { value: "system", label: "System", description: "Match device appearance", icon: Monitor },
+const MODES: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "Same as device", icon: Monitor },
+];
+const SIDEBARS: { value: SidebarStyle; label: string; note: string }[] = [
+  { value: "deep", label: "Deep", note: "A dark shade of your colour" },
+  { value: "vibrant", label: "Bold", note: "Your colour itself" },
 ];
 
-const SIDEBAR_OPTIONS: { value: SidebarStyle; label: string; description: string }[] = [
-  { value: "deep", label: "Rich Tinted", description: "Deep slate tinted with your brand color" },
-  { value: "vibrant", label: "Brand Solid", description: "Bold full-color sidebar in your theme" },
-];
-
-export function ThemeCustomizer({
-  title = "Theme & appearance",
-  description = "Saved on the server so every screen uses this look.",
-  initialTheme,
-  saving,
-  livePreview = true,
-  className,
-  onSave,
-}: {
+interface Props {
   title?: string;
   description?: string;
   initialTheme?: Partial<UiTheme> | null;
   saving?: boolean;
-  livePreview?: boolean;
   className?: string;
+  /** Off when the look belongs to someone else, like a restaurant seen from the admin console. */
+  livePreview?: boolean;
   onSave: (dto: UpdateThemeSettingsDto) => void;
-}) {
-  const initialMode = THEME_MODES.includes(initialTheme?.mode as ThemeMode)
-    ? (initialTheme!.mode as ThemeMode)
-    : DEFAULT_UI_THEME.mode;
-  const initialColor = (initialTheme?.color as ThemeColorPreset) ?? DEFAULT_UI_THEME.color;
-  const initialCustom = initialTheme?.customColor ?? null;
-  const initialSidebar = SIDEBAR_STYLES.includes(initialTheme?.sidebarStyle as SidebarStyle)
-    ? (initialTheme!.sidebarStyle as SidebarStyle)
-    : DEFAULT_UI_THEME.sidebarStyle;
-  const initialKey = `${initialMode}:${initialColor}:${initialCustom ?? ""}:${initialSidebar}`;
-
-  return (
-    <ThemeCustomizerForm
-      key={initialKey}
-      title={title}
-      description={description}
-      initialMode={initialMode}
-      initialColor={initialColor}
-      initialCustom={initialCustom}
-      initialSidebar={initialSidebar}
-      saving={saving}
-      livePreview={livePreview}
-      className={className}
-      onSave={onSave}
-    />
-  );
 }
 
-function ThemeCustomizerForm({
-  title,
-  description,
-  initialMode,
-  initialColor,
-  initialCustom,
-  initialSidebar,
-  saving,
-  livePreview,
-  className,
-  onSave,
-}: {
-  title: string;
-  description: string;
-  initialMode: ThemeMode;
-  initialColor: ThemeColorPreset;
-  initialCustom: string | null;
-  initialSidebar: SidebarStyle;
-  saving?: boolean;
-  livePreview: boolean;
-  className?: string;
-  onSave: (dto: UpdateThemeSettingsDto) => void;
-}) {
-  const { setPreviewTheme } = useServerTheme();
+export function ThemeCustomizer(props: Props) {
+  const initial: UiTheme = { ...DEFAULT_UI_THEME, ...props.initialTheme, customColor: props.initialTheme?.customColor ?? null };
+  // A new key after saving, so the form starts again from what the server holds.
+  return <CustomizerForm key={JSON.stringify(initial)} {...props} initial={initial} />;
+}
 
-  const [mode, setMode] = useState<ThemeMode>(initialMode);
-  const [color, setColor] = useState<ThemeColorPreset>(initialColor);
-  const [customHex, setCustomHex] = useState<string>(initialCustom ?? "#dc2626");
-  const [sidebarStyle, setSidebarStyle] = useState<SidebarStyle>(initialSidebar);
+function CustomizerForm({ title = "Look and colours", description, initial, saving, className, livePreview = true, onSave }: Props & { initial: UiTheme }) {
+  const { setPreviewTheme, chooseMode } = useServerTheme();
+  const [mode, setMode] = useState(initial.mode);
+  const [color, setColor] = useState<ThemeColorPreset>(initial.color);
+  const [hex, setHex] = useState(initial.customColor ?? brandOf(initial));
+  const [sidebarStyle, setSidebarStyle] = useState(initial.sidebarStyle);
 
-  const validCustomHex = /^#[0-9a-fA-F]{6}$/.test(customHex)
-    ? customHex.toLowerCase()
-    : null;
-
+  const validHex = isHex(hex) ? hex.toLowerCase() : null;
   const current = useMemo<UiTheme>(
-    () => ({
-      mode,
-      color,
-      customColor: color === "custom" ? validCustomHex : initialCustom,
-      sidebarStyle,
-    }),
-    [mode, color, validCustomHex, initialCustom, sidebarStyle],
+    () => ({ mode, color, customColor: color === "custom" ? validHex : initial.customColor, sidebarStyle }),
+    [mode, color, validHex, initial.customColor, sidebarStyle],
   );
+  const dirty = JSON.stringify(current) !== JSON.stringify({ mode: initial.mode, color: initial.color, customColor: initial.customColor, sidebarStyle: initial.sidebarStyle });
 
-  const dirty =
-    current.mode !== initialMode ||
-    current.color !== initialColor ||
-    current.sidebarStyle !== initialSidebar ||
-    (color === "custom" && current.customColor !== initialCustom);
-
+  // The whole screen tries the look on before it is saved.
   useEffect(() => {
-    if (!livePreview) return;
-    if (dirty) {
-      setPreviewTheme(current);
-    } else {
-      setPreviewTheme(null);
-    }
+    setPreviewTheme(dirty && livePreview ? current : null);
     return () => setPreviewTheme(null);
-  }, [livePreview, dirty, current, setPreviewTheme]);
+  }, [dirty, current, livePreview, setPreviewTheme]);
 
-  const palette = resolvePalette(current);
-  const sidebarTokens = resolveSidebarTokens(palette, sidebarStyle);
-  const isDarkPreview = mode === "dark";
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (color === "custom" && !validCustomHex) return;
-    onSave({
-      themeMode: mode,
-      themeColor: color,
-      themeCustomColor: color === "custom" ? validCustomHex : null,
-      themeSidebarStyle: sidebarStyle,
-    });
+  const pickHex = (value: string) => {
+    setHex(value);
+    setColor("custom");
   };
-
-  const handleReset = () => {
-    setMode(initialMode);
-    setColor(initialColor);
-    setCustomHex(initialCustom ?? "#dc2626");
-    setSidebarStyle(initialSidebar);
-    if (livePreview) setPreviewTheme(null);
+  const reset = () => {
+    setMode(initial.mode);
+    setColor(initial.color);
+    setHex(initial.customColor ?? brandOf(initial));
+    setSidebarStyle(initial.sidebarStyle);
   };
 
   return (
-    <Panel title={title} description={description} className={className}>
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <div className="space-y-6">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <p className="text-sm font-medium">Workspace mode</p>
-              <div className="mt-2.5 grid grid-cols-3 gap-2">
-                {MODE_OPTIONS.map((opt) => {
-                  const Icon = opt.icon;
-                  const active = mode === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      title={opt.description}
-                      onClick={() => setMode(opt.value)}
-                      className={cn(
-                        "flex flex-col items-start rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        active
-                          ? "border-primary bg-accent/60 ring-1 ring-primary"
-                          : "border-border bg-card hover:border-foreground/30",
-                      )}
-                    >
-                      <div className="flex w-full items-center justify-between">
-                        <Icon className={cn("size-4", active ? "text-primary" : "text-muted-foreground")} />
-                        {active && <Check className="size-3.5 text-primary" />}
-                      </div>
-                      <span className="mt-1.5 text-xs font-semibold">{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-sm font-medium">Sidebar design</p>
-              <div className="mt-2.5 grid grid-cols-2 gap-2">
-                {SIDEBAR_OPTIONS.map((opt) => {
-                  const active = sidebarStyle === opt.value;
-                  const previewTokens = resolveSidebarTokens(palette, opt.value);
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      title={opt.description}
-                      onClick={() => setSidebarStyle(opt.value)}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        active
-                          ? "border-primary bg-accent/60 ring-1 ring-primary"
-                          : "border-border bg-card hover:border-foreground/30",
-                      )}
-                    >
-                      <span
-                        className="size-6 shrink-0 rounded-lg border border-black/15 shadow-xs"
-                        style={{
-                          background: `linear-gradient(180deg, ${previewTokens.sidebar}, ${previewTokens.sidebarDeep})`,
-                        }}
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold">{opt.label}</span>
-                        <span className="block truncate text-[11px] text-muted-foreground">
-                          {opt.value === "deep" ? "Deep slate" : "Bold color"}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+    <Panel title={title} description={description} className={cn("@container", className)}>
+      <form
+        className="space-y-8"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (color === "custom" && !validHex) return;
+          if (livePreview) chooseMode(null);
+          onSave({ themeMode: mode, themeColor: color, themeCustomColor: color === "custom" ? validHex : null, themeSidebarStyle: sidebarStyle });
+        }}
+      >
+        <fieldset>
+          <legend className="text-sm font-medium">Light or dark</legend>
+          <div role="radiogroup" aria-label="Light or dark" className="mt-3 grid grid-cols-1 gap-3 @md:grid-cols-3">
+            {MODES.map(({ value, label, icon: Icon }) => (
+              <Choice key={value} active={mode === value} onClick={() => setMode(value)} className="flex items-center gap-3 p-2 @md:block">
+                <span className="flex h-16 w-28 shrink-0 overflow-hidden rounded-lg border @md:h-28 @md:w-full" aria-hidden>
+                  {value === "system" ? (
+                    <>
+                      <Miniature tokens={themeTokens(current, "light")} />
+                      <Miniature tokens={themeTokens(current, "dark")} />
+                    </>
+                  ) : (
+                    <Miniature tokens={themeTokens(current, value)} />
+                  )}
+                </span>
+                <span className="flex items-center gap-2 px-1 text-sm font-medium @md:pt-2.5 @md:pb-1">
+                  <Icon className="size-4 text-muted-foreground" /> {label}
+                </span>
+              </Choice>
+            ))}
           </div>
+        </fieldset>
 
-          <div>
-            <p className="text-sm font-medium">Theme color</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Changes the sidebar, buttons, highlights, and charts across the whole app.
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {THEME_PRESETS.map((preset) => {
-                const active = color === preset.key;
-                return (
-                  <button
-                    key={preset.key}
-                    type="button"
-                    onClick={() => setColor(preset.key)}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      active
-                        ? "border-primary bg-accent/60 ring-1 ring-primary"
-                        : "border-border bg-card hover:border-foreground/30",
-                    )}
-                  >
-                    <span
-                      className="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/15 shadow-xs"
-                      style={{ backgroundColor: preset.swatch }}
-                    >
-                      {active && <Check className="size-3 text-white" strokeWidth={2.8} />}
-                    </span>
-                    <span className="truncate">{preset.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              className={cn(
-                "mt-3 flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
-                color === "custom" ? "border-primary bg-accent/40 ring-1 ring-primary" : "border-border",
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => setColor("custom")}
-                className="flex items-center gap-2 text-sm font-medium"
-              >
-                <Palette className="size-4 text-muted-foreground" />
-                <span>Custom color</span>
+        <fieldset>
+          <legend className="text-sm font-medium">Your colour</legend>
+          <p className="mt-0.5 text-sm text-muted-foreground">Used for the sidebar, buttons and charts.</p>
+          <div role="radiogroup" aria-label="Your colour" className="mt-3 grid grid-cols-4 gap-x-2 gap-y-4 @md:grid-cols-8">
+            {THEME_PRESETS.map((preset) => (
+              <button key={preset.key} type="button" role="radio" aria-checked={color === preset.key} onClick={() => setColor(preset.key)} className="group flex min-w-0 flex-col items-center gap-2 rounded-xl py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className={cn("flex size-11 items-center justify-center rounded-full text-white ring-offset-3 ring-offset-card transition-shadow", color === preset.key ? "ring-2 ring-foreground" : "group-hover:ring-2 group-hover:ring-border")} style={{ background: preset.brand }}>
+                  {color === preset.key && <Check className="size-5" strokeWidth={2.6} />}
+                </span>
+                <span className={cn("max-w-full truncate", color !== preset.key && "text-muted-foreground")}>{preset.label}</span>
               </button>
-              <div className="ml-auto flex items-center gap-2">
-                <input
-                  type="color"
-                  aria-label="Pick custom theme color"
-                  value={validCustomHex ?? "#dc2626"}
-                  onChange={(e) => {
-                    setCustomHex(e.target.value);
-                    setColor("custom");
-                  }}
-                  className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-transparent p-0.5"
-                />
-                <Input
-                  value={customHex}
-                  onChange={(e) => {
-                    setCustomHex(e.target.value);
-                    setColor("custom");
-                  }}
-                  maxLength={7}
-                  placeholder="#dc2626"
-                  aria-label="Custom hex color"
-                  className="w-28 font-mono text-sm uppercase"
-                />
-              </div>
-              {color === "custom" && !validCustomHex && (
-                <p className="w-full text-xs text-destructive">
-                  Enter a 6-digit hex color like #DC2626 or #111827.
-                </p>
-              )}
-            </div>
+            ))}
           </div>
+          <div className={cn("mt-5 flex flex-wrap items-center gap-3 rounded-xl border p-3", color === "custom" && "border-primary ring-1 ring-primary")}>
+            <label className="flex min-w-0 flex-1 basis-56 cursor-pointer items-center gap-3 text-sm font-medium">
+              <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-white" style={{ background: validHex ?? "var(--muted-foreground)" }}>
+                <Pipette className="size-4 mix-blend-difference" />
+                <input type="color" aria-label="Pick your own colour" value={validHex ?? "#0b7a56"} onChange={(e) => pickHex(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+              </span>
+              <span>
+                Match your logo
+                <span className="block font-normal text-muted-foreground">Pick any colour or paste its code</span>
+              </span>
+            </label>
+            <Input value={hex} onChange={(e) => pickHex(e.target.value.trim())} maxLength={7} aria-label="Colour code" aria-invalid={color === "custom" && !validHex} className="w-28 font-mono uppercase" />
+            {color === "custom" && !validHex && <p className="w-full text-sm text-destructive">A colour code looks like #A3123F.</p>}
+          </div>
+        </fieldset>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Button
-              type="submit"
-              disabled={saving || (color === "custom" && !validCustomHex)}
-            >
-              <Sparkles className="size-4" />
-              {saving ? "Saving…" : "Save theme"}
-            </Button>
-            {dirty && (
-              <Button type="button" variant="outline" onClick={handleReset} disabled={saving}>
-                <RotateCcw className="size-4" /> Reset
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Live miniature preview */}
-        <div className="flex flex-col justify-between rounded-2xl border border-border bg-muted/50 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Live preview</span>
-            <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-medium">
-              {mode === "light" ? "Light" : mode === "dark" ? "Dark" : "System"} ·{" "}
-              {color === "custom" ? validCustomHex ?? "Custom" : palette.label}
-            </span>
-          </div>
-          <div
-            className="overflow-hidden rounded-xl border shadow-sm"
-            style={{
-              backgroundColor: isDarkPreview ? "#090a0d" : "#eef2f6",
-              borderColor: isDarkPreview ? "#272932" : "#dce3ec",
-              color: isDarkPreview ? "#f4f4f5" : "#0f172a",
-            }}
-          >
-            <div className="grid min-h-[14.5rem] grid-cols-[6rem_1fr]">
-              <div
-                className="flex flex-col gap-1.5 border-r p-2.5"
-                style={{
-                  background: `linear-gradient(180deg, ${sidebarTokens.sidebar} 0%, ${sidebarTokens.sidebarDeep} 100%)`,
-                  borderColor: sidebarTokens.sidebarBorder,
-                  color: sidebarTokens.sidebarFg,
-                }}
-              >
-                <div className="flex items-center gap-1.5 pb-1.5 border-b" style={{ borderColor: sidebarTokens.sidebarBorder }}>
-                  <span
-                    className="size-4 rounded-md"
-                    style={{ backgroundColor: sidebarTokens.sidebarPrimary }}
-                  />
-                  <span className="h-2 w-10 rounded bg-white/80" />
-                </div>
-                <div
-                  className="mt-1.5 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[0.68rem] font-semibold text-white"
-                  style={{ backgroundColor: sidebarTokens.sidebarAccent }}
-                >
-                  <span
-                    className="h-2.5 w-0.5 rounded-full"
-                    style={{ backgroundColor: sidebarTokens.sidebarPrimary }}
-                  />
-                  Today
-                </div>
-                <div className="px-2 py-1 text-[0.68rem] opacity-80">Billing</div>
-                <div className="px-2 py-1 text-[0.68rem] opacity-80">Tables</div>
-                <div className="px-2 py-1 text-[0.68rem] opacity-80">Settings</div>
-              </div>
-              <div className="flex flex-col">
-                <div
-                  className="flex h-9 items-center justify-between border-b px-3"
-                  style={{
-                    backgroundColor: isDarkPreview ? "#121318" : "#ffffff",
-                    borderColor: isDarkPreview ? "#272932" : "#dce3ec",
-                  }}
-                >
-                  <span className="h-2 w-20 rounded bg-current opacity-15" />
-                  <span
-                    className="rounded-md px-2 py-0.5 text-[0.65rem] font-semibold"
-                    style={{
-                      backgroundColor: isDarkPreview ? palette.darkPrimary : palette.lightPrimary,
-                      color: isDarkPreview ? palette.darkPrimaryFg : palette.lightPrimaryFg,
-                    }}
-                  >
-                    + New order
+        <fieldset>
+          <legend className="text-sm font-medium">Sidebar</legend>
+          <div role="radiogroup" aria-label="Sidebar" className="mt-3 grid gap-3 @md:grid-cols-2">
+            {SIDEBARS.map((option) => {
+              const t = themeTokens({ ...current, sidebarStyle: option.value }, mode === "dark" ? "dark" : "light");
+              return (
+                <Choice key={option.value} active={sidebarStyle === option.value} onClick={() => setSidebarStyle(option.value)} className="flex items-center gap-3 p-3">
+                  <span className="flex h-14 w-20 shrink-0 flex-col justify-center gap-1.5 rounded-lg px-2.5" style={{ background: t.sidebar }} aria-hidden>
+                    <span className="flex h-3.5 items-center rounded px-1" style={{ background: t["sidebar-accent"] }}><span className="size-1.5 rounded-full" style={{ background: t["sidebar-primary"] }} /></span>
+                    <span className="ml-1 h-1 w-9 rounded-full opacity-70" style={{ background: t["sidebar-foreground"] }} />
+                    <span className="ml-1 h-1 w-7 rounded-full opacity-70" style={{ background: t["sidebar-foreground"] }} />
                   </span>
-                </div>
-                <div className="grid flex-1 gap-2.5 p-3">
-                  <div
-                    className="rounded-lg p-3"
-                    style={{
-                      background: `linear-gradient(135deg, ${sidebarTokens.sidebar} 0%, ${sidebarTokens.sidebarDeep} 100%)`,
-                      color: "#ffffff",
-                    }}
-                  >
-                    <div className="text-[0.62rem] opacity-75">Sales so far today</div>
-                    <div className="mt-0.5 text-base font-bold">₹48,290</div>
-                    <div className="mt-2 flex items-end gap-1">
-                      {[35, 58, 42, 75, 62, 90].map((h, i) => (
-                        <span
-                          key={i}
-                          className="flex-1 rounded-t-xs"
-                          style={{
-                            height: `${h * 0.24}px`,
-                            backgroundColor: sidebarTokens.sidebarPrimary,
-                            opacity: i === 5 ? 1 : 0.4 + i * 0.08,
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div
-                    className="rounded-lg border px-2.5 py-2 text-[0.65rem]"
-                    style={{
-                      backgroundColor: isDarkPreview ? "#121318" : "#ffffff",
-                      borderColor: isDarkPreview ? "#272932" : "#dce3ec",
-                    }}
-                  >
-                    <span className="font-semibold">Live tables</span>
-                    <span className="ml-2 opacity-60">8 active · 4 free</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+                  <span className="text-sm font-medium">
+                    {option.label}
+                    <span className="block font-normal text-muted-foreground">{option.note}</span>
+                  </span>
+                </Choice>
+              );
+            })}
           </div>
+        </fieldset>
+
+        <div className="flex flex-wrap items-center gap-2 border-t pt-5">
+          <Button type="submit" disabled={saving || !dirty || (color === "custom" && !validHex)}>{saving ? "Saving…" : "Save look"}</Button>
+          {dirty && <Button type="button" variant="ghost" onClick={reset} disabled={saving}>Undo</Button>}
+          <p className="text-sm text-muted-foreground">{!livePreview ? "The pictures above show the look. It reaches the restaurant when you save." : dirty ? "You are trying this on. Nobody else sees it until you save." : "Everyone on your team sees this look."}</p>
         </div>
       </form>
     </Panel>
+  );
+}
+
+function Choice({ active, onClick, className, children }: { active: boolean; onClick: () => void; className?: string; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={cn("min-w-0 rounded-xl border text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", active ? "border-primary bg-accent/50 ring-1 ring-primary" : "hover:border-muted-foreground/50", className)}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** The app at postage-stamp size, in real colours. */
+function Miniature({ tokens: t }: { tokens: ThemeTokens }) {
+  return (
+    <span className="flex min-w-0 flex-1" style={{ background: t.background }}>
+      <span className="flex w-1/4 flex-col gap-1 p-1.5" style={{ background: t.sidebar }}>
+        <span className="h-1.5 rounded-sm" style={{ background: t["sidebar-primary"] }} />
+        <span className="h-1.5 rounded-sm" style={{ background: t["sidebar-accent"] }} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-2">
+        <span className="flex-1 rounded" style={{ background: t.hero }} />
+        <span className="flex flex-1 gap-1.5">
+          <span className="flex-1 rounded border p-1" style={{ background: t.card, borderColor: t.border }}><span className="block h-1 w-2/3 rounded-full" style={{ background: t["muted-foreground"] }} /></span>
+          <span className="flex-1 rounded border p-1" style={{ background: t.card, borderColor: t.border }}><span className="block h-1 w-2/3 rounded-full" style={{ background: t.primary }} /></span>
+        </span>
+      </span>
+    </span>
   );
 }

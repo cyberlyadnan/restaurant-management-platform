@@ -29,7 +29,7 @@ export default function SupportPage() {
           if (!open) return <Panel><EmptyState icon={LifeBuoy} title="No questions yet" action={<Button onClick={() => setAsking(true)}>Ask a question</Button>}>Printer trouble, a billing doubt, a feature you need: write to us.</EmptyState></Panel>;
           return (
             <div className="grid items-start gap-5 lg:grid-cols-[20rem_1fr]">
-              <ul className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border">
+              <ul className="overflow-hidden rounded-2xl border bg-card shadow-card">
                 {tickets.map((t) => (
                   <li key={t.id} className="border-b last:border-0">
                     <button type="button" aria-current={t.id === open.id} onClick={() => setPicked(t.id)} className={cn("w-full px-4 py-3 text-left hover:bg-muted", t.id === open.id && "bg-accent")}>

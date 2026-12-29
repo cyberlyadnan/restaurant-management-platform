@@ -13,11 +13,11 @@ export function PlanCard({ canManage, onNavigate }: { canManage: boolean; onNavi
   const showUpgrade = canManage && locked > 0 && !data.selfHosted;
 
   return (
-    <div className="border-t border-sidebar-border/80 p-3">
-      <div className="rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/[0.09]">
+    <div className="p-3">
+      <div className="rounded-xl bg-sidebar-accent p-3.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="truncate text-sm font-semibold text-white">{data.planName}</p>
-          <p className="shrink-0 text-xs text-sidebar-foreground/75 tabular-nums">
+          <p className="shrink-0 text-xs text-sidebar-foreground tabular-nums">
             {FEATURE_CATALOG.length - locked}/{FEATURE_CATALOG.length} features
           </p>
         </div>

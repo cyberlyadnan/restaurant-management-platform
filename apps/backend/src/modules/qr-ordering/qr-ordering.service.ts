@@ -9,6 +9,7 @@ import type {
 import { round2 } from '../../common/money';
 import { EntitlementService } from '../../common/services/entitlement.service';
 import { upiLink } from '../../common/upi';
+import { AlertsService } from '../../notifications/alerts.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
@@ -42,6 +43,7 @@ export class QrOrderingService {
     private readonly entitlement: EntitlementService,
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService,
+    private readonly alerts: AlertsService,
   ) {}
 
   private async table(qrToken: string) {
@@ -139,7 +141,11 @@ export class QrOrderingService {
     return 'PLACED';
   }
 
-  async status(qrToken: string) {
+  /**
+   * What is on the table now. A paid order stays visible for two hours, but only
+   * to a phone that names its bill: the table may already have new guests.
+   */
+  async status(qrToken: string, bill?: string) {
     const table = await this.table(qrToken);
     const branch = table.floor.branch;
     const recentCutoff = new Date(Date.now() - 2 * 60 * 60 * 1000);
@@ -184,7 +190,12 @@ export class QrOrderingService {
       this.prisma.serviceRequest.findMany({
         where: { tableId: table.id, resolvedAt: null },
         orderBy: { createdAt: 'desc' },
-        select: { type: true, note: true, createdAt: true },
+        select: {
+          type: true,
+          note: true,
+          createdAt: true,
+          acceptedByName: true,
+        },
       }),
       this.prisma.feedback.findFirst({
         where: { tableId: table.id, createdAt: { gte: recentCutoff } },
@@ -193,11 +204,12 @@ export class QrOrderingService {
     ]);
 
     let orders = activeOrders;
-    if (orders.length === 0) {
+    if (orders.length === 0 && bill) {
       orders = await this.prisma.order.findMany({
         where: {
           tableId: table.id,
           status: 'PAID',
+          publicToken: bill,
           updatedAt: { gte: recentCutoff },
         },
         orderBy: { createdAt: 'desc' },
@@ -350,7 +362,11 @@ export class QrOrderingService {
       currency: branch.restaurant.currency,
       publicBillToken,
       openRequests: requests.map((r) => r.type),
-      requestDetails: requests,
+      // Guests see a first name only.
+      requestDetails: requests.map((r) => ({
+        ...r,
+        acceptedByName: r.acceptedByName?.split(' ')[0] ?? null,
+      })),
       feedbackGiven:
         Boolean(recentTableFeedback) || orders.some((o) => Boolean(o.feedback)),
       googleReviewUrl: branch.googleReviewUrl ?? null,
@@ -380,7 +396,7 @@ export class QrOrderingService {
       return { ok: true };
     }
 
-    await this.prisma.serviceRequest.create({
+    const created = await this.prisma.serviceRequest.create({
       data: {
         branchId,
         tableId: table.id,
@@ -389,6 +405,7 @@ export class QrOrderingService {
         customerName: guest?.customerName ?? null,
       },
     });
+    void this.alerts.ring('call', [created.id]);
     this.realtime.emitToBranch(branchId, 'service.requested', {
       tableId: table.id,
       type,

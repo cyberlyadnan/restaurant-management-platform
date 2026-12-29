@@ -422,6 +422,7 @@ model User {
   auditLogs     AuditLog[]
   refundsIssued Refund[]
   notifications Notification[] @relation("NotificationRecipient")
+  pushDevices   PushDevice[]
 
   purchaseOrdersCreated PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
   goodsReceiptsReceived GoodsReceipt[]  @relation("GoodsReceiptReceivedBy")
@@ -570,6 +571,30 @@ model Notification {
 
   @@index([branchId, recipientUserId, readAt])
   @@map("notifications")
+}
+
+/// A phone or computer that rings even while the app is closed.
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  lang      String   @default("en")
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_devices")
+}
+
+/// This installation's own key pair for signing push messages, made on first use.
+model PushKey {
+  id         String @id @default("default")
+  publicKey  String
+  privateKey String
+
+  @@map("push_keys")
 }
 
 // ---------------------------------------------------------------------------
@@ -1540,15 +1565,19 @@ model Kot {
   isPriority   Boolean   @default(false)
   printedCount Int       @default(0)
 
-  createdAt  DateTime  @default(now())
-  acceptedAt DateTime?
-  readyAt    DateTime?
-  servedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  acceptedAt   DateTime?
+  readyAt      DateTime?
+  servedAt     DateTime?
+  /// Set when a waiter says they are collecting the food.
+  pickupAt     DateTime?
+  pickupByName String?
 
   items KotItem[]
 
   @@index([orderId])
   @@index([stationId, status])
+  @@index([status, createdAt])
   @@map("kots")
 }
 
@@ -1889,11 +1918,14 @@ model ServiceRequest {
   tableId  String
   table    Table  @relation(fields: [tableId], references: [id], onDelete: Cascade)
 
-  type         ServiceRequestType
-  note         String?
-  customerName String?
-  createdAt    DateTime           @default(now())
-  resolvedAt   DateTime?
+  type           ServiceRequestType
+  note           String?
+  customerName   String?
+  createdAt      DateTime           @default(now())
+  /// Set when a waiter says "I'm coming", which stops the ringing.
+  acceptedAt     DateTime?
+  acceptedByName String?
+  resolvedAt     DateTime?
 
   @@index([branchId, resolvedAt])
   @@map("service_requests")

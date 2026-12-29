@@ -113,7 +113,7 @@ function FloorView({ floors, branchId, plan, editing }: { floors: Floor[]; branc
         </div>
 
         {plan || editing ? (
-          <div className="scroll-slim overflow-auto rounded-2xl bg-card shadow-card ring-1 ring-border">
+          <div className="scroll-slim overflow-auto rounded-2xl border bg-card shadow-card">
             <div
               className="relative m-5"
               style={{ width, height, backgroundImage: "radial-gradient(var(--border) 1.2px, transparent 1.2px)", backgroundSize: "20px 20px" }}

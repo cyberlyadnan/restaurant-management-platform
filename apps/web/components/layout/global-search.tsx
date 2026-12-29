@@ -53,14 +53,14 @@ export function GlobalSearch({ user }: { user?: SessionUser }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 w-full items-center gap-2.5 rounded-lg bg-muted px-3 text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-10 w-full items-center gap-2.5 rounded-xl border bg-background px-3 text-left text-sm text-muted-foreground outline-none transition-colors hover:border-input hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Search className="size-4 shrink-0" />
         <span className="flex-1 truncate">Jump to…</span>
-        <kbd className="hidden font-sans text-xs sm:inline">⌘K</kbd>
+        <kbd className="hidden rounded-md border bg-card px-1.5 py-0.5 font-sans text-xs sm:inline">⌘K</kbd>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent showCloseButton={false} className="top-[12vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <DialogContent showCloseButton={false} className="top-[12vh] translate-y-0 gap-0 overflow-hidden p-0 max-sm:inset-x-3 max-sm:top-3 max-sm:bottom-auto max-sm:w-auto max-sm:rounded-3xl max-sm:pb-0 sm:max-w-lg">
           <DialogTitle className="sr-only">Jump to a screen</DialogTitle>
           <div className="flex items-center gap-3 border-b px-4">
             <Search className="size-4 text-muted-foreground" />

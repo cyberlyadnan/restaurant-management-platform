@@ -52,17 +52,17 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       </a>
       <aside
         className={cn(
-          "hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-[radial-gradient(120%_42%_at_0%_0%,color-mix(in_oklab,var(--sidebar-primary)_18%,transparent),transparent_70%),linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] shadow-[4px_0_24px_-14px_rgba(0,0,0,0.45)] transition-[width] duration-200 lg:flex print:hidden",
+          "hidden h-dvh shrink-0 flex-col bg-sidebar transition-[width] duration-200 lg:flex print:hidden",
           collapsed ? "w-[4.25rem]" : "w-60",
         )}
       >
-        <div className={cn("flex h-16 shrink-0 items-center border-b border-sidebar-border/70", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
+        <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "justify-between pl-4 pr-2")}>
           <Link href="/dashboard" aria-label="RestroPulse, today">
             <Logo collapsed={collapsed} tone="sidebar" size={32} />
           </Link>
           {!collapsed && <CollapseButton collapsed={collapsed} onClick={toggle} />}
         </div>
-        <div className="shrink-0 px-3 pt-4 pb-4">
+        <div className="shrink-0 px-3 pt-1 pb-4">
           <BranchSwitcher collapsed={collapsed} />
         </div>
         <div className="scroll-slim min-h-0 flex-1 overflow-y-auto text-sidebar-foreground">
@@ -80,13 +80,13 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
-          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-[radial-gradient(120%_42%_at_0%_0%,color-mix(in_oklab,var(--sidebar-primary)_18%,transparent),transparent_70%),linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-white/10"
+          className="flex w-[17.5rem] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-white/10"
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border/70 px-4">
+          <div className="flex h-16 shrink-0 items-center  px-4">
             <Logo tone="sidebar" size={32} />
           </div>
-          <div className="shrink-0 px-3 pt-4 pb-4">
+          <div className="shrink-0 px-3 pt-1 pb-4">
             <BranchSwitcher />
           </div>
           <div className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -103,7 +103,7 @@ export function AppShell({ user, children }: { user?: SessionUser; children: Rea
         <main
           id="main"
           className={cn(
-            "scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[radial-gradient(960px_280px_at_50%_-120px,color-mix(in_oklab,var(--primary)_7%,transparent),transparent)] print:overflow-visible print:bg-none print:p-0",
+            "scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain print:overflow-visible print:bg-none print:p-0",
             edgeToEdge ? "p-3 sm:p-4" : "px-4 py-5 sm:px-6 sm:py-7 xl:px-8",
           )}
         >

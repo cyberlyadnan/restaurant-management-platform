@@ -15,6 +15,7 @@ import type {
 import { round2 } from '../../common/money';
 import { EntitlementService } from '../../common/services/entitlement.service';
 import { addDays, dayKey, startOfDay } from '../../common/time';
+import { AlertsService } from '../../notifications/alerts.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
@@ -36,6 +37,7 @@ export class StorefrontService {
     private readonly reservations: ReservationsService,
     private readonly entitlement: EntitlementService,
     private readonly notifications: NotificationsService,
+    private readonly alerts: AlertsService,
     private readonly realtime: RealtimeGateway,
   ) {}
 
@@ -284,6 +286,7 @@ export class StorefrontService {
       },
     });
     this.changed(branch.id);
+    void this.alerts.ring('online', [created.id]);
     await this.notifications.notifyByPermission(branch.id, 'orders.create', {
       type: 'online-order.created',
       title: `Website order, ₹${total}`,

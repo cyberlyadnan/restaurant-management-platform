@@ -1,15 +1,16 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Cake, Gift, Phone, Sparkles, Tag, User } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Field } from "@/components/kit/form";
+import { HeroCurve } from "@/components/kit/hero";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { api } from "@/lib/api";
-import { money } from "@/lib/format";
 import type { CheckedInGuest, GuestMenu } from "@/lib/guest-menu";
+import { cn } from "@/lib/utils";
+import { DishImage } from "./dish-art";
 
 const STORAGE_PREFIX = "restropulse_qr_guest_v1:";
 
@@ -38,176 +39,118 @@ export function saveStoredGuest(qrToken: string, data: CheckedInGuest) {
   );
 }
 
+const STEPS = ["name", "phone", "birthday"] as const;
+
+/** Three short questions, one at a time, instead of a form. */
 export function GuestCheckIn({
   qrToken,
   menu,
   initial,
+  open,
+  toOrder,
   onDone,
-  onCancel,
+  onClose,
 }: {
   qrToken: string;
   menu: GuestMenu;
-  initial?: CheckedInGuest["customer"] | null;
+  initial: CheckedInGuest["customer"] | null;
+  open: boolean;
+  /** Asked because an order is waiting, not as a greeting. */
+  toOrder: boolean;
   onDone: (guest: CheckedInGuest) => void;
-  onCancel?: () => void;
+  onClose: () => void;
 }) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent side="bottom" className="mx-auto max-w-xl gap-0 overflow-hidden rounded-t-3xl p-0 data-[side=bottom]:border-0 [&_[data-slot=sheet-close]]:text-white [&_[data-slot=sheet-close]]:hover:bg-white/15">
+        {open && <Questions qrToken={qrToken} menu={menu} initial={initial} toOrder={toOrder} onDone={onDone} onClose={onClose} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Questions({ qrToken, menu, initial, toOrder, onDone, onClose }: { qrToken: string; menu: GuestMenu; initial: CheckedInGuest["customer"] | null; toOrder: boolean; onDone: (guest: CheckedInGuest) => void; onClose: () => void }) {
+  const [step, setStep] = useState(0);
   const [name, setName] = useState(initial?.name ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [birthday, setBirthday] = useState(initial?.birthday ?? "");
   const [marketingOptIn, setMarketingOptIn] = useState(initial?.marketingOptIn ?? true);
+  const first = name.trim().split(/\s+/)[0];
 
   const checkIn = useMutation({
-    mutationFn: () =>
+    mutationFn: (withBirthday: boolean) =>
       api.post<CheckedInGuest>(`/public/menu/${qrToken}/check-in`, {
         name: name.trim(),
         phone: phone.trim(),
-        birthday: birthday || "",
+        birthday: withBirthday ? birthday : "",
         marketingOptIn,
         tableSessionToken: menu.tableSessionToken,
       }),
     onSuccess: (data) => {
       saveStoredGuest(qrToken, data);
-      toast.success(`Welcome, ${data.customer.name}!`);
+      toast.success(`Lovely to have you, ${data.customer.name.split(" ")[0]}`);
       onDone(data);
     },
-    onError: (err) =>
-      toast.error(err instanceof Error ? err.message : "Could not save your details"),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not save your details"),
   });
 
-  const offers = menu.activeOffers ?? [];
+  const key = STEPS[step];
+  const digits = phone.replace(/\D/g, "");
+  const ready = key === "name" ? name.trim().length >= 2 : key === "phone" ? digits.length >= 8 : !!birthday;
+  const copy = {
+    name: { title: "What should we call you?", hint: toOrder ? "So the team knows whose order it is." : "We like to greet guests by name." },
+    phone: { title: `Hi ${first}, what is your number?`, hint: "Your bill and points are kept under it." },
+    birthday: { title: `When is your birthday, ${first}?`, hint: `So ${menu.restaurantName} can wish you. You can skip this.` },
+  }[key];
+  const field = "mt-5 h-14 w-full min-w-0 rounded-2xl border-2 border-input bg-card px-4 text-lg font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground/70 focus:border-primary";
 
   return (
-    <div className="mx-auto max-w-md px-4 py-6 sm:px-5 sm:py-10">
-      <div className="overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-border">
-        <div className="bg-[linear-gradient(135deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] px-6 py-6 text-white">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-white">
-            <Sparkles className="size-3.5 text-sidebar-primary" />
-            <span>{menu.tableName}</span>
-          </div>
-          <h2 className="mt-3 font-heading text-2xl font-semibold tracking-tight">
-            Welcome to {menu.restaurantName}
-          </h2>
-          <p className="mt-1 text-sm text-sidebar-foreground">
-            Check in once to order from your table, track live status, pay seamlessly, and unlock birthday treats.
-          </p>
+    <>
+      <div className="relative isolate overflow-hidden bg-hero px-5 pt-6 pb-7 text-white">
+        <HeroCurve />
+        <div className="flex items-center gap-2">
+          {menu.categories.slice(0, 3).map((c, i) => c.items[0] && <DishImage key={c.id} name={c.items[0].name} category={c.name} imageUrl={c.items[0].imageUrl} className={cn("size-13 rounded-full border-3 border-hero", i > 0 && "-ml-5")} />)}
         </div>
-
-        {offers.length > 0 && (
-          <div className="border-b border-border bg-accent/50 px-6 py-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-accent-foreground">
-              <Tag className="size-3.5" />
-              Active restaurant offers today
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {offers.slice(0, 3).map((o) => (
-                <span
-                  key={o.id}
-                  className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-xs font-medium text-foreground ring-1 ring-border"
-                >
-                  <span className="font-semibold text-primary">{o.code}</span>
-                  <span>·</span>
-                  <span>
-                    {o.type === "PERCENT" ? `${o.value}% off` : `${money(o.value)} off`}
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <form
-          className="space-y-4 p-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            checkIn.mutate();
-          }}
-        >
-          <Field label="Full name">
-            {(id) => (
-              <div className="relative">
-                <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id={id}
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  autoComplete="name"
-                  placeholder="Enter your name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-11 pl-9 text-base"
-                />
-              </div>
-            )}
-          </Field>
-
-          <Field label="Mobile / Contact number" hint="Used to link your table orders & send your digital bill and offers.">
-            {(id) => (
-              <div className="relative">
-                <Phone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id={id}
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  minLength={8}
-                  maxLength={20}
-                  autoComplete="tel"
-                  placeholder="e.g. 98765 43210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-11 pl-9 text-base"
-                />
-              </div>
-            )}
-          </Field>
-
-          <Field
-            label="Date of birth"
-            hint="We send exclusive birthday discounts & complimentary treats on your special day."
-          >
-            {(id) => (
-              <div className="relative">
-                <Cake className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id={id}
-                  type="date"
-                  required
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={birthday}
-                  onChange={(e) => setBirthday(e.target.value)}
-                  className="h-11 pl-9 text-base"
-                />
-              </div>
-            )}
-          </Field>
-
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={marketingOptIn}
-              onChange={(e) => setMarketingOptIn(e.target.checked)}
-              className="mt-0.5 size-4 rounded accent-[var(--primary)]"
-            />
-            <span>
-              <span className="font-medium text-foreground">Send me birthday surprises & restaurant offers</span>
-              <span className="block">We&apos;ll share special discounts and festive deals via WhatsApp/SMS.</span>
-            </span>
-          </label>
-
-          <div className="flex gap-2 pt-1">
-            {onCancel && (
-              <Button type="button" variant="outline" size="lg" className="h-12" onClick={onCancel}>
-                Cancel
-              </Button>
-            )}
-            <Button type="submit" size="lg" className="h-12 flex-1 text-base" disabled={checkIn.isPending}>
-              <Gift className="size-4" />
-              {checkIn.isPending ? "Saving…" : initial ? "Update details" : "Continue to Menu"}
-            </Button>
-          </div>
-        </form>
+        <p className="mt-4 text-sm text-white/85">{toOrder ? "Almost there" : `Welcome to ${menu.restaurantName}`}</p>
+        <SheetTitle className="mt-1 font-heading text-2xl leading-tight font-semibold tracking-tight text-white">{toOrder ? "Who is this order for?" : `${menu.tableName} is all yours`}</SheetTitle>
       </div>
-    </div>
+      <form
+        className="px-5 pt-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ready) return;
+          if (step < 2) setStep(step + 1);
+          else checkIn.mutate(true);
+        }}
+      >
+        <div className="flex items-center gap-1.5" role="img" aria-label={`Question ${step + 1} of 3`}>
+          {STEPS.map((s, i) => <span key={s} className={cn("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-secondary")} />)}
+        </div>
+        <div key={key} className="animate-in duration-300 fade-in slide-in-from-right-6 motion-reduce:animate-none">
+          <label htmlFor="guest-answer" className="mt-5 block font-heading text-xl leading-snug font-semibold">{copy.title}</label>
+          <SheetDescription className="mt-1">{copy.hint}</SheetDescription>
+          {key === "name" && <input id="guest-answer" autoFocus required minLength={2} maxLength={80} autoComplete="name" autoCapitalize="words" enterKeyHint="next" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className={field} />}
+          {key === "phone" && (
+            <>
+              <input id="guest-answer" autoFocus required type="tel" inputMode="tel" minLength={8} maxLength={20} autoComplete="tel" enterKeyHint="next" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} className={cn(field, "tabular-nums")} />
+              <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
+                <input type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-(--primary)" />
+                <span>Send me offers from {menu.restaurantName}</span>
+              </label>
+            </>
+          )}
+          {key === "birthday" && <input id="guest-answer" type="date" max={new Date().toISOString().slice(0, 10)} value={birthday} onChange={(e) => setBirthday(e.target.value)} className={field} />}
+        </div>
+        <div className="mt-6 flex gap-2.5">
+          {step > 0 && <Button type="button" variant="outline" aria-label="Back" className="size-13 rounded-2xl" onClick={() => setStep(step - 1)}><ArrowLeft /></Button>}
+          <Button type="submit" className="h-13 flex-1 rounded-2xl text-base font-semibold" disabled={!ready || checkIn.isPending}>
+            {step < 2 ? <>Next <ArrowRight /></> : checkIn.isPending ? "Saving…" : "Done"}
+          </Button>
+        </div>
+        <Button type="button" variant="ghost" className="mt-2 h-11 w-full text-muted-foreground" disabled={checkIn.isPending} onClick={() => (step === 2 ? checkIn.mutate(false) : onClose())}>
+          {step === 2 ? "Skip this" : toOrder ? "Back to the menu" : "Look at the menu first"}
+        </Button>
+      </form>
+    </>
   );
 }

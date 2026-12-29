@@ -24,8 +24,8 @@ export default function SettingsPage() {
         <div key={branch.id} className="grid items-start gap-5 xl:grid-cols-2">
           <ThemeCustomizer
             className="xl:col-span-2"
-            title="Theme & appearance"
-            description="Saved on the server for every terminal and staff member in this restaurant."
+            title="Look and colours"
+            description="Every screen your team opens follows this, and so does the menu your guests scan."
             initialTheme={{
               mode: restaurant.themeMode,
               color: restaurant.themeColor,

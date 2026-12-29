@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReceivedMethod } from "@nodedr-restaurant/types";
-import { CreditCard, Plus } from "lucide-react";
+import { CreditCard, IdCard, IndianRupee, Plus, TicketPercent, Wallet } from "lucide-react";
 import { useState } from "react";
 import { FeatureGate } from "@/components/kit/feature-gate";
 import { Field, NativeSelect, Segmented } from "@/components/kit/form";
@@ -54,10 +54,10 @@ function Memberships() {
           ) : (
             <div className="space-y-5">
               <StatStrip>
-                <Stat label="Members now" value={count(data.activeMembers)} />
-                <Stat label="Sold in 30 days" value={money(data.soldLast30.amount)}>{data.soldLast30.count} cards</Stat>
-                <Stat label="Members have spent" value={money(data.memberSales)}>On bills with a card</Stat>
-                <Stat label="Discount given" value={money(data.discountGiven)} />
+                <Stat icon={IdCard} label="Members now" value={count(data.activeMembers)} />
+                <Stat icon={IndianRupee} label="Sold in 30 days" value={money(data.soldLast30.amount)}>{data.soldLast30.count} cards</Stat>
+                <Stat icon={Wallet} label="Members have spent" value={money(data.memberSales)}>On bills with a card</Stat>
+                <Stat icon={TicketPercent} label="Discount given" value={money(data.discountGiven)} />
               </StatStrip>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {data.plans.map((plan, i) => (

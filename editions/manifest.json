@@ -221,6 +221,7 @@
       "apps/web/app/docs",
       "apps/web/lib/downloads.ts",
       "apps/web/components/auth/demo-logins.tsx",
+      "apps/web/components/auth/menu-preview.tsx",
       "apps/web/components/marketing"
     ],
     "sample data": [

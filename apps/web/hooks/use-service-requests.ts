@@ -8,6 +8,7 @@ export interface ServiceRequest {
   type: ServiceRequestType;
   note: string | null;
   customerName: string | null;
+  acceptedByName: string | null;
   createdAt: string;
   table: { id: string; number: string; name: string | null };
 }

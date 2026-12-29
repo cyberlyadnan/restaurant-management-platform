@@ -68,7 +68,7 @@ export function SidebarNav({
             {collapsed ? (
               <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border first:hidden" />
             ) : (
-              <button type="button" aria-expanded={!folded} onClick={() => toggle(group)} className="mb-1.5 flex h-6 w-full items-center justify-between rounded-md px-2.5 text-[11px] font-semibold tracking-wider text-sidebar-foreground/60 uppercase outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+              <button type="button" aria-expanded={!folded} onClick={() => toggle(group)} className="mb-1.5 flex h-6 w-full items-center justify-between rounded-md px-3 text-[0.8rem] text-sidebar-foreground/75 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-sidebar-ring">
                 {group} <ChevronDown className={cn("size-3.5 transition-transform", folded && "-rotate-90")} />
               </button>
             )}
@@ -87,17 +87,16 @@ export function SidebarNav({
                         locked ? `${item.label}: included in ${planFor(item.feature!)}` : collapsed ? item.label : undefined
                       }
                       className={cn(
-                        "group relative flex h-9 items-center rounded-lg text-[0.84rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                        collapsed ? "justify-center" : "gap-2.5 px-2.5",
+                        "group relative flex h-10 items-center rounded-xl text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                        collapsed ? "justify-center" : "gap-3 px-3",
                         isActive
-                          ? "bg-sidebar-accent text-white shadow-xs ring-1 ring-white/10"
+                          ? "bg-sidebar-accent text-white"
                           : "text-sidebar-foreground hover:bg-white/[0.06] hover:text-white",
-                        locked && !isActive && "text-sidebar-foreground/50",
+                        locked && !isActive && "text-sidebar-foreground/60",
                       )}
                     >
-                      {isActive && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary" />}
                       <Icon
-                        className={cn("size-[1.05rem] shrink-0", isActive && "text-sidebar-primary")}
+                        className={cn("size-[1.15rem] shrink-0", isActive && "text-sidebar-primary")}
                         strokeWidth={1.9}
                       />
                       {collapsed ? (

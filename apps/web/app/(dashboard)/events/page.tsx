@@ -1,7 +1,7 @@
 "use client";
 
 import type { EventStatusDto } from "@nodedr-restaurant/types";
-import { PartyPopper, Plus } from "lucide-react";
+import { CalendarCheck, MessageCircleQuestion, PartyPopper, Plus, Trophy, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -48,10 +48,10 @@ function Events() {
           return (
             <div className="space-y-5">
               <StatStrip>
-                <Stat label="Booked ahead" value={money(booked.reduce((s, e) => s + e.total, 0))}>{booked.length} events, {count(booked.reduce((s, e) => s + e.guests, 0))} guests</Stat>
-                <Stat label="Still to collect" value={money(booked.reduce((s, e) => s + e.total - e.paid, 0))}>On booked events</Stat>
-                <Stat label="Waiting for an answer" value={money(open.reduce((s, e) => s + e.total, 0))}>{open.length} enquiries and quotes</Stat>
-                <Stat label="Quotes won" value={decided.length ? `${Math.round((won / decided.length) * 100)}%` : "–"}>{won} of {decided.length} decided</Stat>
+                <Stat icon={CalendarCheck} label="Booked ahead" value={money(booked.reduce((s, e) => s + e.total, 0))}>{booked.length} events, {count(booked.reduce((s, e) => s + e.guests, 0))} guests</Stat>
+                <Stat icon={Wallet} label="Still to collect" value={money(booked.reduce((s, e) => s + e.total - e.paid, 0))}>On booked events</Stat>
+                <Stat icon={MessageCircleQuestion} label="Waiting for an answer" value={money(open.reduce((s, e) => s + e.total, 0))}>{open.length} enquiries and quotes</Stat>
+                <Stat icon={Trophy} label="Quotes won" value={decided.length ? `${Math.round((won / decided.length) * 100)}%` : "–"}>{won} of {decided.length} decided</Stat>
               </StatStrip>
               <Segmented label="Show" value={view} onChange={setView} options={[{ value: "board", label: "Upcoming" }, { value: "past", label: `Past (${past.length})` }]} />
               {view === "board" ? (

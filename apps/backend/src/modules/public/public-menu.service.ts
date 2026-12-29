@@ -8,7 +8,12 @@ import { JwtService } from '@nestjs/jwt';
 import type { CartItemDto, GuestCheckInDto } from '@nodedr-restaurant/types';
 import { round2 } from '../../common/money';
 import { PrismaService } from '../../prisma/prisma.service';
-import { dayKey, minutesOfDay, weekdayOf, withinHours } from '../../common/time';
+import {
+  dayKey,
+  minutesOfDay,
+  weekdayOf,
+  withinHours,
+} from '../../common/time';
 import { toUiTheme } from '../../common/theme';
 import { EntitlementService } from '../../common/services/entitlement.service';
 
@@ -73,15 +78,23 @@ export class PublicMenuService {
       expiresIn: '2h',
     });
 
-    const [orderingEnabled, offersEnabled, feedbackEnabled, activeOffers] =
-      await Promise.all([
-        this.entitlement.canUseFeature(branch.restaurantId, 'qr_ordering'),
-        this.entitlement.canUseFeature(branch.restaurantId, 'offers'),
-        this.entitlement.canUseFeature(branch.restaurantId, 'feedback'),
-        this.activeBranchOffers(branch.id, timeZone),
-      ]);
+    const [
+      orderingEnabled,
+      offersEnabled,
+      feedbackEnabled,
+      activeOffers,
+      popularIds,
+    ] = await Promise.all([
+      this.entitlement.canUseFeature(branch.restaurantId, 'qr_ordering'),
+      this.entitlement.canUseFeature(branch.restaurantId, 'offers'),
+      this.entitlement.canUseFeature(branch.restaurantId, 'feedback'),
+      this.activeBranchOffers(branch.id, timeZone),
+      this.popularDishes(branch.id),
+    ]);
 
     return {
+      theme: toUiTheme(branch.restaurant),
+      popularIds,
       // Without QR ordering in the plan the page is a browse-only menu.
       orderingEnabled,
       feedbackEnabled,
@@ -103,11 +116,36 @@ export class PublicMenuService {
     };
   }
 
+  /** What guests really ordered most in the last 30 days, best first. */
+  private async popularDishes(branchId: string) {
+    const rows = await this.prisma.orderItem.groupBy({
+      by: ['menuItemId'],
+      where: {
+        order: {
+          branchId,
+          status: 'PAID',
+          billedAt: { gte: new Date(Date.now() - 30 * 86_400_000) },
+        },
+      },
+      // By orders, not plates: three naans on one bill are one vote.
+      _count: { menuItemId: true },
+      orderBy: { _count: { menuItemId: 'desc' } },
+      take: 12,
+    });
+    // A handful of sales is luck, not a favourite.
+    return rows
+      .filter((r) => r._count.menuItemId >= 5)
+      .map((r) => r.menuItemId);
+  }
+
   private normalizePhone(raw: string): { normalized: string; tail10: string } {
     const cleaned = raw.trim().replace(/[\s()-]/g, '');
     const digits = cleaned.replace(/\D/g, '');
     const tail10 = digits.length >= 10 ? digits.slice(-10) : digits;
-    return { normalized: cleaned.startsWith('+') ? cleaned : tail10 || cleaned, tail10 };
+    return {
+      normalized: cleaned.startsWith('+') ? cleaned : tail10 || cleaned,
+      tail10,
+    };
   }
 
   async checkInGuest(qrToken: string, dto: GuestCheckInDto) {
@@ -230,12 +268,20 @@ export class PublicMenuService {
         if (o.startsAt && now < o.startsAt) return false;
         if (o.endsAt && now >= o.endsAt) return false;
         if (o.usageLimit !== null && o.usedCount >= o.usageLimit) return false;
-        if (o.daysOfWeek.length > 0 && !o.daysOfWeek.includes(weekday)) return false;
+        if (o.daysOfWeek.length > 0 && !o.daysOfWeek.includes(weekday))
+          return false;
         if (o.startTime && o.endTime) {
-          const start = Number(o.startTime.slice(0, 2)) * 60 + Number(o.startTime.slice(3, 5));
-          const end = Number(o.endTime.slice(0, 2)) * 60 + Number(o.endTime.slice(3, 5));
+          const start =
+            Number(o.startTime.slice(0, 2)) * 60 +
+            Number(o.startTime.slice(3, 5));
+          const end =
+            Number(o.endTime.slice(0, 2)) * 60 + Number(o.endTime.slice(3, 5));
           const overnight = end <= start;
-          if (overnight ? minute < start && minute >= end : minute < start || minute >= end) {
+          if (
+            overnight
+              ? minute < start && minute >= end
+              : minute < start || minute >= end
+          ) {
             return false;
           }
         }

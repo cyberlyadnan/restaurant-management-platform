@@ -12,19 +12,17 @@ export default function AdminAppearancePage() {
     <>
       <PageHeader
         title="Appearance"
-        description="Server-wide default theme mode and brand color for the admin console and sign-in pages."
+        description="The colours of this console, the sign-in pages and the public website."
       />
       <Async query={query}>
         {({ theme }) => (
-          <div className="grid gap-5">
-            <ThemeCustomizer
-              title="Platform theme"
-              description="Saved on the server. Applies across the super admin panel, sign-in, and registration screens."
-              initialTheme={theme}
-              saving={save.isPending}
-              onSave={(dto) => save.mutate(dto)}
-            />
-          </div>
+          <ThemeCustomizer
+            title="Platform look"
+            description="Restaurants choose their own colours in their settings."
+            initialTheme={theme}
+            saving={save.isPending}
+            onSave={(dto) => save.mutate(dto)}
+          />
         )}
       </Async>
     </>

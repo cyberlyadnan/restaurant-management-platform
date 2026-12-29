@@ -31,7 +31,7 @@ function StarPicker({
           aria-checked={value === n}
           aria-label={`${n} of 5`}
           onClick={() => onChange(n)}
-          className="rounded-md p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center justify-center rounded-md p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Star
             className={cn(
@@ -96,7 +96,7 @@ export function GuestReviewSheet({
                 Enjoying {restaurantName}?
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Share your experience publicly on Google Maps — it takes 30 seconds and helps us a lot.
+                Tell others on Google Maps. It helps us a lot.
               </p>
             </div>
             <Star className="size-5 shrink-0 fill-marigold-400 text-marigold-400" />
@@ -113,7 +113,7 @@ export function GuestReviewSheet({
       )}
 
       {given || submit.isSuccess ? (
-        <div className="rounded-2xl border border-border bg-card p-6 text-center">
+        <div className="rounded-2xl border bg-card shadow-card p-6 text-center">
           <MessageSquareHeart className="mx-auto size-10 text-primary" />
           <p className="mt-3 font-heading text-lg font-semibold">
             Thank you for your feedback!
@@ -124,7 +124,7 @@ export function GuestReviewSheet({
         </div>
       ) : (
         <form
-          className="space-y-4 rounded-2xl border border-border bg-card p-4"
+          className="space-y-4 rounded-2xl border bg-card shadow-card p-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (!scores.rating) return;

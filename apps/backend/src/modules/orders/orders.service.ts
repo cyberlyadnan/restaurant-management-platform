@@ -16,6 +16,7 @@ import type {
   SplitReceiptDto,
 } from '@nodedr-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
+import { AlertsService } from '../../notifications/alerts.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { BranchContextService } from '../../common/services/branch-context.service';
 import { dayKey, dayRange } from '../../common/time';
@@ -51,6 +52,7 @@ export class OrdersService {
     private readonly extensions: OrderExtensionsService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly alerts: AlertsService,
     private readonly shifts: ShiftsService,
     private readonly context: BranchContextService,
   ) {}
@@ -281,6 +283,7 @@ export class OrdersService {
 
     this.realtime.emitToBranch(branchId, 'order.created', { id: order.id });
     this.extensions.kotsCreated(branchId, kotIds);
+    void this.alerts.ring('order', kotIds);
 
     const full = await this.getOrder(branchId, order.id);
 
@@ -394,6 +397,7 @@ export class OrdersService {
 
     this.realtime.emitToBranch(branchId, 'order.updated', { id: orderId });
     this.extensions.kotsCreated(branchId, kotIds);
+    void this.alerts.ring('order', kotIds);
     return this.getOrder(branchId, updated.id);
   }
 
@@ -1084,25 +1088,36 @@ export class OrdersService {
 
     this.realtime.emitToBranch(branchId, 'kot.updated', updated);
 
-    // Waiter assignment lives on Table (assignedWaiterId), not Order — a
-    // KOT's order carries a table only for dine-in; takeaway/delivery orders
-    // have no table and therefore no assigned waiter to notify, which is
-    // exactly the "skip silently if not set" case.
-    const assignedWaiterId = kot.order.table?.assignedWaiterId;
-    if (status === 'READY' && assignedWaiterId) {
+    // The table's own waiter is told. With nobody assigned, everyone on the
+    // floor is, or finished food would go cold with no one knowing.
+    if (status === 'READY') {
+      void this.alerts.ring('ready', [kotId]);
+      const { table, orderNumber, id } = kot.order;
+      const payload = {
+        type: 'order.ready',
+        title: 'Order ready',
+        body: table
+          ? `Order ${orderNumber}, Table ${table.number}, is ready to serve`
+          : `Order ${orderNumber} is ready to hand over`,
+        entity: 'Order',
+        entityId: id,
+      };
       try {
-        await this.notifications.notifyUser(assignedWaiterId, branchId, {
-          type: 'order.ready',
-          title: 'Order ready',
-          body: kot.order.table
-            ? `Order ${kot.order.orderNumber} — Table ${kot.order.table.number} is ready to serve`
-            : `Order ${kot.order.orderNumber} is ready to serve`,
-          entity: 'Order',
-          entityId: kot.order.id,
-        });
+        if (table?.assignedWaiterId)
+          await this.notifications.notifyUser(
+            table.assignedWaiterId,
+            branchId,
+            payload,
+          );
+        else
+          await this.notifications.notifyByPermission(
+            branchId,
+            table ? 'tables.manage' : 'orders.create',
+            payload,
+          );
       } catch (err) {
         this.logger.warn(
-          `Failed to send order.ready notification for order ${kot.order.id}: ${err instanceof Error ? err.message : String(err)}`,
+          `Failed to send order.ready notification for order ${id}: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }

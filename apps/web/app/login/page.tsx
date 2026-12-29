@@ -27,10 +27,10 @@ export default function LoginPage() {
       footer={<SignUpPrompt />}
     >
       <form onSubmit={handleSubmit(signIn)} className="space-y-5" noValidate>
-        <Field label="Email" error={errors.email && "Enter the email you signed up with"}>{(id) => <Input id={id} type="email" autoComplete="username" autoFocus className="h-11 bg-card" {...register("email")} />}</Field>
-        <Field label="Password" error={errors.password && "Enter your password"} hint="Forgot it? Ask your owner or manager to set a new one.">{(id) => <PasswordInput id={id} autoComplete="current-password" className="h-11 bg-card" {...register("password")} />}</Field>
+        <Field label="Email" error={errors.email && "Enter the email you signed up with"}>{(id) => <Input id={id} type="email" autoComplete="username" autoFocus className="h-12" {...register("email")} />}</Field>
+        <Field label="Password" error={errors.password && "Enter your password"} hint="Forgot it? Ask your owner or manager to set a new one.">{(id) => <PasswordInput id={id} autoComplete="current-password" className="h-12" {...register("password")} />}</Field>
         {login.error && <p role="alert" className="text-sm text-destructive">{login.error.message}</p>}
-        <Button type="submit" size="lg" className="h-11 w-full" disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}</Button>
+        <Button type="submit" size="lg" className="h-12 w-full" disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}</Button>
       </form>
       <DemoLogins busy={login.isPending} onPick={signIn} />
     </AuthFrame>

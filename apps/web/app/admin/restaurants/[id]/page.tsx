@@ -64,8 +64,8 @@ function Detail({ restaurant }: { restaurant: Restaurant }) {
           </Panel>
           <Features key={[...restaurant.featureGrants, "|", ...restaurant.featureBlocks].join()} restaurant={restaurant} planFeatures={current?.plan.features ?? []} />
           <ThemeCustomizer
-            title="Restaurant theme"
-            description="Override this restaurant's dashboard surface mode and accent color on the server."
+            title="Look and colours"
+            description="What this restaurant's team sees. They can change it in their own settings too."
             initialTheme={{
               mode: restaurant.themeMode,
               color: restaurant.themeColor,

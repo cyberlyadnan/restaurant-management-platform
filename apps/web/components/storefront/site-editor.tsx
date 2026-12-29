@@ -19,6 +19,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { WEEKDAYS } from "./site";
 import { SiteHero } from "./site-hero";
 import { themeOf, themeStyle } from "./theme";
+import { copyText } from "@/lib/copy";
 
 export function SiteEditor({ initial, restaurant, branch }: { initial: SiteDto; restaurant: RestaurantSettings; branch: BranchSettings }) {
   const [form, setForm] = useState(initial);
@@ -112,7 +113,7 @@ export function SiteEditor({ initial, restaurant, branch }: { initial: SiteDto; 
               <StyledQr value={url} svgRef={qr} className="size-28 shrink-0 rounded-lg ring-1 ring-border" />
               <div className="flex min-w-0 flex-col items-start gap-2">
                 <a href={url} target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm" })}><ExternalLink /> Open page</a>
-                <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
+                <Button size="sm" variant="outline" onClick={() => copyText(url).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
                 <Button size="sm" variant="outline" onClick={() => qr.current && downloadSvg(qr.current, `${saved.slug}-qr.svg`)}><QrCode /> Save QR</Button>
                 <a href={whatsappLink("", `Order directly from ${restaurant.name}: ${url}`)} target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })}><Send /> Share</a>
               </div>

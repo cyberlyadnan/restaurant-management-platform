@@ -6,7 +6,7 @@ export function useGuestCart() {
   const [cart, setCart] = useState<GuestCartLine[]>([]);
   const change = (key: string, delta: number) =>
     setCart((was) => was.map((l) => (l.key === key ? { ...l, quantity: l.quantity + delta } : l)).filter((l) => l.quantity > 0));
-  const add = (dish: GuestDish, modifierIds: string[] = [], modifierLabel = "") => {
+  const add = (dish: GuestDish, modifierIds: string[] = [], modifierLabel = "", quantity = 1) => {
     const key = [dish.id, ...[...modifierIds].sort()].join("|");
     const extra = dish.modifierGroups
       .flatMap((g) => g.modifierGroup.modifiers)
@@ -14,8 +14,8 @@ export function useGuestCart() {
       .reduce((sum, m) => sum + Number(m.priceAdjustment), 0);
     setCart((was) =>
       was.some((l) => l.key === key)
-        ? was.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l))
-        : [...was, { key, dish, quantity: 1, modifierIds, modifierLabel, unitPrice: Number(dish.price) + extra }],
+        ? was.map((l) => (l.key === key ? { ...l, quantity: l.quantity + quantity } : l))
+        : [...was, { key, dish, quantity, modifierIds, modifierLabel, unitPrice: Number(dish.price) + extra }],
     );
   };
   return {

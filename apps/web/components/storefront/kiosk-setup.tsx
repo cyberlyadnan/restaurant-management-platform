@@ -6,6 +6,7 @@ import { Panel } from "@/components/kit/page";
 import { StyledQr } from "@/components/kit/styled-qr";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useBranchMutation } from "@/hooks/use-branch-api";
+import { copyText } from "@/lib/copy";
 
 const STEPS = ["Scan the code with the tablet's camera, or open the link on it.", "In the browser menu choose Add to Home Screen, then open it from there.", "Turn on Guided Access (iPad) or Screen pinning (Android) so guests stay on this screen."];
 
@@ -23,7 +24,7 @@ export function KioskSetup() {
             <StyledQr value={url} className="size-36 rounded-xl ring-1 ring-border" />
             <div className="flex flex-col items-start gap-2">
               <a href={url} target="_blank" rel="noreferrer" className={buttonVariants()}><ExternalLink /> Open kiosk</a>
-              <Button variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
+              <Button variant="outline" onClick={() => copyText(url).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
               <Button variant="ghost" size="sm" disabled={link.isPending} onClick={() => confirm("Every tablet using the current link will stop working. Make a new link?") && link.mutate(true)}>Make a new link</Button>
             </div>
           </div>

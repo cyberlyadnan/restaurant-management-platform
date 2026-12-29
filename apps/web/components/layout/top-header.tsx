@@ -10,6 +10,7 @@ import { HeaderOrders } from "@/editions/slots/premium";
 import { HeaderCalls } from "@/editions/slots/professional";
 import { cn } from "@/lib/utils";
 import { GlobalSearch } from "./global-search";
+import { ThemeButton } from "./theme-button";
 import { UserMenu } from "./user-menu";
 
 export function TopHeader({ user, onOpenMobileMenu }: { user?: SessionUser; onOpenMobileMenu: () => void }) {
@@ -17,7 +18,7 @@ export function TopHeader({ user, onOpenMobileMenu }: { user?: SessionUser; onOp
   const canOrder = user?.permissions.includes("orders.create");
 
   return (
-    <header className="z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)] backdrop-blur sm:gap-3 sm:px-6 print:hidden">
+    <header className="z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-6 print:hidden">
       <button
         type="button"
         onClick={onOpenMobileMenu}
@@ -37,6 +38,7 @@ export function TopHeader({ user, onOpenMobileMenu }: { user?: SessionUser; onOp
             <Plus /> New order
           </Link>
         )}
+        <ThemeButton className="hidden sm:inline-flex" />
         <NotificationBell />
         <UserMenu user={user} />
       </div>

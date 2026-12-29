@@ -1,5 +1,6 @@
 "use client";
 
+import { IndianRupee, ReceiptText, Scale, Users } from "lucide-react";
 import { FeatureGate } from "@/components/kit/feature-gate";
 import { Async, Delta, PageHeader, Panel, Stat, StatStrip } from "@/components/kit/page";
 import { BarList } from "@/components/kit/charts";
@@ -29,10 +30,10 @@ function Outlets() {
         {(data) => (
           <div className="space-y-5">
             <StatStrip>
-              <Stat label="All outlets" value={money(data.total.netSales)}><Delta now={data.total.netSales} before={data.previousSales} label="vs period before" /></Stat>
-              <Stat label="Bills" value={count(data.total.orders)} />
-              <Stat label="Average bill" value={money(data.total.averageTicket)} />
-              <Stat label="Guests" value={count(data.total.guests)} />
+              <Stat icon={IndianRupee} label="All outlets" value={money(data.total.netSales)}><Delta now={data.total.netSales} before={data.previousSales} label="vs period before" /></Stat>
+              <Stat icon={ReceiptText} label="Bills" value={count(data.total.orders)} />
+              <Stat icon={Scale} label="Average bill" value={money(data.total.averageTicket)} />
+              <Stat icon={Users} label="Guests" value={count(data.total.guests)} />
             </StatStrip>
             <div className="grid items-start gap-5 xl:grid-cols-[22rem_1fr]">
               <Panel title="Net sales"><BarList rows={[...data.outlets].sort((a, b) => b.netSales - a.netSales).map((o) => ({ key: o.id, label: o.name, value: o.netSales }))} format={money} /></Panel>

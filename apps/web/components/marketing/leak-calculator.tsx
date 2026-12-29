@@ -15,7 +15,7 @@ export function LeakCalculator() {
   const [share, setShare] = useState(2);
   const month = (sales * 100_000 * share) / 100;
   return (
-    <section className="bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] text-sidebar-foreground">
+    <section className="bg-sidebar text-sidebar-foreground">
       <div className="mx-auto grid max-w-6xl gap-14 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-28">
         <div>
           <h2 className="font-heading text-4xl font-semibold tracking-[-0.025em] text-white sm:text-5xl">Small leaks add up to a big number</h2>

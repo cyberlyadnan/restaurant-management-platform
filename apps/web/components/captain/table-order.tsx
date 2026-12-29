@@ -61,7 +61,7 @@ export function TableOrder({ table, branchId, onBack }: { table: CaptainTable; b
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
       <header className="flex items-center gap-2 border-b p-3">
         <Button size="icon" variant="ghost" aria-label="Back to all tables" onClick={leave}><ArrowLeft /></Button>
         <div className="min-w-0 flex-1">

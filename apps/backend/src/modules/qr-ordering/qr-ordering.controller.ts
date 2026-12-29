@@ -36,8 +36,8 @@ export class QrOrderingController {
   }
 
   @Get('public/menu/:qrToken/status')
-  status(@Param('qrToken') qrToken: string) {
-    return this.qr.status(qrToken);
+  status(@Param('qrToken') qrToken: string, @Query('bill') bill?: string) {
+    return this.qr.status(qrToken, typeof bill === 'string' ? bill : undefined);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

@@ -168,7 +168,7 @@ function Pos() {
       </div>
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1fr_23rem] xl:grid-cols-[1fr_26rem]">
-        <section className={cn("min-h-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border", billing && "hidden lg:block")}>
+        <section className={cn("min-h-0 overflow-hidden rounded-2xl border bg-card shadow-card", billing && "hidden lg:block")}>
           {pickingTable ? (
             <div className="flex h-full min-h-0 flex-col p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -190,7 +190,7 @@ function Pos() {
           )}
         </section>
 
-        <aside className={cn("min-h-0 overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border", !billing && "hidden lg:block")}>
+        <aside className={cn("min-h-0 overflow-hidden rounded-2xl border bg-card shadow-card", !billing && "hidden lg:block")}>
           {billing ? (
             <CheckoutPanel
               key={billing.id}

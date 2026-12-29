@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown, Droplets, Trash2 } from "lucide-react";
 import { Async, Panel, Stat, StatStrip } from "@/components/kit/page";
 import type { DateRange } from "@/components/kit/range";
 import { DataTable } from "@/components/kit/table";
@@ -30,9 +30,9 @@ export function LeakGuard({ range }: { range: DateRange }) {
       {(data) => (
         <div className="space-y-5">
           <StatStrip className="lg:grid-cols-3">
-            <Stat label="Possible leakage" value={money(data.total)}>{count(data.percentOfSales)}% of {money(data.sales)} sales</Stat>
-            <Stat label="Stock wasted" value={money(data.waste.total)}>{data.waste.entries[0] ? `Mostly ${data.waste.entries[0].name}` : "Nothing recorded"}</Stat>
-            <Stat label="A year at this rate" value={money(yearly(data.total, range))} className="max-lg:col-span-2">If nothing changes</Stat>
+            <Stat icon={Droplets} label="Possible leakage" value={money(data.total)}>{count(data.percentOfSales)}% of {money(data.sales)} sales</Stat>
+            <Stat icon={Trash2} label="Stock wasted" value={money(data.waste.total)}>{data.waste.entries[0] ? `Mostly ${data.waste.entries[0].name}` : "Nothing recorded"}</Stat>
+            <Stat icon={CalendarDays} label="A year at this rate" value={money(yearly(data.total, range))} className="max-lg:col-span-2">If nothing changes</Stat>
           </StatStrip>
           <div className="grid items-start gap-5 xl:grid-cols-[1fr_1fr]">
             <Panel title="Where to look" description="Each line is worth a question, not a verdict." flush>

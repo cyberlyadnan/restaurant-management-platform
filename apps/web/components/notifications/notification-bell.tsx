@@ -1,10 +1,11 @@
 "use client";
 
 import { Bell, CheckCheck, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { wsUrl } from "@/lib/ws";
 import { useQueryClient } from "@tanstack/react-query";
+import { AlertSettings } from "@/components/alerts/alert-settings";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -13,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { RINGING_TYPES } from "@/hooks/use-alerts";
 import { useBranch } from "@/hooks/use-branch";
 import {
   useMarkAllNotificationsRead,
@@ -20,9 +22,8 @@ import {
   useNotifications,
   type NotificationEntry,
 } from "@/hooks/use-notifications";
+import { alertPrefs, useAlertPrefs } from "@/lib/alert-prefs";
 import { playNotificationFeedback } from "@/lib/notification-feedback";
-
-const MUTE_STORAGE_KEY = "nodedr_notifications_muted";
 
 function timeAgo(iso: string): string {
   const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
@@ -49,43 +50,17 @@ export function NotificationBell() {
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
-  // Per-device mute, not per-account — a loud kitchen expo screen and a
-  // quiet back-office laptop are different physical environments, so this
-  // is deliberately localStorage (this browser/device), not a user
-  // preference synced from the server. Lazy initializer (read once on
-  // mount), same pattern use-branch.tsx already uses, so no effect is
-  // needed to keep it in sync with a would-be `open` prop.
-  const [muted, setMuted] = useState(() =>
-    typeof window !== "undefined"
-      ? localStorage.getItem(MUTE_STORAGE_KEY) === "1"
-      : false,
-  );
-  // Mirrors `muted` for the socket handler below, so toggling the mute
-  // button takes effect immediately without tearing down and reopening the
-  // socket connection just to rebind a listener.
-  const mutedRef = useRef(muted);
-  useEffect(() => {
-    mutedRef.current = muted;
-  }, [muted]);
-
-  const toggleMuted = () => {
-    setMuted((prev) => {
-      const next = !prev;
-      if (typeof window !== "undefined") {
-        localStorage.setItem(MUTE_STORAGE_KEY, next ? "1" : "0");
-      }
-      return next;
-    });
-  };
+  const { sound } = useAlertPrefs();
+  const [settings, setSettings] = useState(false);
 
   useEffect(() => {
     if (!branchId) return;
 
     const socket = io(wsUrl(), { query: { branchId }, withCredentials: true });
 
-    socket.on("notification.created", () => {
+    socket.on("notification.created", ({ type }: { type: string }) => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      if (!mutedRef.current) playNotificationFeedback();
+      if (alertPrefs().sound && !RINGING_TYPES.has(type)) playNotificationFeedback();
     });
 
     return () => {
@@ -101,6 +76,7 @@ export function NotificationBell() {
   };
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
@@ -128,26 +104,9 @@ export function NotificationBell() {
             Notifications
           </span>
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                toggleMuted();
-              }}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary"
-              aria-label={
-                muted
-                  ? "Unmute notification sound on this device"
-                  : "Mute notification sound on this device"
-              }
-              aria-pressed={muted}
-            >
-              {muted ? (
-                <VolumeX className="h-3.5 w-3.5" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
-              )}
-            </button>
+            <DropdownMenuItem onClick={() => setSettings(true)} className="gap-1.5 text-xs font-medium">
+              {sound ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />} Sound
+            </DropdownMenuItem>
             {unreadCount > 0 && (
               <button
                 type="button"
@@ -211,5 +170,7 @@ export function NotificationBell() {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+    {settings && <AlertSettings onClose={() => setSettings(false)} />}
+    </>
   );
 }

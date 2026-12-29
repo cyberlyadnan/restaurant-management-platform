@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChefHat, Clock, CreditCard, ReceiptText, Utensils, Wallet } from "lucide-react";
+import { Check, ChefHat, Clock, ReceiptText, Utensils, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Pill, type Tone } from "@/components/kit/page";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -72,7 +72,7 @@ export function GuestTracker({
   return (
     <div className="space-y-5">
       {/* Live progress card */}
-      <div className="rounded-2xl border border-border bg-muted/40 p-4">
+      <div className="rounded-2xl border bg-card p-4 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -91,7 +91,7 @@ export function GuestTracker({
           </div>
           {status.orderNumbers.length > 0 && (
             <span className="shrink-0 rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold ring-1 ring-border">
-              #{status.orderNumbers.join(", #")}
+              #{status.orderNumbers.map((n) => n.split("-").pop()).join(", #")}
             </span>
           )}
         </div>
@@ -128,10 +128,10 @@ export function GuestTracker({
       {/* Itemized list */}
       {status.items.length > 0 && (
         <div>
-          <h3 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+          <h3 className="font-heading text-base font-semibold">
             Items on your table
           </h3>
-          <ul className="mt-2 divide-y rounded-2xl border border-border bg-card px-4">
+          <ul className="mt-2 divide-y rounded-2xl border bg-card shadow-card px-4">
             {status.items.map((item, idx) => {
               const stage = ITEM_STAGE[item.status] ?? ITEM_STAGE.NEW;
               return (
@@ -158,7 +158,7 @@ export function GuestTracker({
 
       {/* Bill breakdown */}
       {summary.total > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-4 text-sm">
+        <div className="rounded-2xl border bg-card shadow-card p-4 text-sm">
           <dl className="space-y-1.5">
             <div className="flex justify-between text-muted-foreground">
               <dt>Subtotal</dt>
@@ -204,7 +204,7 @@ export function GuestTracker({
             )}
             {!status.feedbackGiven && (
               <Button variant="outline" size="lg" className="h-11" onClick={onReviewNow}>
-                <CreditCard className="hidden" /> Rate & Review
+                Rate your visit
               </Button>
             )}
           </div>

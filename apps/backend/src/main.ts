@@ -1,3 +1,4 @@
+import { corsOrigin } from './common/cors-origin';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -107,7 +108,7 @@ async function bootstrap() {
   );
   app.use(cookieParser());
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:1995',
+    origin: corsOrigin(),
     credentials: true,
   });
   app.setGlobalPrefix('api');

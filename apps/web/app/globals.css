@@ -40,7 +40,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-sidebar-deep: var(--sidebar-deep);
+  --color-hero: var(--hero);
+  --color-hero-line: var(--hero-line);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -73,88 +74,93 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The default brand, evergreen, written out by lib/theme-engine.ts. A restaurant's
+   own colour replaces every one of these at run time, for light and for dark. */
 :root {
-  /* Crisp light workspace over a cool mist canvas paired with a rich themed sidebar. */
-  --background: #eef2f6;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
   --primary: #0b7a56;
+  --ring: #0b7a56;
+  --chart-1: #0b7a56;
+  --sidebar: #0c2f21;
+  --sidebar-foreground: #c7d5ce;
+  --sidebar-accent: #194231;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-primary: #f5b544;
+  --sidebar-primary-foreground: #241703;
+  --sidebar-border: #1c3e30;
+  --sidebar-ring: #f5b544;
+  --hero: #074c35;
+  --hero-line: #206349;
+  --background: #eff7f3;
+  --foreground: #131f19;
+  --card: #ffffff;
+  --popover: #ffffff;
   --primary-foreground: #ffffff;
-  --secondary: #e5ebf2;
-  --secondary-foreground: #0f172a;
-  --muted: #e5ebf2;
-  --muted-foreground: #5b6779;
-  --accent: #e4f4ec;
-  --accent-foreground: #08573d;
+  --secondary: #e5f0ea;
+  --muted: #eaf3ee;
+  --muted-foreground: #55635c;
+  --accent: #daf5e8;
+  --accent-foreground: #074f37;
+  --border: #dbe5df;
+  --input: #c9d5cf;
+  --chart-track: #e0ebe5;
+  --chart-muted: #a1afa8;
+  --card-foreground: #131f19;
+  --popover-foreground: #131f19;
+  --secondary-foreground: #131f19;
   --destructive: #c4352b;
   --success: #0b7a56;
-  --warning: #a8620a;
-  --border: #dce3ec;
-  --input: #cbd5e1;
-  --ring: #0b7a56;
+  --warning: #96560a;
   /* Checked for colour-blind separation; orange needs a visible label or the
      table view because it sits under 3:1 on white. */
-  --chart-1: #00875f;
   --chart-2: #e98a15;
   --chart-3: #2f6bde;
   --chart-4: #cf4283;
   --chart-5: #7b5bd6;
-  --chart-track: #e2e8f0;
-  --chart-muted: #94a3b8;
   --radius: 0.75rem;
-  --sidebar: #0d241c;
-  --sidebar-deep: #081611;
-  --sidebar-foreground: #b8cdc4;
-  --sidebar-primary: #f2a93b;
-  --sidebar-primary-foreground: #1c1203;
-  --sidebar-accent: #183a2d;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1d3a2f;
-  --sidebar-ring: #f2a93b;
-  --shadow-card: 0 1px 3px rgb(15 23 42 / 0.06), 0 10px 26px -18px rgb(15 23 42 / 0.14);
+  --shadow-card: 0 1px 2px rgb(16 30 24 / 0.05), 0 14px 32px -22px rgb(16 30 24 / 0.28);
+  color-scheme: light;
 }
 
 .dark {
-  --background: #090a0d;
-  --foreground: #f4f4f5;
-  --card: #121318;
-  --card-foreground: #f4f4f5;
-  --popover: #181920;
-  --popover-foreground: #f4f4f5;
-  --primary: #2bb583;
-  --primary-foreground: #04150e;
-  --secondary: #1e2028;
-  --secondary-foreground: #f4f4f5;
-  --muted: #181a20;
-  --muted-foreground: #a1a1aa;
-  --accent: #14352a;
-  --accent-foreground: #7fdcb6;
+  --primary: #63c299;
+  --ring: #63c299;
+  --chart-1: #63c299;
+  --sidebar: #091b13;
+  --sidebar-foreground: #c7d5ce;
+  --sidebar-accent: #172d23;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-primary: #f5b544;
+  --sidebar-primary-foreground: #241703;
+  --sidebar-border: #182a21;
+  --sidebar-ring: #f5b544;
+  --hero: #003b27;
+  --hero-line: #024f36;
+  --background: #0b100d;
+  --foreground: #edf1ef;
+  --card: #141b17;
+  --popover: #1a221e;
+  --primary-foreground: #021c11;
+  --secondary: #232d28;
+  --muted: #1e2622;
+  --muted-foreground: #a2aca7;
+  --accent: #18372a;
+  --accent-foreground: #b1eace;
+  --border: #28312c;
+  --input: #3a443f;
+  --chart-track: #242c28;
+  --chart-muted: #5c6661;
+  --card-foreground: #edf1ef;
+  --popover-foreground: #edf1ef;
+  --secondary-foreground: #edf1ef;
   --destructive: #f0776d;
   --success: #34c08d;
   --warning: #eeb04f;
-  --border: #272932;
-  --input: #3f414d;
-  --ring: #2bb583;
-  --chart-1: #10a878;
   --chart-2: #d07d12;
   --chart-3: #4f87f0;
   --chart-4: #d9558f;
   --chart-5: #9a80ee;
-  --chart-track: #1f2128;
-  --chart-muted: #52525b;
-  --sidebar: #0d241c;
-  --sidebar-deep: #081611;
-  --sidebar-foreground: #b8cdc4;
-  --sidebar-primary: #f2a93b;
-  --sidebar-primary-foreground: #1c1203;
-  --sidebar-accent: #183a2d;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1d3a2f;
-  --sidebar-ring: #f2a93b;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -194,23 +200,31 @@
   scrollbar-color: color-mix(in oklab, currentColor 22%, transparent) transparent;
 }
 
-/* Touchscreen target min sizes for tablets/kiosks */
-@media (pointer: coarse) {
-  button,
-  [role="button"],
-  a[href],
-  input,
-  select,
-  textarea,
-  [data-slot="select-trigger"],
-  [data-slot="checkbox"],
-  [data-slot="dropdown-menu-trigger"] {
-    min-height: 44px;
-  }
-
-  button,
-  [data-slot="checkbox"] {
-    min-width: 44px;
+/* Fingers need 44px. In the base layer, so a control that lays itself out
+   (a stepper, a row of tabs) can opt out with min-w-0 or min-h-0. */
+@layer base {
+  @media (pointer: coarse) {
+    button,
+    [role="button"],
+    a[href],
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+    select,
+    textarea {
+      min-height: 44px;
+    }
+    button {
+      min-width: 44px;
+    }
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="tab"] {
+      min-width: 0;
+    }
+    [role="checkbox"],
+    [role="switch"] {
+      min-height: 0;
+    }
   }
 }
 
@@ -239,6 +253,8 @@
   justify-content: center !important;
   width: 22px !important;
   height: 22px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   border-radius: 9999px !important;
   background-color: var(--background) !important;
   border: 1px solid var(--border) !important;

@@ -4,6 +4,7 @@ import { offerSchema } from "@nodedr-restaurant/types";
 import { Plus, Tag } from "lucide-react";
 import { useState } from "react";
 import { FeatureGate } from "@/components/kit/feature-gate";
+import { OfferBanner } from "@/components/guest/offer-banner";
 import { Field, Segmented } from "@/components/kit/form";
 import { Async, EmptyState, PageHeader, Panel, Pill, type Tone } from "@/components/kit/page";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,9 @@ interface Offer {
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
-const worth = (o: Pick<Offer, "type" | "value">) => (o.type === "PERCENT" ? `${Number(o.value)}% off` : `${money(Number(o.value))} off`);
+/** Shown until the guest menu puts one of your own dishes there. */
+const PICTURES = ["Chicken Biryani", "Virgin Mojito", "Paneer Tikka", "Gulab Jamun"];
+const poster = (o: Pick<Offer, "code" | "name" | "type" | "value" | "minOrder" | "maxDiscount">) => ({ ...o, value: Number(o.value), minOrder: Number(o.minOrder), maxDiscount: o.maxDiscount ? Number(o.maxDiscount) : null });
 
 function rules(o: Offer): string {
   const parts = [
@@ -72,7 +75,7 @@ function Offers() {
   const toggle = useBranchMutation<Offer>((o) => ({ method: "patch", path: `/offers/${o.id}/active`, body: { isActive: !o.isActive } }), { invalidates: ["offers"] });
   return (
     <>
-      <PageHeader title="Offers" description="Codes your cashier can apply at checkout. Set hours and days to run a happy hour.">
+      <PageHeader title="Offers" description="Guests see these on the QR menu. Your cashier applies the code at billing.">
         <Button onClick={() => setEditing("new")}><Plus /> New offer</Button>
       </PageHeader>
       <Async query={offers}>
@@ -84,25 +87,20 @@ function Offers() {
               </EmptyState>
             </Panel>
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {list.map((offer) => {
+            <ul className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              {list.map((offer, i) => {
                 const { label, tone } = state(offer);
                 return (
-                  <li key={offer.id} className={cn("flex overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border", !offer.isActive && "opacity-70")}>
-                    <button type="button" onClick={() => setEditing(offer)} className="flex min-w-0 flex-1 flex-col p-5 text-left hover:bg-muted/50">
-                      <span className="flex items-center gap-2">
-                        <span className="font-heading text-xl font-semibold tracking-tight">{worth(offer)}</span>
-                        <Pill tone={tone}>{label}</Pill>
-                      </span>
-                      <span className="mt-1 block truncate text-sm">{offer.name}</span>
-                      <span className="mt-1 block text-sm text-muted-foreground">{rules(offer)}</span>
-                      <span className="mt-auto block pt-4 text-xs text-muted-foreground">
-                        Used {count(offer.usedCount)}{offer.usageLimit ? ` of ${offer.usageLimit}` : ""} times, {money(offer.discountGiven)} given
-                      </span>
+                  <li key={offer.id} className="flex flex-col rounded-[1.75rem] border bg-card p-2 shadow-card">
+                    <button type="button" aria-label={`Edit ${offer.name}`} onClick={() => setEditing(offer)} className="block rounded-3xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring">
+                      <OfferBanner offer={poster(offer)} index={i} dish={{ name: PICTURES[i % PICTURES.length] }} className={cn(!offer.isActive && "opacity-55 saturate-50")} />
                     </button>
-                    {/* The perforated edge of a coupon. */}
-                    <div className="flex w-28 shrink-0 flex-col items-center justify-between gap-3 border-l border-dashed p-3 py-5">
-                      <span className="max-w-full text-center font-mono text-[0.8rem] font-semibold break-all">{offer.code}</span>
+                    <div className="flex flex-1 items-start gap-3 p-3 pt-4">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-2"><span className="truncate font-medium">{offer.name}</span><Pill tone={tone}>{label}</Pill></p>
+                        <p className="mt-1 text-sm text-muted-foreground">{rules(offer)}</p>
+                        <p className="mt-2 text-sm">Used {count(offer.usedCount)}{offer.usageLimit ? ` of ${offer.usageLimit}` : ""} times, {money(offer.discountGiven)} given</p>
+                      </div>
                       <Switch checked={offer.isActive} aria-label={`${offer.code} is on`} onCheckedChange={() => toggle.mutate(offer)} />
                     </div>
                   </li>
@@ -121,6 +119,12 @@ function OfferDialog({ offer, onClose }: { offer: Offer | null; onClose: () => v
   const [type, setType] = useState<Offer["type"]>(offer?.type ?? "PERCENT");
   const [days, setDays] = useState<number[]>(offer?.daysOfWeek ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState({ name: offer?.name ?? "", code: offer?.code ?? "", value: Number(offer?.value) || 0, minOrder: Number(offer?.minOrder) || 0, maxDiscount: offer?.maxDiscount ? Number(offer.maxDiscount) : null });
+  const follow = (event: React.FormEvent<HTMLFormElement>) => {
+    const form = new FormData(event.currentTarget);
+    const text = (key: string) => String(form.get(key) ?? "");
+    setDraft({ name: text("name"), code: text("code"), value: Number(text("value")), minOrder: Number(text("minOrder")), maxDiscount: Number(text("maxDiscount")) || null });
+  };
   const save = useBranchMutation<unknown>((body) => ({ method: offer ? "put" : "post", path: offer ? `/offers/${offer.id}` : "/offers", body }), {
     invalidates: ["offers"],
     success: "Offer saved",
@@ -140,12 +144,13 @@ function OfferDialog({ offer, onClose }: { offer: Offer | null; onClose: () => v
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{offer ? `Edit ${offer.code}` : "New offer"}</DialogTitle>
-          <DialogDescription>Leave a rule empty if it should not apply.</DialogDescription>
+          <DialogDescription>This is what your guests will see.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="grid grid-cols-2 gap-4">
+        <OfferBanner offer={{ ...draft, name: draft.name || "Your offer", code: draft.code.toUpperCase() || "CODE", value: draft.value || (type === "PERCENT" ? 10 : 100), type }} dish={{ name: PICTURES[0] }} />
+        <form onSubmit={submit} onInput={follow} className="grid grid-cols-2 gap-4">
           <Field label="Name" error={errors.name} className="col-span-2 sm:col-span-1">{(id) => <Input id={id} name="name" defaultValue={offer?.name} placeholder="Weekday lunch" required />}</Field>
           <Field label="Code" error={errors.code} className="col-span-2 sm:col-span-1">{(id) => <Input id={id} name="code" defaultValue={offer?.code} placeholder="LUNCH15" required className="font-mono uppercase" />}</Field>
           <Field label="Discount" error={errors.value}>
@@ -159,6 +164,7 @@ function OfferDialog({ offer, onClose }: { offer: Offer | null; onClose: () => v
           <Field label="Most it can take off" error={errors.maxDiscount}>
             {(id) => <Input id={id} name="maxDiscount" type="number" min="1" placeholder="No limit" disabled={type === "FLAT"} defaultValue={offer?.maxDiscount ? Number(offer.maxDiscount) : ""} />}
           </Field>
+          <p className="col-span-2 -mb-1 border-t pt-4 text-sm text-muted-foreground">Rules. Leave one empty if it should not apply.</p>
           <Field label="Smallest bill" error={errors.minOrder}>{(id) => <Input id={id} name="minOrder" type="number" min="0" placeholder="Any" defaultValue={Number(offer?.minOrder) || ""} />}</Field>
           <Field label="Times it can be used" error={errors.usageLimit}>{(id) => <Input id={id} name="usageLimit" type="number" min="1" placeholder="No limit" defaultValue={offer?.usageLimit ?? ""} />}</Field>
           <fieldset className="col-span-2">

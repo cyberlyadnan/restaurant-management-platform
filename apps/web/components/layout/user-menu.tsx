@@ -2,7 +2,6 @@
 
 import type { SessionUser } from "@nodedr-restaurant/types";
 import { LogOut, Moon, Settings, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/use-auth";
 import { humanize } from "@/lib/format";
+import { useModeSwitch } from "./theme-button";
 
 export function initials(name?: string | null) {
   return (name ?? "?")
@@ -25,7 +25,7 @@ export function initials(name?: string | null) {
 }
 
 export function UserMenu({ user }: { user?: SessionUser }) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const flipMode = useModeSwitch();
   const logout = useLogout();
   const router = useRouter();
 
@@ -44,7 +44,7 @@ export function UserMenu({ user }: { user?: SessionUser }) {
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuItem onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+        <DropdownMenuItem className="sm:hidden" onClick={flipMode}>
           <Sun className="hidden size-4 dark:block" />
           <Moon className="size-4 dark:hidden" />
           <span className="hidden dark:inline">Light mode</span>

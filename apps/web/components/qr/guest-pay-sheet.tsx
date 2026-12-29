@@ -77,14 +77,14 @@ export function GuestPaySheet({
 
   return (
     <div className="space-y-5 py-2">
-      <div className="rounded-2xl bg-[linear-gradient(135deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] p-5 text-center text-white">
-        <p className="text-xs tracking-wider text-sidebar-foreground uppercase">Amount to pay</p>
+      <div className="rounded-2xl bg-hero p-5 text-center text-white">
+        <p className="text-sm text-white/85">To pay</p>
         <p className="mt-1 font-heading text-4xl font-semibold tabular-nums">
           {formatCurrency(due)}
         </p>
         {status.orderNumbers.length > 0 && (
-          <p className="mt-1 text-xs text-sidebar-foreground">
-            Order #{status.orderNumbers.join(", #")} · GST included
+          <p className="mt-1.5 text-xs text-white/85">
+            Order #{status.orderNumbers.join(", #")}, GST included
           </p>
         )}
       </div>
@@ -100,7 +100,7 @@ export function GuestPaySheet({
       )}
 
       {status.upiLink ? (
-        <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
+        <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-card">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="font-heading text-base font-semibold">Pay instantly via UPI</p>
@@ -162,12 +162,12 @@ export function GuestPaySheet({
         </div>
       ) : (
         <div className="rounded-2xl border border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
-          Online UPI ID is not configured for this outlet yet. Choose Cash or Card below and our team will come to your table.
+          Choose cash or card below and someone will come to your table.
         </div>
       )}
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <p className="text-sm font-medium">
           Or pay at your table
         </p>
         <div className="grid grid-cols-2 gap-2.5">

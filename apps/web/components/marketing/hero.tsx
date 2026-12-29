@@ -9,7 +9,7 @@ const TABLE_STYLE = { on: "bg-primary text-primary-foreground", bill: "bg-sideba
 
 export function Hero() {
   return (
-    <section className="overflow-hidden bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] text-sidebar-foreground">
+    <section className="overflow-hidden bg-sidebar text-sidebar-foreground">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-14 pb-20 sm:px-8 lg:grid-cols-[1.08fr_1fr] lg:gap-10 lg:pt-20 lg:pb-28">
         <div>
           <h1 className="font-heading text-[clamp(2.75rem,6.4vw,5rem)] leading-[0.98] font-semibold tracking-[-0.035em] text-white">

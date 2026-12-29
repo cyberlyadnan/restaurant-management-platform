@@ -1,11 +1,11 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, ChevronRight } from "lucide-react";
+import { AlertTriangle, Armchair, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock, PackageOpen, Scale, TicketPercent, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { FloorCard, KitchenCard, More } from "@/components/dashboard/floor-and-kitchen";
-import { ServicePulse } from "@/components/dashboard/service-pulse";
+import { HourlyPanel, TodayHero } from "@/components/dashboard/service-pulse";
 import { BarList, ShareBar, TrendChart } from "@/components/kit/charts";
-import { Async, Delta, PageHeader, Panel, Stat, StatStrip } from "@/components/kit/page";
+import { Async, Delta, PageHeader, Panel, Pill, Stat, StatStrip } from "@/components/kit/page";
 import { DataTable } from "@/components/kit/table";
 import { OrderStatus } from "@/components/orders/order-status";
 import { useCurrentUser } from "@/hooks/use-auth";
@@ -38,13 +38,38 @@ function Overview({ data, can }: { data: DashboardOverview; can: (permission: st
   const withMoney = data.today.sales !== null;
   return (
     <div className="space-y-5">
-      <ServicePulse data={data} />
+      <div className="grid gap-5 xl:grid-cols-[1.15fr_1fr]">
+        <TodayHero data={data} />
+        <StatStrip className="lg:grid-cols-2">
+          {withMoney ? (
+            <>
+              <Stat icon={CalendarDays} label="Same day last week" value={money(data.lastWeek.sales)}>
+                <Delta now={data.today.sales} before={data.lastWeek.sales} label="today vs then, same time" />
+              </Stat>
+              <Stat icon={Armchair} label="On open tables" value={money(data.open.value)}>{count(data.open.orders)} orders not billed yet</Stat>
+              <Stat icon={TicketPercent} label="Discounts given" value={money(data.discounts)}>
+                {data.today.sales ? `${(((data.discounts ?? 0) / data.today.sales) * 100).toFixed(1)}% of sales` : "No sales yet"}
+              </Stat>
+              <Stat icon={Scale} label="Average bill" value={money(data.today.averageTicket)}>
+                <Delta now={data.today.averageTicket} before={data.yesterday.averageTicket} label="vs yesterday" />
+              </Stat>
+            </>
+          ) : (
+            <>
+              <Stat icon={ClipboardList} label="Open orders" value={count(data.open.orders)}>not billed yet</Stat>
+              <Stat icon={CalendarDays} label="Same day last week" value={count(data.lastWeek.orders)}>orders by this time</Stat>
+              <Stat icon={Armchair} label="Tables seated" value={count(data.tables.OCCUPIED ?? 0)}>right now</Stat>
+              <Stat icon={Clock} label="Order to ready" value={data.prep.minutes === null ? "—" : `${data.prep.minutes.toFixed(0)} min`}>average today</Stat>
+            </>
+          )}
+        </StatStrip>
+      </div>
+
       <Attention data={data} can={can} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <FloorCard tables={data.tables} />
-        <KitchenCard kitchen={data.kitchen} prep={data.prep} />
-        <Panel title={withMoney ? "How guests paid" : "Kinds of order"}>
+      <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+        <HourlyPanel data={data} />
+        <Panel title={withMoney ? "How guests paid" : "Kinds of order"} description="Bills settled today">
           {withMoney ? (
             <ShareBar format={money} rows={data.payments.map((p) => ({ key: p.method, label: humanize(p.method), value: p.amount }))} />
           ) : (
@@ -53,20 +78,10 @@ function Overview({ data, can }: { data: DashboardOverview; can: (permission: st
         </Panel>
       </div>
 
-      {withMoney && (
-        <StatStrip>
-          <Stat label="Same day last week" value={money(data.lastWeek.sales)}>
-            <Delta now={data.today.sales} before={data.lastWeek.sales} label="today vs then, same time" />
-          </Stat>
-          <Stat label="On open tables" value={money(data.open.value)}>{count(data.open.orders)} orders not billed yet</Stat>
-          <Stat label="Discounts given" value={money(data.discounts)}>
-            {data.today.sales ? `${(((data.discounts ?? 0) / data.today.sales) * 100).toFixed(1)}% of sales` : "No sales yet"}
-          </Stat>
-          <Stat label="Average bill" value={money(data.today.averageTicket)}>
-            <Delta now={data.today.averageTicket} before={data.yesterday.averageTicket} label="vs yesterday" />
-          </Stat>
-        </StatStrip>
-      )}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <FloorCard tables={data.tables} />
+        <KitchenCard kitchen={data.kitchen} prep={data.prep} />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
         <Panel title="Last 14 days" action={can("reports.access") ? <More href="/reports">Full report</More> : undefined}>
@@ -112,33 +127,35 @@ function Attention({ data, can }: { data: DashboardOverview; can: (permission: s
   const { late, longOpen, lowStock, noShift } = data.alerts;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const items = [
-    late > 0 && { href: "/kds", permission: "kds.manage", text: `${plural(late, "kitchen ticket is", "kitchen tickets are")} running late` },
-    longOpen > 0 && { href: "/tables", permission: "tables.manage", text: `${plural(longOpen, "order has", "orders have")} been open for over two hours` },
-    lowStock > 0 && { href: "/inventory", permission: "inventory.manage", text: `${plural(lowStock, "ingredient is", "ingredients are")} below the reorder level` },
-    noShift && { href: "/pos", permission: "orders.create", text: "No cash shift is open, so cash sales are not being counted against a drawer" },
-  ].filter((item) => item !== false && can(item.permission)) as { href: string; text: string }[];
+    late > 0 && { href: "/kds", permission: "kds.manage", icon: Clock, text: `${plural(late, "kitchen ticket is", "kitchen tickets are")} running late`, note: "Waiting for more than 20 minutes" },
+    longOpen > 0 && { href: "/tables", permission: "tables.manage", icon: Armchair, text: `${plural(longOpen, "order has", "orders have")} been open for over two hours`, note: "Settle the bill or clear the table" },
+    lowStock > 0 && { href: "/inventory", permission: "inventory.manage", icon: PackageOpen, text: `${plural(lowStock, "ingredient is", "ingredients are")} below the reorder level`, note: "Order before the next service" },
+    noShift && { href: "/pos", permission: "orders.create", icon: Wallet, text: "No cash shift is open", note: "Cash sales are not being counted against a drawer" },
+  ].filter((item) => item !== false && can(item.permission)) as { href: string; icon: LucideIcon; text: string; note: string }[];
 
   if (items.length === 0) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <CheckCircle2 className="size-4 text-success" /> Nothing needs your attention right now.
+      <p className="flex items-center gap-3 rounded-2xl border bg-card px-5 py-4 text-sm shadow-card">
+        <CheckCircle2 className="size-5 text-success" /> Nothing needs your attention right now.
       </p>
     );
   }
   return (
-    <ul className="grid gap-2 sm:grid-cols-2" aria-label="Needs attention">
-      {items.map((item) => (
-        <li key={item.text}>
-          <Link
-            href={item.href}
-            className="flex h-full items-center gap-3 rounded-xl bg-card px-4 py-3 text-sm ring-1 ring-warning/40 hover:bg-warning/5"
-          >
-            <AlertTriangle className="size-4 shrink-0 text-warning" />
-            <span className="flex-1">{item.text}</span>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <Panel title="Needs your attention" flush action={<Pill tone="warn"><AlertTriangle className="size-3.5" /> {items.length}</Pill>}>
+      <ul className="grid border-t sm:grid-cols-2 [&>li]:border-b [&>li:last-child]:border-b-0 sm:[&>li:nth-child(odd)]:border-r sm:[&>li:nth-last-child(2):nth-child(odd)]:border-b-0">
+        {items.map(({ href, icon: Icon, text, note }) => (
+          <li key={text}>
+            <Link href={href} className="group flex h-full items-center gap-3.5 px-5 py-3.5 text-sm outline-none hover:bg-muted/60 focus-visible:bg-muted">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/12 text-warning"><Icon className="size-[1.15rem]" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{text}</span>
+                <span className="block text-muted-foreground">{note}</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }

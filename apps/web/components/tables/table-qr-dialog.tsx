@@ -10,6 +10,7 @@ import { useRotateQrToken, type RestaurantTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
 import { downloadSvg } from "@/lib/download";
 import { tableName } from "./table-status";
+import { copyText } from "@/lib/copy";
 
 export function TableQrDialog({
   table,
@@ -59,7 +60,7 @@ export function TableQrDialog({
                 <Button
                   variant="outline"
                   onClick={() => {
-                    navigator.clipboard.writeText(orderUrl);
+                    copyText(orderUrl);
                     toast.success("QR link copied");
                   }}
                 >

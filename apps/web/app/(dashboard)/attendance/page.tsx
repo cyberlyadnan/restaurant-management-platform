@@ -1,6 +1,6 @@
 "use client";
 
-import { Delete } from "lucide-react";
+import { Clock, Delete, Percent, UserCheck, Wallet } from "lucide-react";
 import { useState } from "react";
 import { FeatureGate } from "@/components/kit/feature-gate";
 import { Async, PageHeader, Panel, Pill, Stat, StatStrip } from "@/components/kit/page";
@@ -45,10 +45,10 @@ function AttendanceBoard() {
           return (
             <div className="space-y-5">
               <StatStrip className="lg:grid-cols-4">
-                <Stat label="Working now" value={inNow}>of {data.people.length} people</Stat>
-                <Stat label="Hours worked" value={hoursLabel(data.people.reduce((s, p) => s + p.hours, 0))} />
-                <Stat label="Labour cost" value={money(data.labourCost)}>{data.withoutRate > 0 ? `${data.withoutRate} without an hourly rate` : "Everyone has a rate"}</Stat>
-                <Stat label="Share of sales" value={data.labourPercent == null ? "—" : `${count(data.labourPercent)}%`}>Many restaurants aim for 20 to 30%</Stat>
+                <Stat icon={UserCheck} label="Working now" value={inNow}>of {data.people.length} people</Stat>
+                <Stat icon={Clock} label="Hours worked" value={hoursLabel(data.people.reduce((s, p) => s + p.hours, 0))} />
+                <Stat icon={Wallet} label="Labour cost" value={money(data.labourCost)}>{data.withoutRate > 0 ? `${data.withoutRate} without an hourly rate` : "Everyone has a rate"}</Stat>
+                <Stat icon={Percent} label="Share of sales" value={data.labourPercent == null ? "—" : `${count(data.labourPercent)}%`}>Many restaurants aim for 20 to 30%</Stat>
               </StatStrip>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
                 {data.people.map((p) => (

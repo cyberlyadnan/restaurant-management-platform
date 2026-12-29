@@ -29,7 +29,7 @@ export function PlanColumns() {
           const added = FEATURE_CATALOG.filter((f) => plan.features.includes(f.key) && !before.has(f.key));
           const saving = planSaving(plan, period);
           return (
-            <div key={plan.id} className={cn("flex flex-col p-6", plan.isPopular ? "relative rounded-2xl bg-[linear-gradient(180deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border lg:-my-5 lg:py-11" : "rounded-2xl bg-card ring-1 ring-border lg:rounded-none lg:first:rounded-l-2xl lg:last:rounded-r-2xl")}>
+            <div key={plan.id} className={cn("flex flex-col p-6", plan.isPopular ? "relative rounded-2xl bg-sidebar text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border lg:-my-5 lg:py-11" : "rounded-2xl bg-card ring-1 ring-border lg:rounded-none lg:first:rounded-l-2xl lg:last:rounded-r-2xl")}>
               <div className="flex items-center justify-between gap-2"><h3 className={cn("font-heading text-xl font-semibold", plan.isPopular && "text-white")}>{plan.name}</h3>{plan.isPopular && <Pill className="bg-sidebar-primary text-sidebar-primary-foreground">Most picked</Pill>}</div>
               <p className={cn("mt-2 min-h-15 text-sm leading-relaxed", !plan.isPopular && "text-muted-foreground")}>{plan.description}</p>
               <p className="mt-4"><span className={cn("font-heading text-4xl font-semibold tracking-tight tabular-nums", plan.isPopular && "text-white")}>{money(planPrice(plan, period) / months)}</span><span className="text-sm"> a month</span></p>

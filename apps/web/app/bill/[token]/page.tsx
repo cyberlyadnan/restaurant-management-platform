@@ -44,7 +44,7 @@ export default function BillPage({ params }: { params: Promise<{ token: string }
       <div className="mx-auto max-w-md space-y-5">
         {!bill ? <Skeleton className="h-[32rem] rounded-2xl" /> : (
           <>
-            <article className="overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-border print:shadow-none print:ring-0">
+            <article className="overflow-hidden rounded-2xl border bg-card shadow-card print:shadow-none print:ring-0">
               <header className="bg-sidebar px-6 py-7 text-sidebar-foreground print:bg-transparent print:text-black">
                 <h1 className="font-heading text-2xl font-semibold tracking-tight text-white print:text-black">{bill.restaurantName}</h1>
                 <p className="mt-1 text-sm">{[bill.branch.address ?? bill.branch.name, bill.branch.phone].filter(Boolean).join(", ")}</p>

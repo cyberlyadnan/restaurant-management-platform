@@ -1,7 +1,7 @@
 "use client";
 
 import { houseAccountSchema } from "@nodedr-restaurant/types";
-import { BookUser, Plus } from "lucide-react";
+import { BookUser, CalendarDays, CircleAlert, Clock, IndianRupee, Plus } from "lucide-react";
 import { useState } from "react";
 import { Overdue, StatementSheet } from "@/components/house-accounts/statement";
 import type { HouseAccount } from "@/components/house-accounts/types";
@@ -46,10 +46,10 @@ function HouseAccounts() {
           return (
             <div className="space-y-5">
               <StatStrip>
-                <Stat label="Owed to you" value={money(sum((a) => Math.max(0, a.balance)))}>{accounts.filter((a) => a.balance > 0).length} accounts</Stat>
-                <Stat label="Up to 30 days" value={money(sum((a) => a.ageing.days30))} />
-                <Stat label="31 to 60 days" value={money(sum((a) => a.ageing.days60))} />
-                <Stat label="Over 60 days" value={<span className={cn(older > 0 && "text-destructive")}>{money(older)}</span>}>{older > 0 && "Call these first"}</Stat>
+                <Stat icon={IndianRupee} label="Owed to you" value={money(sum((a) => Math.max(0, a.balance)))}>{accounts.filter((a) => a.balance > 0).length} accounts</Stat>
+                <Stat icon={CalendarDays} label="Up to 30 days" value={money(sum((a) => a.ageing.days30))} />
+                <Stat icon={Clock} label="31 to 60 days" value={money(sum((a) => a.ageing.days60))} />
+                <Stat icon={CircleAlert} label="Over 60 days" value={<span className={cn(older > 0 && "text-destructive")}>{money(older)}</span>}>{older > 0 && "Call these first"}</Stat>
               </StatStrip>
               <Panel flush>
                 <DataTable

@@ -10,16 +10,10 @@ import { FeatureGate } from "@/components/kit/feature-gate";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/kit/table";
 import { useDeleteRole, useRoles, type RoleWithPermissions } from "@/hooks/use-roles";
 import { ApiError } from "@/lib/api";
+import { humanize } from "@/lib/format";
 
 export default function RolesPage() {
   return (
@@ -39,8 +33,7 @@ function RolesPageContent() {
     if (!confirm(`Delete the "${role.label}" role? This cannot be undone.`)) return;
     deleteRole.mutate(role.id, {
       onSuccess: () => toast.success(`${role.label} deleted`),
-      onError: (err) =>
-        toast.error(err instanceof ApiError ? err.message : "Could not delete role"),
+      onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not delete role"),
     });
   };
 
@@ -51,8 +44,7 @@ function RolesPageContent() {
           <div>
             <h2 className="font-heading text-base font-semibold">Roles &amp; permissions</h2>
             <p className="text-sm text-muted-foreground">
-              Seeded roles cover the common staff types. Create a custom role — a display screen,
-              a valet, a host — with exactly the permissions it needs.
+              Ready-made roles cover most teams. Add your own for a valet, a host or a display screen.
             </p>
           </div>
           <Button size="sm" onClick={() => setCreateOpen(true)}>
@@ -67,53 +59,63 @@ function RolesPageContent() {
             ))}
           </div>
         ) : roles && roles.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Role</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Permissions</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roles.map((role) => (
-                <TableRow key={role.id}>
-                  <TableCell className="font-medium text-foreground">
-                    {role.label}
-                    <div className="text-xs font-normal text-muted-foreground">{role.name}</div>
-                  </TableCell>
-                  <TableCell>
+          <div className="-mx-6 -mb-6">
+            <DataTable
+              rows={roles}
+              rowKey={(role) => role.id}
+              columns={[
+                {
+                  key: "role",
+                  header: "Role",
+                  cell: (role) => (
+                    <div className="font-medium">
+                      {humanize(role.label)}
+                    </div>
+                  ),
+                },
+                {
+                  key: "type",
+                  header: "Type",
+                  cell: (role) => (
                     <Badge variant={role.isSystem ? "secondary" : "outline"} className="font-normal">
-                      {role.isSystem ? "Seeded" : "Custom"}
+                      {role.isSystem ? "Ready-made" : "Yours"}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {role.permissions.length} granted
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {role.isSystem ? (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    ) : (
-                      <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => setEditingRole(role)}>
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => onDelete(role)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  ),
+                },
+                {
+                  key: "permissions",
+                  header: "Permissions",
+                  cell: (role) => <span className="text-muted-foreground">{role.permissions.length} granted</span>,
+                },
+                {
+                  key: "actions",
+                  header: "",
+                  align: "right",
+                  cell: (role) => (
+                    <>
+                      {role.isSystem ? (
+                        null
+                      ) : (
+                        <div className="flex items-center justify-end gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => setEditingRole(role)}>
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={() => onDelete(role)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </div>
         ) : (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <p className="text-sm font-medium text-foreground">No roles yet</p>
@@ -123,13 +125,7 @@ function RolesPageContent() {
       </Card>
 
       {createOpen ? <CreateRoleDialog onClose={() => setCreateOpen(false)} /> : null}
-      {editingRole ? (
-        <EditRoleDialog
-          key={editingRole.id}
-          role={editingRole}
-          onClose={() => setEditingRole(null)}
-        />
-      ) : null}
+      {editingRole ? <EditRoleDialog key={editingRole.id} role={editingRole} onClose={() => setEditingRole(null)} /> : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Ringer } from "@/components/alerts/ringer";
 import { AppShell } from "@/components/layout/app-shell";
 import { useServerTheme } from "@/components/providers/theme-sync";
 import { useCurrentUser } from "@/hooks/use-auth";
@@ -51,6 +52,7 @@ export default function DashboardGroupLayout({ children }: { children: React.Rea
     <BranchProvider>
       <RealtimeBridge />
       <AppShell user={data.user}>{children}</AppShell>
+      <Ringer user={data.user} />
     </BranchProvider>
   );
 }

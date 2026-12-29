@@ -2,6 +2,7 @@
 
 import type { LoginDto, RegisterDto, SessionUser } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { turnPushOff } from "@/lib/push";
 import { api } from "@/lib/api";
 
 export function useCurrentUser() {
@@ -35,7 +36,10 @@ export function useRegister() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post("/auth/logout"),
+    mutationFn: async () => {
+      await turnPushOff().catch(() => undefined);
+      return api.post("/auth/logout");
+    },
     onSuccess: () => {
       queryClient.clear();
     },

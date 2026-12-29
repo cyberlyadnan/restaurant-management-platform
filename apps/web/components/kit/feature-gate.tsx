@@ -21,7 +21,7 @@ export function FeatureGate({ feature, children }: { feature: FeatureKey; childr
   const canBuy = user?.permissions.includes("settings.manage") && !data.selfHosted;
 
   return (
-    <div className="mx-auto mt-6 max-w-2xl overflow-hidden rounded-2xl bg-[linear-gradient(135deg,var(--sidebar)_0%,var(--sidebar-deep)_100%)] text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border sm:mt-12">
+    <div className="mx-auto mt-6 max-w-2xl overflow-hidden rounded-2xl bg-hero text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border sm:mt-12">
       <div className="p-7 sm:p-10">
         <p className="text-sm font-medium text-sidebar-primary">Included in {plan}</p>
         <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight text-white">{definition.label}</h1>

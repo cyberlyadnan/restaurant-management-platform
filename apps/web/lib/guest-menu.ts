@@ -1,3 +1,4 @@
+import type { UiTheme } from "@nodedr-restaurant/types";
 import type { MenuItem } from "@/hooks/use-menu";
 
 export interface GuestDish extends Pick<MenuItem, "id" | "name" | "modifierGroups"> {
@@ -22,6 +23,10 @@ export interface GuestActiveOffer {
 }
 
 export interface GuestMenu {
+  /** The restaurant's own colours. */
+  theme?: UiTheme;
+  /** Dish ids, most ordered first, from the last 30 days of bills. */
+  popularIds?: string[];
   orderingEnabled: boolean;
   feedbackEnabled?: boolean;
   restaurantName: string;
@@ -96,7 +101,7 @@ export interface TableStatus {
   currency?: string;
   publicBillToken?: string | null;
   openRequests: string[];
-  requestDetails?: { type: string; note: string | null; createdAt: string }[];
+  requestDetails?: { type: string; note: string | null; createdAt: string; acceptedByName?: string | null }[];
   feedbackGiven?: boolean;
   googleReviewUrl?: string | null;
 }
@@ -110,11 +115,17 @@ export interface GuestCartLine {
   unitPrice: number;
 }
 
+/** The sheets behind the bar at the foot of the QR menu. */
+export type GuestHub = "cart" | "orders" | "call" | "bill" | "review";
+
 export interface GuestOrderingProps {
   qrToken: string;
   menu: GuestMenu;
   cart: GuestCartLine[];
   guest: CheckedInGuest | null;
   onCartChange: (cart: GuestCartLine[]) => void;
-  onEditGuest?: () => void;
+  hub: GuestHub | null;
+  onHubChange: (hub: GuestHub | null) => void;
+  /** An order needs a name and a number. */
+  onNeedGuest: () => void;
 }

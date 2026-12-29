@@ -18,6 +18,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
+import { copyText } from "@/lib/copy";
 
 export default function EventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -83,7 +84,7 @@ function Detail({ event: e }: { event: EventDetail }) {
             {e.hostEmail && <a href={`mailto:${e.hostEmail}`} className="mt-1 block text-sm text-primary">{e.hostEmail}</a>}
             <p className="mt-3 text-sm text-muted-foreground">{e.acceptedAt ? `Accepted the quotation on ${formatDateTime(e.acceptedAt)}.` : e.status === "ENQUIRY" ? "The quotation has not been sent yet." : "Has not accepted online yet."}</p>
             {live && priced && (
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => { share(); navigator.clipboard.writeText(link).then(() => toast.success("Link copied"), () => toast.error("Could not copy the link")); }}><Copy /> Copy the link</Button>
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => { share(); copyText(link).then(() => toast.success("Link copied"), () => toast.error("Could not copy the link")); }}><Copy /> Copy the link</Button>
             )}
           </Panel>
           {e.notes && <Panel title="Notes for your team"><p className="text-sm whitespace-pre-line">{e.notes}</p></Panel>}
