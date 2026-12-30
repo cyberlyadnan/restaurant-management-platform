@@ -94,12 +94,15 @@ export function GuestOrdering({ qrToken, menu, cart, guest, onCartChange, hub, o
   const due = data?.summary?.due ?? data?.total ?? 0;
   const stage = data?.summary?.stage ?? (ordered > 0 ? "PLACED" : "IDLE");
   const waiting = data?.openRequests ?? [];
+  const requestOf = (type: string) => data?.requestDetails?.find((r) => r.type === type);
+  // Green only for a moment after a call. Then the guest can call again, even if nobody has marked it done.
+  const justTold = (type: string) => waiting.includes(type) && !requestOf(type)?.canAskAgain;
   const change = (lineKey: string, delta: number) => onCartChange(cart.map((l) => (l.key === lineKey ? { ...l, quantity: l.quantity + delta } : l)).filter((l) => l.quantity > 0));
 
   const tabs: { id: GuestHub | null; label: string; icon: LucideIcon; badge?: string | boolean }[] = [
     { id: null, label: "Menu", icon: UtensilsCrossed },
     { id: "orders", label: "My order", icon: CookingPot, badge: ordered > 0 ? STAGE[stage] : undefined },
-    { id: "call", label: "Call", icon: BellRing, badge: REQUESTS.some((r) => waiting.includes(r.type)) },
+    { id: "call", label: "Call", icon: BellRing, badge: REQUESTS.some((r) => justTold(r.type)) },
     { id: "bill", label: due > 0 ? money(due) : "Bill", icon: ReceiptText },
   ];
 
@@ -178,14 +181,15 @@ export function GuestOrdering({ qrToken, menu, cart, guest, onCartChange, hub, o
             {view === "call" && (
               <ul className="grid grid-cols-2 gap-3">
                 {REQUESTS.map(({ type, label, note, icon: Icon }) => {
-                  const told = waiting.includes(type);
-                  const coming = data?.requestDetails?.find((r) => r.type === type)?.acceptedByName;
+                  const told = justTold(type);
+                  const again = !told && waiting.includes(type);
+                  const coming = requestOf(type)?.acceptedByName;
                   return (
                     <li key={type}>
                       <button type="button" disabled={told || ask.isPending} onClick={() => ask.mutate(type)} className={cn("flex h-full w-full flex-col items-start rounded-2xl border bg-card p-4 text-left shadow-card outline-none transition-transform active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring", told && "border-primary bg-accent")}>
                         <span className={cn("flex size-12 items-center justify-center rounded-2xl", told ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground")}>{told ? <Check className="size-6" /> : <Icon className="size-6" />}</span>
                         <span className="mt-4 text-base font-semibold">{label}</span>
-                        <span className="mt-0.5 text-sm text-muted-foreground">{coming ? `${coming} is coming` : told ? "We have told the team" : note}</span>
+                        <span className="mt-0.5 text-sm text-muted-foreground">{coming ? `${coming} is coming${again ? ". Tap to call again" : ""}` : told ? "We have told the team" : again ? "Already told. Tap to call again" : note}</span>
                       </button>
                     </li>
                   );

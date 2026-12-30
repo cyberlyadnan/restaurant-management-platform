@@ -24,6 +24,11 @@ const REQUEST_LABELS: Record<ServiceRequestType, string> = {
   PAYMENT_VERIFY: 'sent a payment confirmation',
 };
 
+/** A second tap this soon is the same call. After it, the guest is calling again. */
+const CALL_AGAIN_AFTER = 30_000;
+const canAskAgain = (askedAt: Date) =>
+  Date.now() - askedAt.getTime() >= CALL_AGAIN_AFTER;
+
 type PipelineStage =
   | 'IDLE'
   | 'PLACED'
@@ -366,6 +371,7 @@ export class QrOrderingService {
       requestDetails: requests.map((r) => ({
         ...r,
         acceptedByName: r.acceptedByName?.split(' ')[0] ?? null,
+        canAskAgain: canAskAgain(r.createdAt),
       })),
       feedbackGiven:
         Boolean(recentTableFeedback) || orders.some((o) => Boolean(o.feedback)),
@@ -386,7 +392,8 @@ export class QrOrderingService {
     const open = await this.prisma.serviceRequest.findFirst({
       where: { tableId: table.id, type, resolvedAt: null },
     });
-    if (open) {
+    const again = open !== null && canAskAgain(open.createdAt);
+    if (open && !again) {
       if (type === 'PAYMENT_VERIFY' && note) {
         await this.prisma.serviceRequest.update({
           where: { id: open.id },
@@ -396,16 +403,36 @@ export class QrOrderingService {
       return { ok: true };
     }
 
-    const created = await this.prisma.serviceRequest.create({
-      data: {
-        branchId,
-        tableId: table.id,
-        type,
-        note: note ?? null,
-        customerName: guest?.customerName ?? null,
-      },
-    });
-    void this.alerts.ring('call', [created.id]);
+    let requestId: string;
+    if (open) {
+      // Nobody has marked the first call done, so it rings afresh rather than
+      // becoming a second line in the staff list. Matching on createdAt lets
+      // only one of two simultaneous taps through.
+      const { count } = await this.prisma.serviceRequest.updateMany({
+        where: { id: open.id, createdAt: open.createdAt, resolvedAt: null },
+        data: {
+          createdAt: new Date(),
+          acceptedAt: null,
+          acceptedByName: null,
+          note: note ?? open.note,
+          customerName: guest?.customerName ?? open.customerName,
+        },
+      });
+      if (count === 0) return { ok: true };
+      requestId = open.id;
+    } else {
+      const created = await this.prisma.serviceRequest.create({
+        data: {
+          branchId,
+          tableId: table.id,
+          type,
+          note: note ?? null,
+          customerName: guest?.customerName ?? null,
+        },
+      });
+      requestId = created.id;
+    }
+    void this.alerts.ring('call', [requestId]);
     this.realtime.emitToBranch(branchId, 'service.requested', {
       tableId: table.id,
       type,
@@ -415,7 +442,7 @@ export class QrOrderingService {
     const payload = {
       type: 'service.requested',
       title: tableLabel,
-      body: `${tableLabel}${guest ? ` (${guest.customerName})` : ''} ${REQUEST_LABELS[type]}${note ? ` — ${note}` : ''}`,
+      body: `${tableLabel}${guest ? ` (${guest.customerName})` : ''} ${REQUEST_LABELS[type]}${again ? ' again' : ''}${note ? ` — ${note}` : ''}`,
       entity: 'Table',
       entityId: table.id,
     };

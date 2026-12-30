@@ -101,7 +101,7 @@ export interface TableStatus {
   currency?: string;
   publicBillToken?: string | null;
   openRequests: string[];
-  requestDetails?: { type: string; note: string | null; createdAt: string; acceptedByName?: string | null }[];
+  requestDetails?: { type: string; note: string | null; createdAt: string; acceptedByName?: string | null; canAskAgain?: boolean }[];
   feedbackGiven?: boolean;
   googleReviewUrl?: string | null;
 }

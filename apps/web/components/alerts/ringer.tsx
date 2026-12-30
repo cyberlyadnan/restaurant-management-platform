@@ -10,12 +10,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { alertKinds, useAlerts, useTakeAlert } from "@/hooks/use-alerts";
 import { alertPrefs, useAlertPrefs } from "@/lib/alert-prefs";
 import { timeAgo } from "@/lib/format";
+import { notificationTarget } from "@/lib/notification-target";
 import { pushState, refreshPush, turnPushOn } from "@/lib/push";
 import { canSpeak, hush, listenForFirstTap, playTune, speak, useSoundReady } from "@/lib/ring";
 import { cn } from "@/lib/utils";
 
 const ICON: Record<AlertKind, LucideIcon> = { call: HandPlatter, ready: ConciergeBell, order: ChefHat, online: Globe };
-const keyOf = (alert: StaffAlert) => `${alert.kind}:${alert.id}`;
+// With the time, so a guest who calls again rings again on a silenced device.
+const keyOf = (alert: StaffAlert) => `${alert.kind}:${alert.id}:${alert.since}`;
+
+const NOTIFICATION: Record<AlertKind, string> = { call: "service.requested", ready: "order.ready", order: "order.new", online: "online-order.created" };
 
 /** Rings and speaks until someone takes the alert, like an incoming call. On every staff screen. */
 export function Ringer({ user }: { user: SessionUser }) {
@@ -72,7 +76,7 @@ export function Ringer({ user }: { user: SessionUser }) {
             const Icon = ICON[alert.kind];
             return (
               <article key={keyOf(alert)} className={cn("pointer-events-auto animate-in rounded-3xl border bg-popover p-4 text-popover-foreground shadow-2xl duration-300 fade-in slide-in-from-bottom-6 motion-reduce:animate-none sm:slide-in-from-right-6 sm:slide-in-from-bottom-0", i > 0 && "max-sm:hidden")}>
-                <div className="flex items-start gap-3.5">
+                <Link href={notificationTarget({ type: NOTIFICATION[alert.kind], entityId: alert.entityId }, user.permissions)} className="flex items-start gap-3.5 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-marigold-400 text-[#1c1203]">
                     <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-marigold-400/45 motion-reduce:hidden" />
                     <Icon className="relative size-6" />
@@ -82,7 +86,7 @@ export function Ringer({ user }: { user: SessionUser }) {
                     {alert.detail && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{alert.detail}</p>}
                     <p className="mt-1 text-xs text-muted-foreground">{timeAgo(alert.since)}</p>
                   </div>
-                </div>
+                </Link>
                 <div className="mt-3.5 flex gap-2">
                   {alert.kind === "online" ? (
                     <Link href="/online" onClick={() => silence(alert)} className={cn(buttonVariants(), "h-12 flex-1 rounded-2xl text-base")}>See the order</Link>
