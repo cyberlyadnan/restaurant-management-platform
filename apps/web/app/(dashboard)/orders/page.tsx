@@ -1,7 +1,8 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Printer, Search } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useState } from "react";
 import { NativeSelect } from "@/components/kit/form";
 import { Async, PageHeader, Panel } from "@/components/kit/page";
 import { RangePicker, rangeLabel, useDateRange } from "@/components/kit/range";
@@ -47,6 +48,17 @@ const COLUMNS: Column<PastOrder>[] = [
 ];
 
 export default function OrdersPage() {
+  return (
+    <Suspense fallback={null}>
+      <Orders />
+    </Suspense>
+  );
+}
+
+function Orders() {
+  const router = useRouter();
+  // Set when a notification points at one order.
+  const linkedId = useSearchParams().get("order");
   const range = useDateRange("today");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -112,7 +124,13 @@ export default function OrdersPage() {
           )}
         </Async>
       </Panel>
-      <OrderSheet orderId={openId} onClose={() => setOpenId(null)} />
+      <OrderSheet
+        orderId={openId ?? linkedId}
+        onClose={() => {
+          setOpenId(null);
+          if (linkedId) router.replace("/orders", { scroll: false });
+        }}
+      />
     </>
   );
 }

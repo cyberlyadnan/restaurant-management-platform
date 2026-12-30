@@ -79,7 +79,7 @@ export class AlertsService {
     ): Promise<T[]> => (!only || only.kind === kind ? find() : []);
     const id = only ? { in: only.ids } : undefined;
     const tables = {
-      select: { number: true, name: true, assignedWaiterId: true },
+      select: { id: true, number: true, name: true, assignedWaiterId: true },
     } as const;
     const tickets = {
       id: true,
@@ -90,7 +90,9 @@ export class AlertsService {
           orderItem: { select: { nameSnapshot: true, quantity: true } },
         },
       },
-      order: { select: { branchId: true, orderNumber: true, table: tables } },
+      order: {
+        select: { id: true, branchId: true, orderNumber: true, table: tables },
+      },
     } as const;
     const live = { branchId, status: { not: 'CANCELLED' as const } };
 
@@ -153,6 +155,7 @@ export class AlertsService {
       (k: (typeof fresh)[number]): OpenAlert => ({
         kind,
         id: k.id,
+        entityId: k.order.id,
         branchId: k.order.branchId,
         waiterId: k.order.table?.assignedWaiterId ?? null,
         table: label(k.order.table),
@@ -168,6 +171,7 @@ export class AlertsService {
       ...calls.map((c) => ({
         kind: 'call' as const,
         id: c.id,
+        entityId: c.table.id,
         branchId: c.branchId,
         waiterId: c.table.assignedWaiterId,
         table: label(c.table),
@@ -181,6 +185,7 @@ export class AlertsService {
       ...online.map((o) => ({
         kind: 'online' as const,
         id: o.id,
+        entityId: o.id,
         branchId: o.branchId,
         waiterId: null,
         table: null,
@@ -196,9 +201,10 @@ export class AlertsService {
     const alerts = await this.open(RINGS_FOR, branchId);
     return alerts
       .filter((alert) => mayHear(alert, user))
-      .map(({ kind, id, table, ask, order, detail, since }) => ({
+      .map(({ kind, id, entityId, table, ask, order, detail, since }) => ({
         kind,
         id,
+        entityId,
         table,
         ask,
         order,

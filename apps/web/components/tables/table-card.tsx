@@ -2,7 +2,7 @@
 
 import { ArrowRightLeft, Merge, MoreVertical, QrCode, Split, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,16 +27,20 @@ export function TableCard({
   table,
   allTables,
   branchId,
+  highlighted = false,
 }: {
   table: RestaurantTable;
   allTables: RestaurantTable[];
   branchId: string | null;
+  /** The table a notification was about: scrolled to and outlined. */
+  highlighted?: boolean;
 }) {
   const router = useRouter();
   const updateStatus = useUpdateTableStatus(branchId);
   const unmerge = useUnmergeTable(branchId);
   const [dialog, setDialog] = useState<"qr" | "merge" | "move" | "bill" | null>(null);
   const status = TABLE_STATUS[table.status];
+  const showSelf = useCallback((node: HTMLElement | null) => node?.scrollIntoView({ block: "center" }), []);
   const order = () => router.push(`/pos?tableId=${table.id}`);
   const set = (next: RestaurantTable["status"]) => updateStatus.mutate({ id: table.id, status: next });
   const dialogProps = (name: NonNullable<typeof dialog>) => ({
@@ -46,7 +50,7 @@ export function TableCard({
 
   return (
     <>
-      <article className={cn("flex min-w-0 flex-col rounded-2xl border p-4 transition-colors", status.tile)}>
+      <article ref={highlighted ? showSelf : undefined} className={cn("flex min-w-0 flex-col rounded-2xl border p-4 transition-colors", status.tile, highlighted && "ring-3 ring-primary")}>
         <div className="flex items-start gap-3">
           <TableShapeIcon shape={table.shape} capacity={table.capacity} className="mt-0.5 size-8 shrink-0 opacity-70" />
           <div className="min-w-0 flex-1">

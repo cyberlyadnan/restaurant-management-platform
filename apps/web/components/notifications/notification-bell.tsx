@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, CheckCheck, Volume2, VolumeX } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { wsUrl } from "@/lib/ws";
@@ -15,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RINGING_TYPES } from "@/hooks/use-alerts";
+import { useCurrentUser } from "@/hooks/use-auth";
 import { useBranch } from "@/hooks/use-branch";
 import {
   useMarkAllNotificationsRead,
@@ -24,6 +26,7 @@ import {
 } from "@/hooks/use-notifications";
 import { alertPrefs, useAlertPrefs } from "@/lib/alert-prefs";
 import { playNotificationFeedback } from "@/lib/notification-feedback";
+import { notificationTarget } from "@/lib/notification-target";
 
 function timeAgo(iso: string): string {
   const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
@@ -44,7 +47,9 @@ function timeAgo(iso: string): string {
 // this component never needs to filter events client-side; anything it
 // receives is genuinely meant for the logged-in user.
 export function NotificationBell() {
-  const { branchId } = useBranch();
+  const router = useRouter();
+  const user = useCurrentUser().data?.user;
+  const { branchId, branches, setBranchId } = useBranch();
   const queryClient = useQueryClient();
   const { data } = useNotifications();
   const markRead = useMarkNotificationRead();
@@ -73,6 +78,9 @@ export function NotificationBell() {
 
   const handleSelect = (notification: NotificationEntry) => {
     if (!notification.readAt) markRead.mutate(notification.id);
+    // The bell lists every branch, but the screens show one at a time.
+    if (notification.branchId !== branchId && branches.some((b) => b.id === notification.branchId)) setBranchId(notification.branchId);
+    router.push(notificationTarget(notification, user?.permissions));
   };
 
   return (

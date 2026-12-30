@@ -3,7 +3,7 @@
 import type { OrderTypeDto } from "@nodedr-restaurant/types";
 import { ListOrdered } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { cartLineKey, type CartLine } from "@/components/pos/cart-line";
 import { CartPanel, type CartPanelProps } from "@/components/pos/cart-panel";
@@ -44,15 +44,32 @@ function Pos() {
   const createOrder = useCreateOrder(branchId);
   const addItems = useAddOrderItems(branchId);
 
+  const linkedId = useSearchParams().get("tableId");
+  const [seenId, setSeenId] = useState(linkedId);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [orderType, setOrderType] = useState<PosOrderType>("DINE_IN");
-  const [tableId, setTableId] = useState(useSearchParams().get("tableId") ?? "");
+  const [tableId, setTableId] = useState(linkedId ?? "");
   const [guestName, setGuestName] = useState("");
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
   const [billing, setBilling] = useState<{ id: string; customer: OrderCustomer | null } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [delivering, setDelivering] = useState(false);
+
+  // A notification can point at another table while this screen is open. Dishes
+  // already in the cart belong to the table chosen before, so those stay put.
+  if (linkedId !== seenId) {
+    setSeenId(linkedId);
+    if (linkedId && lines.length === 0) {
+      setOrderType("DINE_IN");
+      setTableId(linkedId);
+    }
+  }
+  useEffect(() => {
+    if (linkedId && lines.length > 0) toast("Send or hold this order first, then open the other table");
+    // Only when the link changes, not on every dish added.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedId]);
 
   const tables = floors?.flatMap((f) => f.tables) ?? [];
   const table = tables.find((t) => t.id === tableId);

@@ -123,6 +123,16 @@ describe('Plan modules (e2e)', () => {
     await request(server()).post(`${qr}/requests`).send({ type: 'BILL' }).expect(201);
     const requests = await big.get('service-requests').expect(200);
     expect(requests.body).toHaveLength(1);
+
+    // Accepted but never marked done: after a while the guest can call again, and it rings again.
+    const callId = requests.body[0].id;
+    await big.post(`alerts/call/${callId}/accept`).expect(201);
+    await prisma.serviceRequest.update({ where: { id: callId }, data: { createdAt: new Date(Date.now() - 60_000) } });
+    expect((await request(server()).get(`${qr}/status`).expect(200)).body.requestDetails[0].canAskAgain).toBe(true);
+    await request(server()).post(`${qr}/requests`).send({ type: 'BILL' }).expect(201);
+    expect((await request(server()).get(`${qr}/status`).expect(200)).body.requestDetails[0]).toMatchObject({ canAskAgain: false, acceptedByName: null });
+    expect((await big.get('alerts').expect(200)).body).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'call', id: callId })]));
+    expect((await big.get('service-requests').expect(200)).body).toHaveLength(1);
     await big.post(`service-requests/${requests.body[0].id}/resolve`).expect(201);
 
     const order = await prisma.order.findFirstOrThrow({ where: { branchId: big.branch.id, orderNumber: placed.body.orderNumber } });

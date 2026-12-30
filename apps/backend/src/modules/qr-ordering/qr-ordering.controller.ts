@@ -40,7 +40,9 @@ export class QrOrderingController {
     return this.qr.status(qrToken, typeof bill === 'string' ? bill : undefined);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // Guests reach the API through the web server, so they all count as one address
+  // here. The service itself ignores repeat taps, which keeps this safe.
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('public/menu/:qrToken/requests')
   request(
     @Param('qrToken') qrToken: string,

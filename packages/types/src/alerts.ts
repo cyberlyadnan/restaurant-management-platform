@@ -8,6 +8,8 @@ export interface StaffAlert {
   kind: AlertKind;
   /** Of the service request, the kitchen ticket or the website order. */
   id: string;
+  /** The table on a call, otherwise the order: what a tap on the alert opens. */
+  entityId: string;
   /** "4" or "Terrace 2". Null when the food is not for a table. */
   table: string | null;
   /** What the guest asked for, on a call. */

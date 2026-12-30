@@ -1,7 +1,8 @@
 "use client";
 
 import { LayoutGrid, Map as MapIcon, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Segmented } from "@/components/kit/form";
 import { Async, EmptyState, PageHeader } from "@/components/kit/page";
 import { AddFloorDialog } from "@/components/tables/add-floor-dialog";
@@ -21,6 +22,20 @@ import { cn } from "@/lib/utils";
 type StatusFilter = "ALL" | RestaurantTable["status"];
 
 export default function TablesPage() {
+  return (
+    <Suspense fallback={null}>
+      <LinkedTables />
+    </Suspense>
+  );
+}
+
+/** Starts afresh on the right floor whenever a notification points at another table. */
+function LinkedTables() {
+  const linkedId = useSearchParams().get("table");
+  return <Tables key={linkedId} linkedId={linkedId} />;
+}
+
+function Tables({ linkedId }: { linkedId: string | null }) {
   const { branchId } = useBranch();
   const floors = useFloors(branchId);
   const [view, setView] = useState<"list" | "plan">("list");
@@ -54,7 +69,7 @@ export default function TablesPage() {
               Add the ground floor, terrace or garden, then place your tables on it.
             </EmptyState>
           ) : (
-            <FloorView floors={data} branchId={branchId} plan={view === "plan"} editing={editing} />
+            <FloorView floors={data} branchId={branchId} plan={view === "plan"} editing={editing} linkedId={linkedId} />
           )
         }
       </Async>
@@ -62,9 +77,9 @@ export default function TablesPage() {
   );
 }
 
-function FloorView({ floors, branchId, plan, editing }: { floors: Floor[]; branchId: string | null; plan: boolean; editing: boolean }) {
+function FloorView({ floors, branchId, plan, editing, linkedId }: { floors: Floor[]; branchId: string | null; plan: boolean; editing: boolean; linkedId: string | null }) {
   const { has } = useEntitlements();
-  const [floorId, setFloorId] = useState(floors[0].id);
+  const [floorId, setFloorId] = useState((floors.find((f) => f.tables.some((t) => t.id === linkedId)) ?? floors[0]).id);
   const [filter, setFilter] = useState<StatusFilter>("ALL");
   const [editor, setEditor] = useState<{ table: RestaurantTable | null; key: number; open: boolean }>({ table: null, key: 0, open: false });
   const edit = (table: RestaurantTable | null) => setEditor((was) => ({ table, key: was.key + 1, open: true }));
@@ -137,7 +152,7 @@ function FloorView({ floors, branchId, plan, editing }: { floors: Floor[]; branc
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
             {visible.map((table) => (
-              <TableCard key={table.id} table={table} allTables={allTables} branchId={branchId} />
+              <TableCard key={table.id} table={table} allTables={allTables} branchId={branchId} highlighted={table.id === linkedId} />
             ))}
             {visible.length === 0 && (
               <div className="col-span-full">

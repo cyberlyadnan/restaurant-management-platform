@@ -33,7 +33,8 @@ function DropdownMenuContent({
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
-        className="isolate z-50 outline-none"
+        // Above the ringing alert cards (z-60), which would otherwise cover an open menu.
+        className="isolate z-70 outline-none"
         align={align}
         alignOffset={alignOffset}
         side={side}
