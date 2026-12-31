@@ -42,6 +42,10 @@ RUN pnpm --filter web build
 FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
+# Also needed while running: the restaurant websites (app/site/[slug]) are
+# rendered on this server and fetch from the API directly, without the rewrite.
+ARG BACKEND_URL=http://backend:4000
+ENV BACKEND_URL=${BACKEND_URL}
 
 # The standalone server (apps/web/server.js) resolves `public/` and
 # `.next/static` relative to ITS OWN traced monorepo path, i.e.
